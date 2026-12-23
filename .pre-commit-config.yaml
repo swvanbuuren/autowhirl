@@ -1,0 +1,58 @@
+# Git hooks: quick checks only. Tests, examples and docs run in CI.
+# `mise run setup` installs them (task `hooks`).
+#
+# The local hooks use the tools pinned in uv.lock and mise.lock, the same as
+# `mise run lint`. They go through `mise exec`, so commits also work from an
+# editor or a shell in which mise is not activated.
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        language: system
+        entry: mise exec -- uv run --no-sync ruff check --fix
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        language: system
+        entry: mise exec -- uv run --no-sync ruff format
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ty
+        name: ty check
+        language: system
+        entry: mise exec -- uv run --no-sync ty check
+        types_or: [python, pyi]
+        pass_filenames: false
+      - id: clang-format
+        name: clang-format
+        language: system
+        entry: mise exec -- uv run --no-sync clang-format -i
+        files: ^cpp/.*\.(cpp|hpp)$
+        require_serial: true
+      - id: actionlint
+        name: actionlint
+        language: system
+        entry: mise exec -- actionlint
+        files: ^\.github/workflows/
+        pass_filenames: false

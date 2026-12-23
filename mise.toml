@@ -1,0 +1,128 @@
+# Toolchain and tasks. Only mise itself is installed by hand (see
+# docs/development/setup.md); everything else is pinned here or in
+# pyproject.toml.
+
+[settings]
+lockfile = true
+
+[tools]
+# GCC with C, C++ and Fortran from one release: AUTO-07p is Fortran and the
+# models are C++, so both must share one runtime.
+"github:xpack-dev-tools/gcc-xpack" = "15.2.0-1"
+cmake = "4.5.2"
+ninja = "1.13.2"
+uv = "0.14.0"
+# Lints the GitHub Actions workflows (mise run lint).
+actionlint = "1.7.12"
+# Releases: version and notes from the commits, and the GitHub release.
+git-cliff = "2.14.2"
+gh = "2.108.0"
+
+[env]
+CC = "gcc"
+CXX = "g++"
+FC = "gfortran"
+CMAKE_GENERATOR = "Ninja"
+BUILD_DIR = "{{config_root}}/build/release"
+AUTOWHIRL_BIN_DIR = "{{config_root}}/build/release/bin"
+
+[tasks.doctor]
+description = 'Check the toolchain and the host packages'
+run = 'bash tools/doctor.sh'
+
+[tasks.configure]
+description = 'Configure the CMake build (AUTO library, models, C++ tests)'
+run = 'cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release'
+
+[tasks.sync]
+description = 'Install Python, the Python tools and the package (builds the module)'
+run = 'uv sync --all-groups'
+
+[tasks.build]
+description = 'Build AUTO, the model executables and the Python module'
+depends = ['configure']
+run = [
+  'cmake --build "$BUILD_DIR"',
+  'mise run sync',
+]
+
+[tasks.hooks]
+description = 'Install the git hooks (.pre-commit-config.yaml)'
+depends = ['sync']
+run = 'uv run --no-sync pre-commit install --install-hooks'
+
+[tasks.setup]
+description = 'Bootstrap a fresh checkout: check, build and install the git hooks'
+depends = ['doctor']
+run = [
+  'mise run build',
+  'mise run hooks',
+]
+
+[tasks.test]
+description = 'Run the C++ tests (CTest) and the Python tests (pytest)'
+depends = ['build']
+run = [
+  'ctest --test-dir "$BUILD_DIR" --output-on-failure',
+  'uv run --no-sync pytest',
+]
+
+[tasks.lint]
+description = 'ruff, ty, clang-format and actionlint checks'
+depends = ['sync']
+run = [
+  'uv run --no-sync ruff check',
+  'uv run --no-sync ruff format --check',
+  'uv run --no-sync ty check',
+  'git ls-files --cached --others --exclude-standard "cpp/*.hpp" "cpp/*.cpp" | xargs -r uv run --no-sync clang-format --dry-run --Werror',
+  'actionlint',
+]
+
+[tasks."lint:commits"]
+description = 'Check the commit messages that are not on origin/main yet'
+depends = ['sync']
+run = 'bash tools/check_commits.sh'
+
+[tasks.format]
+description = 'Format Python and C++ sources'
+depends = ['sync']
+run = [
+  'uv run --no-sync ruff check --fix',
+  'uv run --no-sync ruff format',
+  'git ls-files --cached --others --exclude-standard "cpp/*.hpp" "cpp/*.cpp" | xargs -r uv run --no-sync clang-format -i',
+]
+
+[tasks.docs]
+description = 'Build the documentation site into site/'
+depends = ['sync']
+run = 'uv run --no-sync zensical build --clean'
+
+[tasks."docs:serve"]
+description = 'Serve the documentation with live reload'
+depends = ['sync']
+run = 'uv run --no-sync zensical serve'
+
+[tasks.examples]
+description = 'Run the example studies'
+depends = ['build']
+run = 'uv run --no-sync python examples/ab_demo.py'
+
+[tasks.release]
+description = 'Show the next version and its release notes'
+run = 'bash tools/release.sh'
+
+[tasks."release:publish"]
+description = 'Create the GitHub release if one is due (CI on main only)'
+run = 'bash tools/release.sh --publish'
+
+[tasks.check]
+description = 'Everything CI runs: lint, build, tests, examples and docs'
+# In sequence, so parallel tasks never rebuild the Python module at once.
+# CI (.github/workflows/ci.yml) runs the same tasks, one job each.
+run = [
+  'mise run lint',
+  'mise run lint:commits',
+  'mise run test',
+  'mise run examples',
+  'mise run docs',
+]

@@ -1,0 +1,57 @@
+[project]
+site_name = "autowhirl"
+site_description = "Bifurcation analysis of rotor-bearing systems with AUTO-07p"
+site_url = "https://swvanbuuren.github.io/autowhirl/"
+repo_url = "https://github.com/swvanbuuren/autowhirl"
+docs_dir = "docs"
+site_dir = "site"
+nav = [
+  { "Home" = "index.md" },
+  { "Numerics" = [
+    { "AUTO-07p integration" = "numerics/auto.md" },
+  ] },
+  { "API" = [
+    { "autowhirl.auto" = "api/auto.md" },
+    { "autowhirl.branch" = "api/branch.md" },
+  ] },
+  { "Development" = [
+    { "Setup and tasks" = "development/setup.md" },
+  ] },
+]
+extra_javascript = [
+  "javascripts/mathjax.js",
+  "https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js",
+]
+
+[project.theme]
+variant = "classic"
+features = ["navigation.instant", "navigation.sections", "content.code.copy"]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "indigo"
+toggle = { icon = "material/brightness-7", name = "Switch to dark mode" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "indigo"
+toggle = { icon = "material/brightness-4", name = "Switch to light mode" }
+
+[project.markdown_extensions.pymdownx.arithmatex]
+generic = true
+
+[project.markdown_extensions.pymdownx.superfences]
+
+[project.markdown_extensions.admonition]
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+show_source = false
+members_order = "source"
