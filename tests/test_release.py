@@ -26,6 +26,10 @@ def next_version(tmp_path):
         'GIT_AUTHOR_EMAIL': 'test@example.invalid',
         'GIT_COMMITTER_NAME': 'test',
         'GIT_COMMITTER_EMAIL': 'test@example.invalid',
+        # No network and no cached responses: a release must not need them.
+        'HTTPS_PROXY': 'http://127.0.0.1:9',
+        'https_proxy': 'http://127.0.0.1:9',
+        'XDG_CACHE_HOME': str(tmp_path / 'cache'),
     }
 
     def run(*command):

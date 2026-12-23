@@ -1,6 +1,11 @@
 # Versions and release notes from the commit messages, see
 # https://git-cliff.org/docs/configuration. Used by tools/release.sh.
 
+[remote]
+# Only the names below are used, for links. Without this, git-cliff also calls
+# the GitHub API, which fails in CI when the rate limit is reached.
+offline = true
+
 [remote.github]
 owner = "swvanbuuren"
 repo = "autowhirl"
