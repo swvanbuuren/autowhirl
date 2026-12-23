@@ -1,7 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 9, 2026-12-23. Phase 0 is in progress (section 9). Decisions taken are listed
-in section 10.
+Draft 10, 2026-12-23. Phase 0 is done, released as v0.1.0 (section 9).
+Decisions taken are listed in section 10.
 
 ## 1. Goal and ground rules
 
@@ -488,7 +488,7 @@ or done with pyqtgraph's exporters.
 
 | Phase | Work | Done when |
 |---|---|---|
-| **0. Skeleton and toolchain** (in progress: first release on `main` open) | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, first commit, git hooks, release tooling | On a clean checkout, `mise install && mise run setup && mise run check` passes; a trivial C++ model (an AUTO demo rewritten) runs from Python and its branch is read back; a non-conventional commit message is rejected; a push to `main` creates a release |
+| **0. Skeleton and toolchain** (done) | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, first commit, git hooks, release tooling | On a clean checkout, `mise install && mise run setup && mise run check` passes; a trivial C++ model (an AUTO demo rewritten) runs from Python and its branch is read back; a non-conventional commit message is rejected; a push to `main` creates a release |
 | **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, bifurcation diagrams | Pages reviewed; 2014 diagrams redrawn from the extracted data |
 | **2. Short bearing and symmetric rotor** | C++ core, dual numbers, pybind11 module, tests | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load |
 | **3. Reproduce 2014** | Start solutions, runner, study recipes, settings study | Hopf and period-doubling speeds of 3 trial cases match within 0.1 %, then all 61 (contact off) |
