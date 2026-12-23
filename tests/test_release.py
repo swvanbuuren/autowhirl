@@ -1,0 +1,86 @@
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+CLIFF_CONFIG = Path(__file__).parent.parent / 'cliff.toml'
+NO_RELEASE_TYPES = (
+    'build',
+    'chore',
+    'ci',
+    'docs',
+    'refactor',
+    'style',
+    'test',
+)
+
+
+@pytest.fixture
+def next_version(tmp_path):
+    """Version git-cliff gives for commits made after release v0.1.0."""
+    env = os.environ | {
+        'GIT_CONFIG_GLOBAL': os.devnull,
+        'GIT_CONFIG_SYSTEM': os.devnull,
+        'GIT_AUTHOR_NAME': 'test',
+        'GIT_AUTHOR_EMAIL': 'test@example.invalid',
+        'GIT_COMMITTER_NAME': 'test',
+        'GIT_COMMITTER_EMAIL': 'test@example.invalid',
+    }
+
+    def run(*command):
+        result = subprocess.run(
+            command,
+            cwd=tmp_path,
+            env=env,
+            check=True,
+            capture_output=True,
+            encoding='utf-8',
+            timeout=30,
+        )
+        return result.stdout.strip()
+
+    def commit(message):
+        run('git', 'commit', '--quiet', '--allow-empty', '-m', message)
+
+    def version(*messages):
+        run('git', 'init', '--quiet')
+        commit('feat: start')
+        run('git', 'tag', 'v0.1.0')
+        for message in messages:
+            commit(message)
+        return run(
+            'git-cliff', '--config', str(CLIFF_CONFIG), '--bumped-version'
+        )
+
+    return version
+
+
+@pytest.mark.parametrize('commit_type', NO_RELEASE_TYPES)
+def test_type_without_release_keeps_version(next_version, commit_type):
+    messages = (f'{commit_type}: a', f'{commit_type}(core): b')
+    assert next_version(*messages) == 'v0.1.0'
+
+
+@pytest.mark.parametrize('commit_type', ['feat', 'fix', *NO_RELEASE_TYPES])
+@pytest.mark.parametrize(
+    'template',
+    ['{}!: a', '{}(core)!: a', '{}: a\n\nBody.\n\nBREAKING CHANGE: b'],
+)
+def test_breaking_change_gives_major_release(
+    next_version, commit_type, template
+):
+    assert next_version(template.format(commit_type)) == 'v1.0.0'
+
+
+@pytest.mark.parametrize('commit_type', ['fix', 'perf', 'revert'])
+def test_fix_gives_patch_release(next_version, commit_type):
+    assert next_version(f'{commit_type}: a', 'docs: b') == 'v0.1.1'
+
+
+def test_largest_change_decides(next_version):
+    assert next_version('fix: a', 'feat: b', 'ci: c') == 'v0.2.0'
+
+
+def test_merge_commit_gives_no_release(next_version):
+    assert next_version('docs: a', 'Merge pull request #1') == 'v0.1.0'

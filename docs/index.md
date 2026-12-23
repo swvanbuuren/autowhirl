@@ -1,0 +1,31 @@
+# autowhirl
+
+Bifurcation analysis of rigid rotors on journal bearings with
+[AUTO-07p](https://github.com/auto-07p/auto-07p).
+
+- **C++** holds the rotor and bearing models. The same headers build the AUTO
+  equation programs and the Python module `autowhirl._core`.
+- **Python** (`autowhirl`) prepares and runs AUTO, reads its output and
+  post-processes the results.
+
+The models covered are analytical short, long and hybrid journal bearings
+with asperity contact, on a symmetric or misaligned rigid rotor, and later a
+finite bearing solved with Galerkin's method. Every model is documented with
+its equations before it is implemented.
+
+## Quick start
+
+On Debian-based Linux (x86-64), install mise and let it set up the rest; see
+[Setup and tasks](development/setup.md):
+
+```sh
+mise trust && mise install
+mise run setup
+mise run check
+```
+
+## Status
+
+The toolchain is in place: AUTO-07p is built from source, a C++ model runs
+in AUTO from Python and its branch is read back. See
+[AUTO-07p integration](numerics/auto.md).
