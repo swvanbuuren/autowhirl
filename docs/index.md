@@ -15,14 +15,19 @@ its equations before it is implemented.
 
 ## Quick start
 
-On Debian-based Linux (x86-64), install mise and let it set up the rest; see
-[Setup and tasks](development/setup.md):
+On Debian-based Linux (x86-64),
+[install mise](https://mise.jdx.dev/installing-mise.html) and the C library
+headers (`sudo apt install libc6-dev`), then build everything and run the
+example:
 
 ```sh
+git clone https://github.com/swvanbuuren/autowhirl.git
+cd autowhirl
 mise trust && mise install
-mise run setup
-mise run check
+mise run examples
 ```
+
+To work on autowhirl itself, see [Setup and tasks](development/setup.md).
 
 ## Status
 

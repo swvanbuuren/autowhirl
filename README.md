@@ -10,18 +10,17 @@ Supported platform: Debian-based Linux on x86-64.
 ## Quick start
 
 [Install mise](https://mise.jdx.dev/installing-mise.html) and the C library
-headers (`sudo apt install libc6-dev`). mise sets up everything else:
+headers (`sudo apt install libc6-dev`), then:
 
 ```sh
-mise trust && mise install   # GCC (C, C++, Fortran), CMake, Ninja, uv
-mise run setup               # check, build AUTO and the models, Python env, git hooks
-mise run check               # lint, tests and documentation
+git clone https://github.com/swvanbuuren/autowhirl.git
+cd autowhirl
+mise trust && mise install   # compilers and build tools
+mise run examples            # build everything and run the example
 ```
 
-## Run an example
-
-`mise run examples` runs [`examples/ab_demo.py`](examples/ab_demo.py): a
-continuation of AUTO's `ab` demo model, a C++ model run by AUTO from Python.
+This runs [`examples/ab_demo.py`](examples/ab_demo.py): a continuation of
+AUTO's `ab` demo model, a C++ model run by AUTO from Python.
 It prints the special points AUTO found on the branch:
 
 ```text
@@ -36,8 +35,13 @@ It prints the special points AUTO found on the branch:
 Two folds (LP) and a Hopf bifurcation (HB). AUTO's files for the run are in
 `build/examples/ab`.
 
-See `mise tasks` for all tasks and the documentation (`mise run docs:serve`)
-for details.
+Run `mise tasks` for an overview of all available tasks.
+
+## Documentation
+
+The full documentation is at <https://swvanbuuren.github.io/autowhirl/>. To
+work on autowhirl itself, see
+[Setup and tasks](https://swvanbuuren.github.io/autowhirl/development/setup/).
 
 ## License
 
