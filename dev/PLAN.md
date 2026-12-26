@@ -36,9 +36,9 @@ plot quantities.
 
 | Model | Source of the equations | Phase |
 |---|---|---|
-| Short bearing (Ocvirk) | Thesis eq. 4.22; impedance form after van de Vrande | 2 |
-| Long bearing (Sommerfeld, Gross boundary condition) | Thesis eq. 4.23 | 4 |
-| Hybrid short + long bearing | van de Vrande (2001), eq. 4.17 on p. 37 (thesis ref. [151]) | 4 |
+| Short bearing (Ocvirk) | Thesis eq. 4.22, corrected (see the errata, section 7); impedance form after van de Vrande | 2 |
+| Long bearing (Sommerfeld, Gross boundary condition) | Thesis eq. 4.23, corrected (see the errata, section 7) | 4 |
+| Hybrid short + long bearing | van de Vrande (2001), eq. 4.17 on p. 37 (thesis ref. [152]) | 4 |
 | Asperity contact (Greenwood-Williamson) | Thesis eqs. 2.13 to 2.16, 4.11, 4.12 | 4 |
 | Contact friction (Coulomb, optional) | Derived on the contact theory page | 4 |
 | Symmetric rigid rotor, unbalance, gravity | Thesis ch. 6.1, 2014 equations | 2 |
@@ -59,17 +59,31 @@ Out of scope:
 `archive/` is git-ignored and read-only. Nothing in the new code may depend
 on it at run time; tests use compact data extracted from it (section 9).
 
-| What | Where in `archive/` | Use |
-|---|---|---|
-| Thesis (S.W. van Buuren, 2013) | `20130712_thesis_vanBuuren_published.pdf` | Primary source for the theory pages: scaling, Reynolds equation, analytical solutions, contact, Galerkin method |
-| Symmetric rigid rotor, short bearing, AUTO equations | `impedance/align/impedance.c`, `include/impedance.h` | Test oracle for force and Jacobian; 2014 results |
-| 61 result cases (F0 = 0.5 to 8, a = 0 to 0.6) | `impedance/align/results/` | Regression data |
-| Misaligned rotor, 10 states, with derivation | `impedance/misalign/`, `doc/documentation.tex` | Equations for phase 5, regression data |
-| Short, long and hybrid force (MEX) | `legacy_matlab/bifurcation_calculations/03_rigid_rotor2/analytical/impedance.c` | Cross-check for long and hybrid forces |
-| Result reading and plotting | `legacy_matlab/functions/auto_*.m` | Behaviour to match in Python |
-| Numerical pressure integration | `legacy_matlab/integrate_simpson/` | Independent force check |
+| What | Where in `archive/` | Use | Needed until |
+|---|---|---|---|
+| Symmetric rigid rotor, short bearing, AUTO equations | `impedance/align/impedance.c`, `include/impedance.h` | Test oracle for force and Jacobian; 2014 results | Phase 3 |
+| 61 result cases (F0 = 0.5 to 8, a = 0 to 0.6) | `impedance/align/results/` | Regression data | Phase 3 |
+| Misaligned rotor, 10 states, with derivation | `impedance/misalign/`, `doc/documentation.tex` | Equations for phase 5, regression data | Phase 5 |
+| Short, long and hybrid force (MEX) | `legacy_matlab/bifurcation_calculations/03_rigid_rotor2/analytical/impedance.c` | Cross-check for long and hybrid forces | Phase 4 |
+| Result reading and plotting | `legacy_matlab/functions/auto_*.m` | Behaviour to match in Python | Phase 3 |
+| Numerical pressure integration | `legacy_matlab/integrate_simpson/` | Independent force check | Phase 6 |
 
-The Galerkin bearing is derived from the theory in the thesis (phase 6).
+The primary source for the theory pages is the thesis, which is published and
+therefore cited by its link (see Sources), not as archive material.
+
+### References to `archive/` are temporary
+
+Readers cannot open `archive/`, so references to it are useful only while the
+2014 behaviour is being reproduced. Published pages in `docs/` never refer to
+it. Everywhere else:
+
+- When the new code reproduces the behaviour of a file, and at the latest at
+  the end of the phase in the last column above, remove the references to that
+  file and its row. What must remain (equations, reference data) then lives in
+  `docs/theory/` and `tests/reference/`.
+- After phase 6, remove what is left: this section, the lines on `archive/` in
+  `CLAUDE.md`, both project skills, `.gitignore` and `pyproject.toml`, and
+  the extraction script. `git grep -n -e archive -e legacy` finds them.
 
 ### Findings to design around
 
@@ -426,8 +440,9 @@ outside it (section 8), so it never ends up on the site.
 **Rule for every model:** its theory page states the equations, scaling,
 assumptions, limits (for example ε → 0, zero squeeze velocity, L/D → 0 or ∞)
 and the checks that will validate it. The page is reviewed before the C++
-code is written. Where a source has a typo, the page says so (for example,
-eq. 4.12 in the thesis reads `(h)theta` for `h(θ)`).
+code is written. Where a source has an error, the page says so (for example,
+eq. 4.23 in the thesis has the wrong overall sign). Known errors in the thesis
+are listed in `.claude/skills/documentation/thesis-errata.md`.
 
 ## 8. Repository layout
 
@@ -534,8 +549,10 @@ without a display, so this is settled first in phase 1.
 ### Known problems
 
 Found while documenting AUTO (2026-12-26), confirmed with test runs or in
-AUTO's source. A phase is done only when its problems are solved. Remove a row
-when it is, together with any warning about it in `docs/numerics/auto/`.
+AUTO's source. A phase is done only when its problems are solved and the
+references to `archive/` that it no longer needs are gone (section 3).
+Remove a row when it is solved, together with any warning about it in
+`docs/numerics/auto/`.
 
 | Problem | Consequence | Solution | Phase |
 |---|---|---|---|
@@ -599,7 +616,8 @@ No questions are open. New ones go here.
 ## Sources
 
 - Thesis: S.W. van Buuren, *Modeling and simulation of porous journal
-  bearings in multibody systems*, 2013 (`archive/`).
+  bearings in multibody systems*, KIT Scientific Publishing, 2013,
+  https://publikationen.bibliothek.kit.edu/en/1000036099
 - B.L. van de Vrande, *Nonlinear Dynamics of Elementary Rotor Systems with
   Compliant Plain Journal Bearings*, PhD thesis, TU Eindhoven, 2001.
 - AUTO-07p: https://github.com/auto-07p/auto-07p (see

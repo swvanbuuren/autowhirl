@@ -14,7 +14,7 @@ programs and a pybind11 module), Python for everything else.
   Project skills go in `.claude/skills/`.
 - Math first: write a model's equations on its theory page in `docs/theory/`
   before implementing it; code and tests cite those equation labels.
-- `archive/` holds the 2014 code, results and the thesis. It is git-ignored and
+- `archive/` holds the 2014 code and results. It is git-ignored and
   read-only: use it as reference, never import from it or edit it. Tests use
   data extracted into `tests/reference/`.
 - The Galerkin bearing is derived from the thesis theory and implemented
