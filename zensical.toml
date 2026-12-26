@@ -8,7 +8,14 @@ site_dir = "site"
 nav = [
   { "Home" = "index.md" },
   { "Numerics" = [
-    { "AUTO-07p integration" = "numerics/auto.md" },
+    { "AUTO-07p integration" = [
+      "numerics/auto/index.md",
+      { "Files" = "numerics/auto/files.md" },
+      { "Point types" = "numerics/auto/point-types.md" },
+      { "Constants" = "numerics/auto/constants.md" },
+      { "Checking a run" = "numerics/auto/checking.md" },
+      { "Demo model" = "numerics/auto/demo.md" },
+    ] },
   ] },
   { "API" = [
     { "autowhirl.auto" = "api/auto.md" },
@@ -25,7 +32,7 @@ extra_javascript = [
 
 [project.theme]
 variant = "classic"
-features = ["navigation.instant", "navigation.sections", "content.code.copy"]
+features = ["navigation.instant", "navigation.sections", "navigation.indexes", "content.code.copy"]
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
@@ -45,6 +52,9 @@ toggle = { icon = "material/brightness-4", name = "Switch to light mode" }
 generic = true
 
 [project.markdown_extensions.pymdownx.superfences]
+custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
 
 [project.markdown_extensions.admonition]
 
