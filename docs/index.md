@@ -16,9 +16,8 @@ its equations before it is implemented.
 ## Quick start
 
 On Debian-based Linux (x86-64),
-[install mise](https://mise.jdx.dev/installing-mise.html) and the C library
-headers (`sudo apt install libc6-dev`), then build everything and run the
-example:
+[install mise](https://mise.jdx.dev/installing-mise.html), then build
+everything and run the example:
 
 ```sh
 git clone https://github.com/swvanbuuren/autowhirl.git
