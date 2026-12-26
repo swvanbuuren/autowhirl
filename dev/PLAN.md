@@ -81,7 +81,7 @@ it. Everywhere else:
   references to it. What must remain (equations, reference data) then lives in
   `docs/theory/` and `tests/reference/`.
 - After phase 6, remove what is left: this section, the lines on `archive/` in
-  `CLAUDE.md`, both project skills, `.gitignore` and `pyproject.toml`, and
+  `CLAUDE.md`, the project skills, `.gitignore` and `pyproject.toml`, and
   the extraction script. `git grep -n -e archive -e legacy` finds them.
 
 ### Findings to design around
@@ -704,9 +704,10 @@ Not recorded elsewhere:
 
 - **Hybrid bearing:** the theory page cites van de Vrande directly; the legacy
   MEX code is only a numerical cross-check.
-- **Python:** standards live in the project skill
-  `.claude/skills/python-standards/`, enforced where possible by ruff and ty.
-  Data that needs validation (constants, study files, user input) uses
+- **Coding standards** live in the project skills `python-standards`,
+  `cpp-standards` and `testing` (`.claude/skills/`), enforced where possible by
+  the tools. No custom agents: they start without the context of the session.
+- **Python data** that needs validation (constants, study files, user input) uses
   pydantic; plain records and array containers use frozen dataclasses.
 
 No questions are open. New ones go here.

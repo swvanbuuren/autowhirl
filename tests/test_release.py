@@ -66,15 +66,17 @@ def test_type_without_release_keeps_version(next_version, commit_type):
     assert next_version(*messages) == 'v0.1.0'
 
 
-@pytest.mark.parametrize('commit_type', ['feat', 'fix', *NO_RELEASE_TYPES])
+# A type without a release of its own: cliff.toml must not ignore it here.
 @pytest.mark.parametrize(
-    'template',
-    ['{}!: a', '{}(core)!: a', '{}: a\n\nBody.\n\nBREAKING CHANGE: b'],
+    'message',
+    [
+        'refactor!: a',
+        'refactor(core)!: a',
+        'refactor: a\n\nBody.\n\nBREAKING CHANGE: b',
+    ],
 )
-def test_breaking_change_gives_major_release(
-    next_version, commit_type, template
-):
-    assert next_version(template.format(commit_type)) == 'v1.0.0'
+def test_breaking_change_gives_major_release(next_version, message):
+    assert next_version(message) == 'v1.0.0'
 
 
 @pytest.mark.parametrize('commit_type', ['fix', 'perf', 'revert'])

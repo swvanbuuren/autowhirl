@@ -34,11 +34,16 @@ def test_branches_are_split_at_headers(branches):
     assert [len(b) for b in branches] == [4, 2]
 
 
-def test_values_stability_and_labels(branches):
-    first = branches[0]
-    np.testing.assert_array_equal(first.points, [1, 2, 68, 69])
-    np.testing.assert_array_equal(first.stable, [True, True, True, False])
-    assert first['L2-NORM'][-1] == pytest.approx(1e100)
-    special = first.special_points()
+def test_sign_of_point_number_gives_stability(branches):
+    np.testing.assert_array_equal(branches[0].points, [1, 2, 68, 69])
+    np.testing.assert_array_equal(branches[0].stable, [True, True, True, False])
+
+
+def test_exponent_without_e_is_read(branches):
+    assert branches[0]['L2-NORM'][-1] == pytest.approx(1e100)
+
+
+def test_special_points_are_the_labelled_points(branches):
+    special = branches[0].special_points()
     assert [(p.type, p.label) for p in special] == [('EP', 1), ('LP', 2)]
     assert special[1].values['PAR(1)'] == pytest.approx(8.2393578471e-2)
