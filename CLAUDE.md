@@ -28,11 +28,17 @@ programs and a pybind11 module), Python for everything else.
   (validation means pydantic). ruff and ty enforce the rest; fix findings,
   do not silence them or loosen the configuration.
 - Tooling: mise for tools and tasks (`mise run <task>`), uv with
-  `pyproject.toml`, ruff (single quotes, 80 columns), ty, pytest, CMake,
-  pybind11, C++26, Zensical for docs. The compilers (GCC 16) are conda-forge
+  `pyproject.toml`, ruff (single quotes, 80 columns), ty, pytest, Catch2,
+  CMake, pybind11, C++26, Zensical for docs. The compilers (GCC 16) are conda-forge
   packages installed by mise; no conda itself, no conda environments and no
   system compiler packages. Python and its packages always come from uv.
-- C++: prefer modern language features (expansion statements, reflection,
-  concepts) over hand-written template machinery; see `dev/PLAN.md` section 5.
+- C++: load the `cpp-standards` skill before writing or reviewing C++ or
+  changing compiler flags. Prefer modern language features (expansion
+  statements, reflection, concepts) over hand-written template machinery; see
+  `dev/PLAN.md` section 5.
+- Tests: load the `testing` skill before adding or changing a test, in C++
+  (Catch2) or Python (pytest). Only necessary tests, one aspect each.
+- Implement only what the plan or spec asks for, in the shortest form that is
+  still easy to read.
 - Platform: Debian-based Linux, x86-64 only. Do not add macOS or Windows
   support.

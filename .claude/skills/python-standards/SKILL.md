@@ -26,6 +26,18 @@ not repeat those rules by hand; follow the error. Rules for the linter:
 
 The rest of this file is what a linter cannot judge.
 
+## Scope and length
+
+- Implement only what the plan or spec asks for. No speculative options,
+  parameters, hooks, fallbacks or compatibility code. Propose an extra
+  feature; do not add it.
+- Write the shortest code that a reader still understands at first sight. If
+  the two conflict, readability wins: no dense one-liners.
+- No helper, class or module with a single use, unless it makes the caller
+  clearer. Three similar lines are better than an early abstraction.
+- Remove code that a change makes unused, in the same change.
+- Before you finish, read the diff once with only one question: what can go?
+
 ## Modern Python: use it
 
 - **Typing:** `X | None`, built-in generics (`list[int]`), `type` aliases
@@ -132,20 +144,11 @@ parsed from AUTO's output).
   `shell=True`.
 - Temporary files in `tempfile` directories or pytest's `tmp_path`.
 
-## Tests
-
-- pytest functions, not classes; fixtures for setup, `parametrize` for cases.
-- `pytest.approx` / `np.testing.assert_allclose` with a stated tolerance for
-  floats; the tolerance has a reason (analytic value, reference data).
-- One behaviour per test; the name says the behaviour
-  (`test_unknown_key_is_rejected`).
-- Test files mirror modules: `tests/test_<module>.py`. Reference data comes
-  from `tests/reference/`, never from `archive/`.
-
 ## Dependencies
 
 - Standard library first, then what is already a dependency (numpy,
-  pydantic). Ask before adding a new runtime dependency.
+  pydantic). A new, modern package is welcome if it replaces a real amount of
+  our own code; propose it with that argument and ask before adding it.
 - `uv add <package>` (or `uv add --group dev`), lower-bound pins (`>=x.y`),
   `uv.lock` committed. Check that the package has wheels for CPython 3.15 on
   manylinux x86-64.
@@ -155,4 +158,6 @@ parsed from AUTO's output).
 1. Types precise, no new `Any` without reason.
 2. Data types chosen per the table above.
 3. Public functions and classes have Google-style docstrings.
-4. `mise run check` passes.
+4. Nothing outside the request was added.
+5. Tests follow the `testing` skill.
+6. `mise run check` passes.

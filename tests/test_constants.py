@@ -29,13 +29,16 @@ def test_only_set_constants_are_written():
     assert Constants().to_text() == ''
 
 
-def test_updated_returns_a_validated_copy():
+def test_updated_changes_only_the_copy():
     constants = Constants(DS=0.01)
     changed = constants.updated(DS=-0.01, NMX=10)
     assert constants.values() == {'DS': 0.01}
     assert changed.values() == {'NMX': 10, 'DS': -0.01}
+
+
+def test_updated_rejects_a_wrong_value():
     with pytest.raises(ValidationError):
-        constants.updated(NMX='10')
+        Constants(DS=0.01).updated(NMX='10')
 
 
 def test_constants_are_immutable():
