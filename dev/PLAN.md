@@ -1,6 +1,6 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 12, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
+Draft 13, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
 Decisions taken are listed in section 10.
 
 ## 1. Goal and ground rules
@@ -160,7 +160,7 @@ Time integration stays only as an independent stability check (section 9).
 
 ## 5. C++ model core
 
-Header-only C++20 under `cpp/include/autowhirl/`.
+Header-only C++26 under `cpp/include/autowhirl/`.
 
 - **Separate bearings and rotors.** A bearing maps journal state and speed to
   a force. A rotor model assembles the equations of motion from one or more
@@ -186,6 +186,30 @@ Header-only C++20 under `cpp/include/autowhirl/`.
   - the AUTO executables;
   - a pybind11 module for Python, used for start solutions, tests, time
     integration and plotting orbits.
+
+### Modern C++
+
+The models use C++26 as implemented by GCC 16 (section 6). Prefer a language
+feature over hand-written template machinery wherever it makes the code
+shorter or clearer:
+
+| Feature | Use here |
+|---|---|
+| Expansion statements (`template for`) | Unroll assembly, elimination and quadrature as an ordinary-looking loop, instead of `index_sequence` helpers and recursive templates |
+| `if constexpr`, `consteval`, `constexpr` math functions | Leave out terms that are known to be zero; compute coefficients, sparsity patterns and quadrature nodes during compilation |
+| Reflection (`<meta>`) | Take state and parameter names, their order and their number from one struct, for AUTO's `PAR` and `U` arrays and for the pybind11 module |
+| Packs in structured bindings, pack indexing | Work with states and coefficients without tuple helpers |
+| Concepts, explicit object parameters (`this auto`) | State what a bearing, contact or rotor type must provide; static polymorphism without CRTP |
+| `std::mdspan` with `m[i, j]` | Matrices such as `dfdu` and `dfdp`, with AUTO's column-major layout |
+| `std::simd` | Candidate for the contact quadrature; use it only if measurement shows a gain |
+
+- **Reflection needs `-freflection`** in GCC 16. Set it on `autowhirl_core`, so
+  that every consumer of the headers gets it.
+- **No contracts in kernels.** They add branches and calls to the
+  straight-line code. Check preconditions in Python and in the tests.
+- **GCC support for C++26 is still experimental** and may change between major
+  versions. The compiler is pinned, so an upgrade is a deliberate step that
+  must pass `mise run check` and the kernel benchmarks.
 
 ### Compile-time kernels and analytical derivatives
 
@@ -398,7 +422,7 @@ the checksum of every download (for `linux-x64` only). On a new machine:
     sudo apt install -y extrepo
     sudo extrepo enable mise
     sudo apt update
-    sudo apt install -y mise libc6-dev
+    sudo apt install -y mise
 
     # everything else, from the repository root
     mise trust && mise install     # compilers, CMake, Ninja, uv
@@ -410,13 +434,13 @@ the checksum of every download (for `linux-x64` only). On a new machine:
 | Area | Tool |
 |---|---|
 | Tool versions, checksums and tasks | mise (`mise.toml`, `mise.lock`) |
-| C, C++ and Fortran compilers | xPack GCC via mise (below) |
+| C++ and Fortran compilers | GCC 16.2 from conda-forge via mise (below) |
 | Python environment and dependencies | uv, `pyproject.toml` with dependency groups (`dev`, `docs`) |
 | Python build backend | scikit-build-core, driving CMake for the pybind11 module |
 | Python | CPython 3.15 (installed by uv); pydantic for validated input, dataclasses for plain records |
 | Python lint, format, types | ruff (single quotes, 80 columns; PEP 8, Google docstrings, pyupgrade and more), ty |
 | Tests | pytest; C++ unit tests registered with CTest |
-| C++ build | CMake (`CMakeLists.txt`) and Ninja, C++20 |
+| C++ build | CMake (`CMakeLists.txt`) and Ninja, C++26 |
 | C++ format | clang-format (LLVM style), from the uv `dev` group |
 | Git hooks | pre-commit (`.pre-commit-config.yaml`), from the uv `dev` group |
 | Releases | git-cliff (`cliff.toml`) and gh, via mise |
@@ -426,48 +450,66 @@ Python itself is installed by uv; Zensical and the Python tools come from the
 uv dependency groups. AUTO's source is downloaded by CMake at a pinned commit
 with a checksum, so git is not needed for it either.
 
-### Compilers: xPack GCC through mise
+**Version policy.** Use the newest stable release of every tool that works
+with the others, and the newest language standard it supports. Checked on
+2026-12-26: except for the compiler, every tool is at its latest release
+(Zensical has a patch update, 0.1.8). `mise outdated --bump` and
+`uv tree --outdated` show what can be updated.
+
+### Compilers: GCC 16 through mise
 
 AUTO needs gfortran, and the executables link C++ and Fortran code, so the
-C++ compiler and the Fortran runtime must come from the same GCC. The xPack
-GCC distribution provides exactly that: a self-contained GCC (gcc, g++,
-gfortran) as release archives on GitHub, built with
-`--enable-languages=c,c++,...,fortran` and tested with Fortran programs. mise
-installs it with its `github:` backend, verified against the published
-checksum:
+C++ compiler and the Fortran runtime must come from the same GCC release.
+
+conda-forge provides that, including Fortran. mise installs its packages
+itself, with checksums in `mise.lock`; the conda program and conda
+environments are not used, and Python and its packages still come from uv:
 
     [tools]
-    "github:xpack-dev-tools/gcc-xpack" = "15.2.0-1"
+    "conda:gxx" = "16.2.0"
+    "conda:gfortran" = "16.2.0"
 
     [env]
-    CC = "gcc"
     CXX = "g++"
     FC = "gfortran"
 
-mise puts the pinned compilers first on `PATH` inside the project, so CMake,
-scikit-build-core and AUTO's build all use the same GCC, whatever the system
-has installed.
+GCC 16 is needed for expansion statements, reflection, packs in structured
+bindings, `<mdspan>` and `<simd>`. xPack GCC, used for v0.1.0, stops at 15.2
+and has none of these.
 
 Consequences and limits:
 
-- **Runtime libraries.** Programs built with the xPack GCC need its newer
-  `libstdc++` and `libgfortran`. The AUTO executables (linked by g++, with
-  the static `libgfortran` and `libquadmath` archives) and the pybind11
-  module link them statically. Verified with `ldd`: they need only the
-  system's `libc` and `libm` (glibc 2.34 or newer), so they run without mise
-  on the path and do not clash with the libraries loaded by Python.
+- **Same version for both packages.** They share one C++ and Fortran runtime,
+  so upgrade them together.
+- **Separate install directories.** With CMake's own search paths, g++ would
+  find the `libm` of the gfortran package and fail to link.
+  `cmake/Auto07p.cmake` therefore links `libgfortran.a` and `libquadmath.a` by
+  their full path.
+- **Existing build directories keep their old compiler.** Remove
+  `build/release` and `build/python` after a compiler upgrade.
+- **No C compiler.** mise puts only `g++` and `gfortran` on `PATH`; the build
+  has no C sources.
+- **Disk space.** Each of the two packages carries a complete GCC: 2.1 GB
+  together. This also makes the CI cache larger.
+- **Runtime libraries.** The AUTO executables and the pybind11 module link the
+  C++ and Fortran runtime statically. Verified with `ldd` for GCC 16: they need
+  only the system's `libc` and `libm` (glibc 2.34 or newer), so they run
+  without mise on the path and do not clash with the libraries loaded by
+  Python.
 - **What the host still provides.** A few Debian packages that belong to the
   operating system, not to the project:
-  - `libc6-dev`: GCC is a native compiler and uses the system C library's
-    headers and start-up files;
   - `mise` itself, from its apt repository (above);
   - the X11/OpenGL libraries the Qt wheels behind mlpyqtgraph load at run
     time (for example `libgl1`, `libegl1`, `libxkbcommon-x11-0`,
     `libxcb-cursor0`). Studies and examples always plot, so CI needs the
     ones that Qt loads without a display too.
-  `mise run doctor` checks them with `dpkg` and prints the one `apt install`
-  line for whatever is missing. It does not run `sudo` itself.
-- **Fallback.** If AUTO does not build with GCC 15, pin `14.3.0-1`.
+  `mise run doctor` checks the Qt libraries with `dpkg` and prints the
+  `apt install` line for whatever is missing. It does not run `sudo` itself.
+  `libc6-dev` is not needed: this GCC brings its own C library headers and
+  start-up files. Verified by building with those of the system hidden.
+- **Fallback.** If conda-forge or mise's conda backend stops working for this,
+  a GCC 16 release of xPack would be an alternative source of the same
+  compiler.
 
 ### Tasks
 
@@ -716,9 +758,10 @@ Validation throughout:
 6. **Galerkin bearing:** derived from the theory in the thesis, implemented
    with template metaprogramming. That covers the whole calculation: assembly,
    linear solution, force and Jacobian (section 5).
-7. **Toolchain:** only mise is installed by hand. mise installs xPack GCC
-   (C, C++, Fortran), CMake, Ninja and uv; uv installs Python and the Python
-   tools, including clang-format. No conda, no system compiler packages.
+7. **Toolchain:** only mise is installed by hand. mise installs GCC
+   (C++, Fortran; conda-forge packages), CMake, Ninja and uv; uv installs
+   Python and the Python tools, including clang-format. No conda program or
+   environments, no system compiler packages.
 8. **Platform:** Debian-based Linux on x86-64 only. No macOS, no Windows.
 9. **Python:** 3.15. Python standards live in the project skill
    `.claude/skills/python-standards/`, enforced where possible by ruff and
@@ -735,6 +778,9 @@ Validation throughout:
 14. **Derivatives:** analytical for all models, states and continuation
     parameters. Dual numbers and finite differences only check them.
 
+15. **Language versions:** the newest that the tools support together: C++26
+    with GCC 16 and Python 3.15 (sections 5 and 6).
+
 No questions are open. New ones go here.
 
 ## Sources
@@ -748,8 +794,9 @@ No questions are open. New ones go here.
   `python/auto/runAUTO.py` for the file interface used above)
 - mise backends: https://mise.jdx.dev/dev-tools/backends/ and the GitHub
   backend: https://mise.jdx.dev/dev-tools/backends/github.html
-- xPack GCC: https://github.com/xpack-dev-tools/gcc-xpack (Fortran enabled in
-  `xbb-helper-xpack/dependencies/gcc.sh`)
+- C++ features by GCC version: https://gcc.gnu.org/projects/cxx-status.html
+- mise's conda backend: https://mise.jdx.dev/dev-tools/backends/conda.html
+- xPack GCC: https://github.com/xpack-dev-tools/gcc-xpack
 - Zensical math and mkdocstrings:
   https://zensical.org/docs/compatibility/markdown/python-markdown-extensions/
   and https://zensical.org/docs/compatibility/mkdocs/plugins/

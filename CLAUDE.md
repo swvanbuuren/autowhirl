@@ -25,7 +25,10 @@ programs and a pybind11 module), Python for everything else.
   do not silence them or loosen the configuration.
 - Tooling: mise for tools and tasks (`mise run <task>`), uv with
   `pyproject.toml`, ruff (single quotes, 80 columns), ty, pytest, CMake,
-  pybind11, C++20, Zensical for docs. Compilers (xPack GCC) also come from
-  mise; no conda and no system compiler packages.
+  pybind11, C++26, Zensical for docs. The compilers (GCC 16) are conda-forge
+  packages installed by mise; no conda itself, no conda environments and no
+  system compiler packages. Python and its packages always come from uv.
+- C++: prefer modern language features (expansion statements, reflection,
+  concepts) over hand-written template machinery; see `dev/PLAN.md` section 5.
 - Platform: Debian-based Linux, x86-64 only. Do not add macOS or Windows
   support.

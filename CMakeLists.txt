@@ -9,7 +9,7 @@ option(AUTOWHIRL_BUILD_AUTO "Build AUTO-07p and the model executables" ON)
 option(AUTOWHIRL_BUILD_PYTHON "Build the pybind11 module" OFF)
 option(AUTOWHIRL_BUILD_TESTS "Build the C++ tests" ON)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -29,7 +29,11 @@ add_library(autowhirl::core ALIAS autowhirl_core)
 target_include_directories(autowhirl_core INTERFACE
   ${CMAKE_CURRENT_SOURCE_DIR}/cpp/include
 )
-target_compile_options(autowhirl_core INTERFACE -Wall -Wextra -Wpedantic)
+target_compile_options(autowhirl_core INTERFACE
+  -Wall -Wextra -Wpedantic
+  # GCC 16 has C++26 reflection only with this flag.
+  -freflection
+)
 
 if(AUTOWHIRL_BUILD_AUTO)
   enable_language(Fortran)
