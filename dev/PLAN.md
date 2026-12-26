@@ -1,7 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 13, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
-Decisions taken are listed in section 10.
+Draft 15, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
+Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
 
@@ -15,22 +15,21 @@ material only: nothing from it is copied in, wrapped or called.
 - **AUTO-07p** does the continuation and bifurcation work. MATLAB and the
   AUTO command-line scripts (`*.auto`) are not used.
 - **Math first.** No bearing, contact or rotor model is implemented before its
-  equations are written down in the documentation (section 7). Code and tests
-  refer to those equations by label.
+  equations are in the documentation (section 7). Code and tests cite those
+  equations by label.
 - **One command per task.** mise bootstraps the toolchain and runs every task:
   build, test, lint, docs and examples (section 6).
-- **Every analysis ends in plots.** Each study and example comes with
-  preconfigured plots, such as its bifurcation diagram, and shows them without
-  any plotting code from the user (section 8).
+- **Every analysis ends in plots.** Each study and example shows preconfigured
+  plots, such as its bifurcation diagram, without any plotting code from the
+  user (section 8).
 - **Debian-based Linux only** (Debian, Ubuntu and derivatives), x86-64.
-  macOS and Windows are not supported; nothing in the code, build or docs
-  accounts for them.
+  Nothing in the code, build or docs accounts for macOS or Windows.
 
-Done means: the 2014 cases are reproduced and plotted by one command, the
-analytical bearing models (short, long, hybrid) with asperity contact are
-available for any rotor model, and a new model only needs a theory page, a C++
-model file and a registry entry that names its states, parameters and default
-plot quantities.
+Done means: one command reproduces and plots the 2014 cases; the analytical
+bearing models (short, long, hybrid) with asperity contact are available for
+any rotor model; and a new model only needs a theory page, a C++ model file
+and a registry entry that names its states, parameters and default plot
+quantities.
 
 ## 2. Model scope
 
@@ -49,8 +48,8 @@ Out of scope:
 
 - **Porous bearings.** The Galerkin model is used with Ψ = 0 and without the
   radial term `A_nm`, which the thesis gives as the solid-bearing case.
-- **Rough-surface flow factors** (Patir and Cheng, thesis sec. 4.3.2). Not
-  used in any model. Roughness enters only through the contact model.
+- **Rough-surface flow factors** (Patir and Cheng, thesis sec. 4.3.2).
+  Roughness enters only through the contact model.
 - **Bulk contact beyond zero film thickness** (for example Hertzian). The
   Greenwood-Williamson asperity contact is enough for now.
 
@@ -61,25 +60,25 @@ on it at run time; tests use compact data extracted from it (section 9).
 
 | What | Where in `archive/` | Use | Needed until |
 |---|---|---|---|
-| Symmetric rigid rotor, short bearing, AUTO equations | `impedance/align/impedance.c`, `include/impedance.h` | Test oracle for force and Jacobian; 2014 results | Phase 3 |
+| Symmetric rigid rotor, short bearing, AUTO equations | `impedance/align/impedance.c`, `impedance/align/include/impedance.h` | Test oracle for force and Jacobian; 2014 results | Phase 3 |
 | 61 result cases (F0 = 0.5 to 8, a = 0 to 0.6) | `impedance/align/results/` | Regression data | Phase 3 |
-| Misaligned rotor, 10 states, with derivation | `impedance/misalign/`, `doc/documentation.tex` | Equations for phase 5, regression data | Phase 5 |
+| Misaligned rotor, 10 states, with derivation | `impedance/misalign/`, `impedance/misalign/doc/documentation.tex` | Equations for phase 5, regression data | Phase 5 |
 | Short, long and hybrid force (MEX) | `legacy_matlab/bifurcation_calculations/03_rigid_rotor2/analytical/impedance.c` | Cross-check for long and hybrid forces | Phase 4 |
-| Result reading and plotting | `legacy_matlab/functions/auto_*.m` | Behaviour to match in Python | Phase 3 |
+| Result reading and plotting | `legacy_matlab/functions/auto_*.m` | Behavior to match in Python | Phase 3 |
 | Numerical pressure integration | `legacy_matlab/integrate_simpson/` | Independent force check | Phase 6 |
 
-The primary source for the theory pages is the thesis, which is published and
+The primary source for the theory pages, the thesis, is published and
 therefore cited by its link (see Sources), not as archive material.
 
 ### References to `archive/` are temporary
 
 Readers cannot open `archive/`, so references to it are useful only while the
-2014 behaviour is being reproduced. Published pages in `docs/` never refer to
+2014 behavior is being reproduced. Published pages in `docs/` never refer to
 it. Everywhere else:
 
-- When the new code reproduces the behaviour of a file, and at the latest at
-  the end of the phase in the last column above, remove the references to that
-  file and its row. What must remain (equations, reference data) then lives in
+- When the new code reproduces the behavior of a file, and at the latest at
+  the end of the phase in the last column above, remove its row and all
+  references to it. What must remain (equations, reference data) then lives in
   `docs/theory/` and `tests/reference/`.
 - After phase 6, remove what is left: this section, the lines on `archive/` in
   `CLAUDE.md`, both project skills, `.gitignore` and `pyproject.toml`, and
@@ -99,7 +98,7 @@ From compiling the legacy header and reading the 2014 results:
    above eccentricity 0.999, and every a = 0.1 case ends without convergence.
    The contact model (section 5) addresses this.
 5. **`dfdp` holds only the speed column.** Continuing in unbalance or load with
-   `JAC=1` therefore needs new derivatives, which the plan relies on.
+   `JAC=1`, which the plan relies on, therefore needs new derivatives.
 6. **Stale inputs went unnoticed:** the stored start solution and
    `parameters.txt` next to it belonged to different loads.
 7. **Force scaling differs between sources** (a factor 3 in F0 in a 2009
@@ -117,24 +116,22 @@ branch switching, and two-parameter continuation. The 2014 sweep took about
 
 ### How C++ models plug into AUTO
 
-AUTO's own Python runner only builds `.f90`, `.f` or `.c` files, and AUTO's
-Python package is not needed at all. The new setup uses AUTO's file interface
-directly:
+AUTO's own Python runner only builds `.f90`, `.f` or `.c` files. AUTO's Python
+package is not needed; the new setup uses AUTO's file interface directly:
 
 1. **Build.** CMake downloads AUTO at a pinned commit (checksum verified)
-   and compiles its Fortran sources into a static library itself
-   (`cmake/Auto07p.cmake`); AUTO's configure script is not used. Each model
-   is a C++ file in `cpp/auto/` that defines AUTO's table of user functions
+   and compiles its Fortran sources into a static library
+   (`cmake/Auto07p.cmake`), without AUTO's configure script. Each model is a
+   C++ file in `cpp/auto/` that defines AUTO's table of user functions
    (`func`, `stpnt`, `bcnd`, `icnd`, `fopt`, `pvls`) with
    `AUTOWHIRL_AUTO_MODEL(Model)` (`cpp/include/autowhirl/auto/interface.hpp`).
    The result is one executable per model, `build/release/bin/auto-<model>`.
-2. **Run.** Python creates a fresh work directory per run and writes
-   - `fort.2`: the constants,
-   - `fort.3`: the start or restart solution.
-   It then starts the executable and reads `fort.7`, `fort.8` and `fort.9`
-   (branch, solutions, diagnostics) back into Python objects.
+2. **Run.** Python creates a fresh work directory per run, writes the constants
+   (`fort.2`) and the start or restart solution (`fort.3`), starts the
+   executable, and reads `fort.7`, `fort.8` and `fort.9` (branch, solutions,
+   diagnostics) back into Python objects.
 3. **No files read inside C++.** Parameters reach the model through AUTO's
-   `PAR` array only, which avoids the stale-input problem of finding 6.
+   `PAR` array only, which avoids the stale inputs of finding 6.
 
 Verified in phase 0:
 
@@ -170,22 +167,20 @@ Header-only C++26 under `cpp/include/autowhirl/`.
   template parameter, so every bearing type can be combined with "no contact"
   or with Greenwood-Williamson contact.
 - **Compile-time kernels with analytical derivatives** for every bearing,
-  contact and rotor model (next section).
+  contact and rotor model (below).
 - **Generic scalar type.** The force code is written for a scalar type `T`.
-  A small forward-mode dual-number type is the independent check of the
-  analytical derivatives in the tests; it is not used in production runs.
+  A small forward-mode dual-number type checks the analytical derivatives
+  independently in the tests; it is not used in production runs.
 - **Short-bearing kernel.** Write it in Cartesian form, with the reduction
 
       I_100 = 2 * atan2(sqrt(1 - e^2), -e * cos(alpha)) / sqrt(1 - e^2)
 
-  This removes the sign branch and the NaN at zero squeeze velocity. A
-  prototype matched the legacy force to 2e-7 and ran about twice as fast:
-  58 ns instead of 113 ns per force at `-O2`. The zero-eccentricity limit is
-  coded explicitly.
-- **Two consumers of the same headers:**
-  - the AUTO executables;
-  - a pybind11 module for Python, used for start solutions, tests, time
-    integration and plotting orbits.
+  This removes the sign branch and the NaN at zero squeeze velocity. The
+  zero-eccentricity limit is coded explicitly. A prototype matched the legacy
+  force to 2e-7 and ran about twice as fast: 58 ns instead of 113 ns per force
+  at `-O2`.
+- **Two consumers of the same headers:** the AUTO executables, and a pybind11
+  module for start solutions, tests, time integration and plotting orbits.
 
 ### Modern C++
 
@@ -203,8 +198,8 @@ shorter or clearer:
 | `std::mdspan` with `m[i, j]` | Matrices such as `dfdu` and `dfdp`, with AUTO's column-major layout |
 | `std::simd` | Candidate for the contact quadrature; use it only if measurement shows a gain |
 
-- **Reflection needs `-freflection`** in GCC 16. Set it on `autowhirl_core`, so
-  that every consumer of the headers gets it.
+- **Reflection needs `-freflection`** in GCC 16. It is set on `autowhirl_core`,
+  so every consumer of the headers gets it.
 - **No contracts in kernels.** They add branches and calls to the
   straight-line code. Check preconditions in Python and in the tests.
 - **GCC support for C++26 is still experimental** and may change between major
@@ -250,10 +245,9 @@ force **and** derivatives, not only the assembly of the equations.
   method then sees a Jacobian that is consistent with the residual.
 - **Passed to AUTO with `JAC=1`.** With `JAC=0`, AUTO uses finite differences
   with a relative step of 1e-7. On fold, period-doubling and torus curves it
-  takes differences of a function that already contains `dfdu`, so with
-  `JAC=0` it takes differences of differences and few correct digits remain.
-  Analytical derivatives remove the inner difference; the outer one stays in
-  AUTO.
+  takes differences of a function that already contains `dfdu`, so these
+  become differences of differences and few correct digits remain. Analytical
+  derivatives remove the inner difference; the outer one stays in AUTO.
 
 **Numerical stability**
 
@@ -278,7 +272,7 @@ accuracy comes from the formulas, so each theory page states:
   except the allowed elementary functions.
 - Benchmarks record the time for the force alone and for force plus
   derivatives, compared with a plain loop version of the same equations.
-  Compile time and code size are recorded too, because full unrolling can
+  They also record compile time and code size, because full unrolling can
   become slower once the code no longer fits the instruction cache.
 
 ### Asperity contact
@@ -292,8 +286,8 @@ before the wall, depending on the surface roughness:
   spread, composite modulus).
 - **Smooth everywhere.** F_n uses the erf approximation of eq. 2.16, which is
   valid for any film thickness. The force has continuous derivatives, so AUTO
-  can continue straight through the onset of contact. There is no switch and
-  no clamp.
+  can continue straight through the onset of contact, without a switch or a
+  clamp.
 - **Onset depends on the configuration.** Contact becomes noticeable at a
   minimum film thickness of a few σ_e, that is from ε ≈ 1 − k σ_e / c with k of
   about 3 to 4. With the thesis value c/σ_e = 50 that is about 0.92 to 0.94.
@@ -302,12 +296,11 @@ before the wall, depending on the surface roughness:
   It is a one-dimensional integral over θ (eq. 4.11) without a closed form,
   computed with a fixed quadrature rule that is unrolled at compile time. Its
   derivatives are calculated analytically at the same nodes. The number of
-  points is a template parameter; it is chosen by measurement against a
+  points is a template parameter, chosen by measurement against a
   high-accuracy reference, because the integrand narrows as σ_e/c gets small.
 - **Stop condition.** An eccentricity limit via a `pvls` measure and `UZSTOP`
   is only a safety stop (default 0.999); the contact force is what keeps the
   solution physical.
-
 - **Friction along the bearing surface (optional, configurable).** Coulomb
   friction μ·p_e* acts tangentially wherever asperities touch, opposite to the
   sliding velocity of the journal surface: spin R·Ω plus the whirl velocity
@@ -315,10 +308,10 @@ before the wall, depending on the surface roughness:
   - Integrated over θ together with the contact pressure, so it adds both a
     radial and a tangential force component.
   - The sign of the sliding velocity is smoothed (for example with tanh over a
-    small regularisation velocity), so the model stays smooth for AUTO.
-  - Configuration: on or off as a template parameter (off costs nothing),
-    friction coefficient μ and regularisation velocity as AUTO parameters.
-    That way μ can also be a continuation parameter.
+    small regularization velocity), so the model stays smooth for AUTO.
+  - Configuration: on or off as a template parameter (off costs nothing);
+    friction coefficient μ and regularization velocity as AUTO parameters, so
+    μ can also be a continuation parameter.
   - The friction moment on the rotor is not used, because the speed is
     prescribed.
 
@@ -336,11 +329,11 @@ From thesis sec. 4.3, for the solid bearing (Ψ = 0, no `A_nm`):
   1. **Assembly.** The integrals of the basis functions are known in closed
      form, so the matrix entries are fixed polynomials in ε with `constexpr`
      coefficients. Only nonzero entries of the band are generated.
-  2. **Factorization and solution.** The matrices are symmetric positive
-     definite, so no pivoting is needed and the operation sequence is known
-     at compile time. A banded LDLᵀ (Cholesky without square roots) and both
-     substitutions are generated as straight-line code. A nonpositive pivot
-     (possible only for ε ≥ 1) is reported, not hidden.
+  2. **Factorization and solution.** Positive definite matrices need no
+     pivoting, so the operation sequence is known at compile time. A banded
+     LDLᵀ (Cholesky without square roots) and both substitutions are generated
+     as straight-line code. A nonpositive pivot (possible only for ε ≥ 1) is
+     reported, not hidden.
   3. **Pressure boundaries.** Preferably solved analytically (side note
      below). Otherwise the zeros of the pressure come from Newton's method
      with the analytical pressure derivative and a good start value. The
@@ -378,8 +371,8 @@ From thesis sec. 4.3, for the solid bearing (Ψ = 0, no `A_nm`):
     number of unrolled correction steps.
   - Compare the options on accuracy, time and robustness, especially near the
     wall, where a truncated series can have extra zeros. An approximate
-    boundary has little effect on the force, because the pressure is zero
-    there: the force error is of second order in the boundary error.
+    boundary has little effect on the force: the pressure is zero there, so
+    the force error is of second order in the boundary error.
 - **Misaligned journal (eq. 4.33)** couples the systems into one of size
   2NM. It follows after the aligned case, with the same approach: the
   elimination order and the fill-in are determined at compile time, and the
@@ -409,27 +402,17 @@ until a bifurcation speed shifts by more than 0.1 %.
 
 ## 6. Toolchain and project bootstrap
 
-**Target platform: Debian-based Linux on x86-64.** Developed on Debian 13;
-Ubuntu and other Debian derivatives are expected to work. arm64 is not
-tested. macOS and Windows are not supported.
+[Setup and tasks](../docs/development/setup.md) describes the installation, the
+[tasks](../docs/development/setup.md#tasks), the
+[git hooks](../docs/development/setup.md#commits-and-git-hooks),
+[releases](../docs/development/setup.md#releases) and
+[CI](../docs/development/setup.md#continuous-integration). This section holds
+only the choices behind them and what is still planned.
 
-**mise** is the single entry point and the only tool installed by hand.
-`mise.toml` pins every tool, including the compilers, and `mise.lock` records
-the checksum of every download (for `linux-x64` only). On a new machine:
-
-    # mise from its apt repository (Debian 11+, Ubuntu 22.04+), see
-    # https://mise.jdx.dev/installing-mise.html#apt
-    sudo apt install -y extrepo
-    sudo extrepo enable mise
-    sudo apt update
-    sudo apt install -y mise
-
-    # everything else, from the repository root
-    mise trust && mise install     # compilers, CMake, Ninja, uv
-    mise run setup                 # Python env, AUTO build, project build, git hooks
-
-`mise run` sets up the tool paths itself, so shell activation
-(`mise activate`) is optional.
+Developed on Debian 13; Ubuntu and other Debian derivatives are expected to
+work. arm64 is not tested. mise is the single entry point and the only tool
+installed by hand; it pins every tool, including the compilers, with checksums
+for `linux-x64` only.
 
 | Area | Tool |
 |---|---|
@@ -437,45 +420,38 @@ the checksum of every download (for `linux-x64` only). On a new machine:
 | C++ and Fortran compilers | GCC 16.2 from conda-forge via mise (below) |
 | Python environment and dependencies | uv, `pyproject.toml` with dependency groups (`dev`, `docs`) |
 | Python build backend | scikit-build-core, driving CMake for the pybind11 module |
-| Python | CPython 3.15 (installed by uv); pydantic for validated input, dataclasses for plain records |
+| Python | CPython 3.15 (installed by uv) |
 | Python lint, format, types | ruff (single quotes, 80 columns; PEP 8, Google docstrings, pyupgrade and more), ty |
 | Tests | pytest; C++ unit tests registered with CTest |
 | C++ build | CMake (`CMakeLists.txt`) and Ninja, C++26 |
 | C++ format | clang-format (LLVM style), from the uv `dev` group |
+| Workflow lint | arbitre, with shellcheck for the shell scripts, via mise |
 | Git hooks | pre-commit (`.pre-commit-config.yaml`), from the uv `dev` group |
 | Releases | git-cliff (`cliff.toml`) and gh, via mise |
-| Docs | Zensical (`zensical.toml`), MathJax via arithmatex, mkdocstrings for the Python API |
+| Docs | Zensical (`zensical.toml`), MathJax via arithmatex, mkdocstrings for the Python API; from the uv `docs` group |
 
-Python itself is installed by uv; Zensical and the Python tools come from the
-uv dependency groups. AUTO's source is downloaded by CMake at a pinned commit
-with a checksum, so git is not needed for it either.
+CMake downloads AUTO's source as an archive, so git is not needed for it.
 
 **Version policy.** Use the newest stable release of every tool that works
 with the others, and the newest language standard it supports. Checked on
-2026-12-26: except for the compiler, every tool is at its latest release
-(Zensical has a patch update, 0.1.8). `mise outdated --bump` and
-`uv tree --outdated` show what can be updated.
+2026-12-26: every tool is at its latest release, except Zensical (0.1.7, patch
+update 0.1.8 available). `mise outdated --bump` and
+`uv tree --outdated --all-groups` show what can be updated.
+
+arbitre lints the workflows with its default rules, which require a timeout for
+every job and actions pinned to a commit. `arbitre update --apply` moves the pins.
 
 ### Compilers: GCC 16 through mise
 
 AUTO needs gfortran, and the executables link C++ and Fortran code, so the
 C++ compiler and the Fortran runtime must come from the same GCC release.
-
-conda-forge provides that, including Fortran. mise installs its packages
-itself, with checksums in `mise.lock`; the conda program and conda
-environments are not used, and Python and its packages still come from uv:
-
-    [tools]
-    "conda:gxx" = "16.2.0"
-    "conda:gfortran" = "16.2.0"
-
-    [env]
-    CXX = "g++"
-    FC = "gfortran"
+conda-forge provides both. mise installs its packages itself (`conda:gxx` and
+`conda:gfortran`, with `CXX=g++` and `FC=gfortran`), with checksums in
+`mise.lock`. The conda program and conda environments are not used, and Python
+and its packages still come from uv.
 
 GCC 16 is needed for expansion statements, reflection, packs in structured
-bindings, `<mdspan>` and `<simd>`. xPack GCC, used for v0.1.0, stops at 15.2
-and has none of these.
+bindings, `<mdspan>` and `<simd>`.
 
 Consequences and limits:
 
@@ -485,12 +461,10 @@ Consequences and limits:
   find the `libm` of the gfortran package and fail to link.
   `cmake/Auto07p.cmake` therefore links `libgfortran.a` and `libquadmath.a` by
   their full path.
-- **Existing build directories keep their old compiler.** Remove
-  `build/release` and `build/python` after a compiler upgrade.
 - **No C compiler.** mise puts only `g++` and `gfortran` on `PATH`; the build
   has no C sources.
-- **Disk space.** Each of the two packages carries a complete GCC: 2.1 GB
-  together. This also makes the CI cache larger.
+- **Disk space.** Each of the two packages carries a complete GCC, which also
+  makes the CI cache larger.
 - **Runtime libraries.** The AUTO executables and the pybind11 module link the
   C++ and Fortran runtime statically. Verified with `ldd` for GCC 16: they need
   only the system's `libc` and `libm` (glibc 2.34 or newer), so they run
@@ -498,81 +472,42 @@ Consequences and limits:
   Python.
 - **What the host still provides.** A few Debian packages that belong to the
   operating system, not to the project:
-  - `mise` itself, from its apt repository (above);
+  - `mise` itself, from its apt repository;
   - the X11/OpenGL libraries the Qt wheels behind mlpyqtgraph load at run
     time (for example `libgl1`, `libegl1`, `libxkbcommon-x11-0`,
     `libxcb-cursor0`). Studies and examples always plot, so CI needs the
     ones that Qt loads without a display too.
+
   `mise run doctor` checks the Qt libraries with `dpkg` and prints the
-  `apt install` line for whatever is missing. It does not run `sudo` itself.
+  `apt install` line for whatever is missing, without running `sudo` itself.
   `libc6-dev` is not needed: this GCC brings its own C library headers and
   start-up files. Verified by building with those of the system hidden.
 - **Fallback.** If conda-forge or mise's conda backend stops working for this,
-  a GCC 16 release of xPack would be an alternative source of the same
-  compiler.
+  xPack GCC could provide the same compiler once it releases GCC 16. Its
+  latest version, 15.2, has none of the features above.
 
-### Tasks
+### Tasks, hooks and releases
 
-| Task | Does |
-|---|---|
-| `mise run doctor` | Check the platform, that the pinned tools come from mise, and the host packages (`dpkg`) |
-| `mise run setup` | `doctor`, `build`, then `hooks` |
-| `mise run hooks` | Install the pre-commit and commit-msg git hooks |
-| `mise run sync` | `uv sync`: Python, tools and the package with its module; lint and docs depend on it |
-| `mise run build` | CMake build (AUTO, model executables, C++ tests), then `sync` |
-| `mise run test` | pytest and CTest |
-| `mise run lint` | ruff check, ruff format --check, ty check, clang-format check, actionlint |
-| `mise run lint:commits` | Check the commit messages that are not on `origin/main` yet |
-| `mise run format` | ruff format, clang-format |
-| `mise run docs` | Build the Zensical site; `docs:serve` for live preview |
-| `mise run examples` | Run the scripts in `examples/` and save their plots; no windows, so it also runs in CI |
-| `mise run release` | Show the next version and its release notes |
-| `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |
-| `mise run check` | lint, lint:commits, test, examples and docs in sequence, as CI runs them |
-
-### Git hooks
-
-`mise run setup` installs the hooks, so every checkout has them:
-
-- **commit-msg:** the message must be a conventional commit
-  (conventional-pre-commit). The release tooling depends on this.
-- **pre-commit:** quick checks on the changed files only: ruff, ty,
-  clang-format, actionlint, TOML and YAML syntax, whitespace, conflict markers
-  and large files. Linters are the versions locked by uv and mise, the same as
-  in `mise run lint`.
-
-Tests are too slow for a hook; they run in CI on pull requests.
-
-### Continuous integration
-
-CI (GitHub Actions, `.github/workflows/ci.yml`) runs only these tasks: a
-shared setup action installs mise and the locked tools, then the jobs run
-`lint`; `lint:commits` (pull requests); `setup`, `test` and `examples`; and
-`docs`. Pushes to `main` publish the site to GitHub Pages and run the release
-job.
-
-### Releases
-
-Every push to `main` that passes CI is released automatically if its commits
-call for it. git-cliff derives the version and the notes ("styled and scoped"
-format) from the commits since the last tag; gh creates the tag and the GitHub
-release. Breaking changes of any type give a major release, also from 0.x;
-`feat` a minor; `fix`, `perf` and `revert` a patch; other types none. The first
-release is 0.1.0. The version is the git tag and is recorded nowhere else: nothing is
-committed back to `main`, and the code has no version. `pyproject.toml` must
-have one, so it holds an unused `0.0.0`.
+- **Planned:** `mise run examples` also saves the plots of the examples. It
+  opens no windows, so it keeps running in CI.
+- **Git hooks** run only quick checks, with the linter versions of
+  `mise run lint`. Tests are too slow for a hook; they run in CI on pull
+  requests. The commit message check is there because the release tooling
+  depends on it.
+- **Releases** use git-cliff and gh instead of semantic-release as in
+  cubinterpp: same result without Node.js, and pinned by mise. The notes use
+  git-cliff's "styled and scoped" format. Nothing is committed back to `main`.
 
 ## 7. Documentation
 
-Zensical builds the site from `docs/`, configured in `zensical.toml` at the
-root. Equations are written in LaTeX and rendered with MathJax; each one has
-a label that code comments and tests cite.
-
-`docs/` holds only the published documentation. Planning material lives
-outside it (section 8), so it never ends up on the site.
+Zensical builds the site from `docs/`, configured in `zensical.toml`.
+Equations are written in LaTeX and rendered with MathJax; each one has a label
+that code comments and tests cite. `docs/` holds only the published
+documentation; planning material lives in `dev/` (section 8), so it never ends
+up on the site.
 
     docs/
-      index.md               overview, quick start (mise install, mise run setup)
+      index.md               overview, quick start (mise install, mise run examples)
       theory/
         scaling.md           dimensionless quantities, the single convention
         reynolds.md          Reynolds equation, film thickness, cavitation (Gümbel)
@@ -596,36 +531,26 @@ outside it (section 8), so it never ends up on the site.
       api/                   generated from docstrings by mkdocstrings
       development/           contributor guide: conventions, adding a model
 
-**Rule for every model:** its theory page states the equations, their analytical
-derivatives, scaling, assumptions, limits (for example ε → 0, zero squeeze
-velocity, L/D → 0 or ∞), numerically stable forms and the checks that will
-validate it. The page is reviewed before the C++
-code is written. Where a source has an error, the page says so (for example,
-eq. 4.23 in the thesis has the wrong overall sign). Known errors in the thesis
-are listed in `.claude/skills/documentation/thesis-errata.md`.
+**Rule for every model:** its theory page states the equations, their
+analytical derivatives, scaling, assumptions, limits (for example ε → 0, zero
+squeeze velocity, L/D → 0 or ∞), numerically stable forms and the checks that
+will validate it. The page is reviewed before the C++ code is written. Where a
+source has an error, the page says so (for example, eq. 4.23 in the thesis has
+the wrong overall sign). Known errors in the thesis are listed in
+`.claude/skills/documentation/thesis-errata.md`.
 
 ## 8. Repository layout
 
-    mise.toml               pinned tools and tasks
-    pyproject.toml          uv project, scikit-build-core, ruff, ty, pytest
-    CMakeLists.txt          AUTO build, AUTO executables, pybind11 module
-    zensical.toml           documentation site
-    .pre-commit-config.yaml git hooks
-    cliff.toml              release versions and notes
-    cpp/include/autowhirl/  model core: bearings/, contact/, rotors/,
+[Setup and tasks](../docs/development/setup.md#layout) lists the published
+directories. In addition, or still planned:
+
+    cpp/include/autowhirl/  bearings/, contact/, rotors/,
                             linalg/ (compile-time solvers), dual.hpp
-    cpp/auto/               AUTO entry points, one file per model
-    cpp/python/             pybind11 bindings
-    cpp/tests/              C++ unit tests (CTest)
-    src/autowhirl/          Python package (below)
-    tests/                  pytest, with tests/reference/ (compact 2014 data)
-    cmake/                  AUTO-07p build (Auto07p.cmake)
+    tests/reference/        compact 2014 data
     studies/                TOML study files
-    examples/               example scripts, run by `mise run examples`
     .github/                CI workflow and its mise setup action
     tools/                  doctor.sh, release and commit checks,
                             reference-data extraction
-    docs/                   Zensical sources, published documentation only
     dev/                    internal planning, not published: this plan,
                             specs/ (design specs), notes/ (investigations,
                             benchmarks, decisions)
@@ -668,8 +593,8 @@ settings:
   of special point has its own marker and a legend entry. Axes carry the name
   and symbol used on the theory pages.
 - **Shown and saved.** `autowhirl run` saves the plots in `plots/` in the
-  result directory and then opens them. `--no-show` only saves them; this is
-  also what happens without a display, as in CI.
+  result directory and then opens them. With `--no-show`, or without a display
+  as in CI, it only saves them.
 - **Adjustable.** An optional `[plots]` table in the study file changes the
   quantities, the axis limits or the selection of plots.
 - **Separate from the computation.** Plots are made from the stored result
@@ -678,7 +603,11 @@ settings:
 - **Tested.** Every recipe has a test that its default plots are created from
   a stored result. A recipe without default plots is not finished.
 
-MATLAB behaviour to match:
+mlpyqtgraph can only export from its 3D axis. 2D export has to be added there
+or done with pyqtgraph's exporters. Saving plots depends on it, with and
+without a display, so this is settled first in phase 1.
+
+MATLAB behavior to match:
 
 | Legacy | New |
 |---|---|
@@ -689,43 +618,21 @@ MATLAB behaviour to match:
 | Multiplier movie | Linked views: pick a point, see its orbit and multipliers |
 | `output_overview.tex` | Generated overview figure grid |
 
-mlpyqtgraph can only export from its 3D axis. 2D export has to be added there
-or done with pyqtgraph's exporters. Saving plots depends on it, with and
-without a display, so this is settled first in phase 1.
-
 ## 9. Phases and validation
 
 | Phase | Work | Done when |
 |---|---|---|
-| **0. Skeleton and toolchain** (done) | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, first commit, git hooks, release tooling | On a clean checkout, `mise install && mise run setup && mise run check` passes; a trivial C++ model (an AUTO demo rewritten) runs from Python and its branch is read back; a non-conventional commit message is rejected; a push to `main` creates a release |
+| **0. Skeleton and toolchain** | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, git hooks, release tooling, AUTO's `ab` demo as a C++ model run from Python | Done: v0.1.0 |
 | **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run examples` saves the diagram of the AUTO demo, also in CI |
 | **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass |
-| **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid |
+| **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study |
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results; derivatives match dual numbers; default plots show both bearings |
 | **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured |
 | **7. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
 
-### Known problems
-
-Found while documenting AUTO (2026-12-26), confirmed with test runs or in
-AUTO's source. A phase is done only when its problems are solved and the
+A phase is done only when its known problems (below) are also solved and the
 references to `archive/` that it no longer needs are gone (section 3).
-Remove a row when it is solved, together with any warning about it in
-`docs/numerics/auto/`.
-
-| Problem | Consequence | Solution | Phase |
-|---|---|---|---|
-| `read_branches` splits the header of `fort.7` on spaces, but periodic orbits have columns such as `MAX U(1)` | Reading any run with `IPS = 2` raises `ValueError`. The 2014 branch files have such columns too | Read the header by column width; test with a real periodic-orbit file | 1 |
-| Branch numbers of periodic orbits are negative, and point numbers start again at 1 after 9999 | `Branch.number` and `Branch.points` are not what a user expects | Decide in `Branch` how to present both | 1 |
-| A positive point number means "unstable or unknown"; on two-parameter curves (`ISW = 2`) it is always positive | `Branch.stable` reports unknown stability as unstable, so plots would too | Represent unknown stability separately | 1, before the diagrams |
-| 2D plots cannot be exported (section 8) | Plots cannot be saved | Settle first in phase 1 | 1 |
-| The C++ interface ignores `ijac` and supplies no derivatives, so runs need `JAC = 0` | AUTO uses finite differences, on two-parameter curves even differences of differences | Fill `dfdu` and `dfdp` in the interface as `ijac` asks; make `JAC = 1` the default for models with derivatives | 2 |
-| `run` returns normally when AUTO stops with `MX` | A branch that ended too early looks complete | Report it in `RunResult` with a warning; keep the branch, do not raise | 3 |
-| `NMX` has no limit by default, and `fort.9` is not limited either | A run can continue until the timeout; one wrote 669 MB in 20 s | Make `NMX` required | 3 |
-| With `ITNW` below 3 AUTO enlarges a failed step and can retry forever | The run hangs until the timeout | Require `ITNW >= 3` in `Constants` | 3 |
-| Without a `workdir`, `run` leaves its directory in `/tmp` | Failed or repeated runs fill the disk | Studies use their result directory; decide when to clean up temporary ones | 3 |
-| `fort.7` leaves out states when these and the parameters in `ICP` exceed seven columns | The unbalanced symmetric rotor (6 states) already loses some, as in the 2014 files; the misaligned rotor (10 states) more | Compute plot quantities such as the maximum eccentricity in `pvls`, or read them from `fort.8` | 3 |
 
 Trial cases for phase 3:
 
@@ -744,42 +651,46 @@ Validation throughout:
 - **Stability:** time integration with SciPy on the pybind11 model, on both
   sides of selected bifurcations, independent of AUTO.
 
+### Known problems
+
+Found while documenting AUTO (2026-12-26), confirmed with test runs or in
+AUTO's source. Remove a row when it is solved, together with any warning about
+it in `docs/numerics/auto/`.
+
+| Problem | Consequence | Solution | Phase |
+|---|---|---|---|
+| `read_branches` splits the header of `fort.7` on spaces, but periodic orbits have columns such as `MAX U(1)` | Reading any run with `IPS = 2` raises `ValueError`. The 2014 branch files have such columns too | Read the header by column width; test with a real periodic-orbit file | 1 |
+| Branch numbers of periodic orbits are negative, and point numbers start again at 1 after 9999 | `Branch.number` and `Branch.points` are not what a user expects | Decide in `Branch` how to present both | 1 |
+| A positive point number means "unstable or unknown"; on two-parameter curves (`ISW = 2`) it is always positive | `Branch.stable` reports unknown stability as unstable, so plots would too | Represent unknown stability separately | 1, before the diagrams |
+| 2D plots cannot be exported (section 8) | Plots cannot be saved | Settle first in phase 1 | 1 |
+| The C++ interface ignores `ijac` and supplies no derivatives, so runs need `JAC = 0` | Inaccurate finite differences (section 5) | Fill `dfdu` and `dfdp` in the interface as `ijac` asks; make `JAC = 1` the default for models with derivatives | 2 |
+| `run` returns normally when AUTO stops with `MX` | A branch that ended too early looks complete | Report it in `RunResult` with a warning; keep the branch, do not raise | 3 |
+| `NMX` has no limit by default, and `fort.9` is not limited either | A run can continue until the timeout; one wrote 669 MB in 20 s | Make `NMX` required | 3 |
+| With `ITNW` below 3 AUTO enlarges a failed step and can retry forever | The run hangs until the timeout | Require `ITNW >= 3` in `Constants` | 3 |
+| Without a `workdir`, `run` leaves its directory in `/tmp` | Failed or repeated runs fill the disk | Studies use their result directory; decide when to clean up temporary ones | 3 |
+| `fort.7` leaves out states when these and the parameters in `ICP` exceed seven columns | The unbalanced symmetric rotor (6 states) already loses some, as in the 2014 files; the misaligned rotor (10 states) more | Compute plot quantities such as the maximum eccentricity in `pvls`, or read them from `fort.8` | 3 |
+
 ## 10. Decisions taken
 
-1. **Hybrid bearing:** the van de Vrande (2001) formulation, eq. 4.17 on
-   p. 37. The theory page cites it directly; the legacy MEX code is only a
-   numerical cross-check.
-2. **Friction:** optional Coulomb friction along the bearing surface,
-   configurable (section 5).
-3. **Contact:** Greenwood-Williamson asperity contact only; no bulk-contact
-   term.
-4. **Flow factors:** not used.
-5. **Porous bearings:** out of scope.
-6. **Galerkin bearing:** derived from the theory in the thesis, implemented
-   with template metaprogramming. That covers the whole calculation: assembly,
-   linear solution, force and Jacobian (section 5).
-7. **Toolchain:** only mise is installed by hand. mise installs GCC
-   (C++, Fortran; conda-forge packages), CMake, Ninja and uv; uv installs
-   Python and the Python tools, including clang-format. No conda program or
-   environments, no system compiler packages.
-8. **Platform:** Debian-based Linux on x86-64 only. No macOS, no Windows.
-9. **Python:** 3.15. Python standards live in the project skill
-   `.claude/skills/python-standards/`, enforced where possible by ruff and
-   ty. Data that needs validation (constants, study files, user input) uses
-   pydantic; plain records and array containers use frozen dataclasses.
-10. **Git hooks:** pre-commit, installed by `mise run setup`. Quick checks
-    and the commit message only, no tests.
-11. **Releases:** git-cliff and gh instead of semantic-release as in
-    cubinterpp: same result without Node.js, and pinned by mise.
-12. **Plots:** every study recipe and example has preconfigured plots, shown
-    and saved by the command that runs it (section 8).
-13. **Compile-time kernels:** every bearing model is unrolled and optimized at
-    compile time, from journal state to force and derivatives.
-14. **Derivatives:** analytical for all models, states and continuation
-    parameters. Dual numbers and finite differences only check them.
+| Decision | Recorded in |
+|---|---|
+| Models and their sources; no flow factors, porous bearings or bulk contact | Section 2 |
+| AUTO-07p as continuation engine | Section 4 |
+| C++26 and compile-time kernels for every bearing model, including Galerkin | Section 5 |
+| Analytical derivatives; dual numbers and finite differences only check them | Section 5 |
+| Greenwood-Williamson contact with optional Coulomb friction | Section 5 |
+| Platform | Section 1 |
+| Tools, compilers, newest versions, git hooks, releases | Section 6 |
+| Preconfigured plots for every study recipe and example | Section 8 |
 
-15. **Language versions:** the newest that the tools support together: C++26
-    with GCC 16 and Python 3.15 (sections 5 and 6).
+Not recorded elsewhere:
+
+- **Hybrid bearing:** the theory page cites van de Vrande directly; the legacy
+  MEX code is only a numerical cross-check.
+- **Python:** standards live in the project skill
+  `.claude/skills/python-standards/`, enforced where possible by ruff and ty.
+  Data that needs validation (constants, study files, user input) uses
+  pydantic; plain records and array containers use frozen dataclasses.
 
 No questions are open. New ones go here.
 
@@ -791,9 +702,7 @@ No questions are open. New ones go here.
 - B.L. van de Vrande, *Nonlinear Dynamics of Elementary Rotor Systems with
   Compliant Plain Journal Bearings*, PhD thesis, TU Eindhoven, 2001.
 - AUTO-07p: https://github.com/auto-07p/auto-07p (see
-  `python/auto/runAUTO.py` for the file interface used above)
-- mise backends: https://mise.jdx.dev/dev-tools/backends/ and the GitHub
-  backend: https://mise.jdx.dev/dev-tools/backends/github.html
+  `python/auto/runAUTO.py` for the file interface)
 - C++ features by GCC version: https://gcc.gnu.org/projects/cxx-status.html
 - mise's conda backend: https://mise.jdx.dev/dev-tools/backends/conda.html
 - xPack GCC: https://github.com/xpack-dev-tools/gcc-xpack
