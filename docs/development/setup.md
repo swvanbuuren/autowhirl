@@ -12,7 +12,7 @@ Only mise is installed by hand, from its
 sudo apt install -y extrepo
 sudo extrepo enable mise
 sudo apt update
-sudo apt install -y mise libc6-dev
+sudo apt install -y mise
 ```
 
 From the repository root:
@@ -26,7 +26,7 @@ mise run setup               # check, build, Python environment, git hooks
 
 | Tool | Source | Use |
 |---|---|---|
-| GCC 15 (gcc, g++, gfortran) | xPack GCC release | AUTO-07p (Fortran), models (C++) |
+| GCC 16 (g++, gfortran) | conda-forge packages, installed by mise without conda | AUTO-07p (Fortran), models (C++26) |
 | CMake, Ninja | official releases | C++ and Fortran build |
 | git-cliff, gh | official releases | Release version and notes, GitHub release |
 | uv | official release | Python, packages, virtual environment |
@@ -34,6 +34,10 @@ mise run setup               # check, build, Python environment, git hooks
 uv installs Python 3.15 itself and the Python tools from `pyproject.toml` (ruff,
 ty, pytest, clang-format, pre-commit, Zensical). Plotting on a desktop also needs a few
 system libraries for Qt; `mise run doctor` lists any that are missing.
+
+The compilers take about 2 GB of disk space. CMake remembers the compiler of an
+existing build directory, so after a compiler upgrade, remove `build/release` and
+`build/python` before running `mise run build`.
 
 ## Tasks
 

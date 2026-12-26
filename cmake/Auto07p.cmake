@@ -54,9 +54,23 @@ target_compile_options(auto07p PRIVATE -w -O2)
 
 # Executables are linked by g++ (it honours -static-libstdc++). CMake would
 # add the Fortran runtime as shared libraries; link the static archives of
-# the pinned GCC instead, so nothing of it is needed at run time.
+# the pinned GCC instead, so nothing of it is needed at run time. They are
+# named by their full path: g++ and gfortran are installed in separate
+# directories, and gfortran's search path would give g++ the wrong libm.
 set(CMAKE_Fortran_IMPLICIT_LINK_LIBRARIES "")
-target_link_libraries(auto07p INTERFACE
-  -Wl,-Bstatic gfortran quadmath -Wl,-Bdynamic m
-)
+set(CMAKE_Fortran_IMPLICIT_LINK_DIRECTORIES "")
+foreach(_lib IN ITEMS gfortran quadmath)
+  execute_process(
+    COMMAND ${CMAKE_Fortran_COMPILER} -print-file-name=lib${_lib}.a
+    OUTPUT_VARIABLE _archive
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+  # GCC prints the bare name if it cannot find the file.
+  if(NOT IS_ABSOLUTE "${_archive}")
+    message(FATAL_ERROR "${CMAKE_Fortran_COMPILER} has no lib${_lib}.a")
+  endif()
+  target_link_libraries(auto07p INTERFACE ${_archive})
+endforeach()
+target_link_libraries(auto07p INTERFACE m)
 target_link_options(auto07p INTERFACE ${AUTOWHIRL_STATIC_RUNTIME})

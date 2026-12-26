@@ -9,8 +9,7 @@ Supported platform: Debian-based Linux on x86-64.
 
 ## Quick start
 
-[Install mise](https://mise.jdx.dev/installing-mise.html) and the C library
-headers (`sudo apt install libc6-dev`), then:
+[Install mise](https://mise.jdx.dev/installing-mise.html), then:
 
 ```sh
 git clone https://github.com/swvanbuuren/autowhirl.git

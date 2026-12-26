@@ -6,9 +6,11 @@
 lockfile = true
 
 [tools]
-# GCC with C, C++ and Fortran from one release: AUTO-07p is Fortran and the
-# models are C++, so both must share one runtime.
-"github:xpack-dev-tools/gcc-xpack" = "15.2.0-1"
+# C++ and Fortran compilers, from conda-forge packages that mise installs by
+# itself (no conda). AUTO-07p is Fortran and the models are C++, so both must
+# share one runtime: always give them the same version.
+"conda:gxx" = "16.2.0"
+"conda:gfortran" = "16.2.0"
 cmake = "4.5.2"
 ninja = "1.13.2"
 uv = "0.14.0"
@@ -19,7 +21,6 @@ git-cliff = "2.14.2"
 gh = "2.108.0"
 
 [env]
-CC = "gcc"
 CXX = "g++"
 FC = "gfortran"
 CMAKE_GENERATOR = "Ninja"
