@@ -22,6 +22,9 @@ repos:
       - id: check-toml
       - id: check-yaml
       - id: end-of-file-fixer
+      # Changes reach main through pull requests only.
+      - id: no-commit-to-branch
+        args: [--branch, main]
       - id: trailing-whitespace
 
   - repo: local

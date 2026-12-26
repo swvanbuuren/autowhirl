@@ -9,6 +9,10 @@ programs and a pybind11 module), Python for everything else.
   (tests, lint, docs) must pass before a commit. Commit messages follow
   Conventional Commits; the pre-commit hooks check them, never bypass the
   hooks with `--no-verify`.
+- Never commit to or push `main`. Before the first commit, create a feature
+  branch from an up-to-date `origin/main`, named `<type>/<topic>` (for example
+  `docs/compile-time-kernels`). Push only that branch, and only when asked.
+  The user creates, reviews and merges the pull request.
 - `docs/` is the published Zensical documentation only. Internal material goes
   in `dev/`: specs in `dev/specs/`, notes and investigations in `dev/notes/`.
   Project skills go in `.claude/skills/`.

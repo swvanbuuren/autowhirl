@@ -71,6 +71,8 @@ Commit messages follow
 ([pre-commit](https://pre-commit.com/), `.pre-commit-config.yaml`) that run on
 every commit:
 
+- **Branch:** commits on `main` are rejected; use a feature branch and a pull
+  request.
 - **Commit message:** rejected if it is not a conventional commit.
 - **Changed files:** ruff, ty, clang-format, shellcheck, arbitre, TOML and YAML
   syntax, whitespace, merge conflict markers and large files.
