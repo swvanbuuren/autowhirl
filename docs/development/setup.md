@@ -28,7 +28,7 @@ mise run setup               # check, build, Python environment, git hooks
 |---|---|---|
 | GCC 16 (g++, gfortran) | conda-forge packages, installed by mise without conda | AUTO-07p (Fortran), models (C++26) |
 | CMake, Ninja | official releases | C++ and Fortran build |
-| arbitre, shellcheck | official releases | Checks of the GitHub Actions workflows and their shell scripts |
+| arbitre, shellcheck | official releases | Checks of the GitHub Actions workflows and the shell scripts |
 | git-cliff, gh | official releases | Release version and notes, GitHub release |
 | uv | official release | Python, packages, virtual environment |
 
@@ -50,7 +50,7 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 | `mise run sync` | Install Python, the Python tools and the package with its module (uv) |
 | `mise run build` | Build AUTO, the model executables and C++ tests (CMake, `build/release`), then the Python environment and module (uv) |
 | `mise run test` | CTest and pytest |
-| `mise run lint` | ruff, ty, clang-format and arbitre checks |
+| `mise run lint` | ruff, ty, clang-format, shellcheck and arbitre checks |
 | `mise run lint:commits` | Check the commit messages that are not on `origin/main` yet |
 | `mise run format` | Format Python and C++ sources |
 | `mise run docs` | Build this site into `site/` |
@@ -72,8 +72,8 @@ Commit messages follow
 every commit:
 
 - **Commit message:** rejected if it is not a conventional commit.
-- **Changed files:** ruff, ty, clang-format, arbitre, TOML and YAML syntax,
-  whitespace, merge conflict markers and large files.
+- **Changed files:** ruff, ty, clang-format, shellcheck, arbitre, TOML and YAML
+  syntax, whitespace, merge conflict markers and large files.
 
 Some hooks fix the files themselves. The commit then stops, so you can review
 the changes, stage them and commit again. Tests are not part of the hooks; run

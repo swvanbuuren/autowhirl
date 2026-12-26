@@ -50,6 +50,11 @@ repos:
         entry: mise exec -- uv run --no-sync clang-format -i
         files: ^cpp/.*\.(cpp|hpp)$
         require_serial: true
+      - id: shellcheck
+        name: shellcheck
+        language: system
+        entry: mise exec -- shellcheck
+        files: ^tools/.*\.sh$
       - id: arbitre
         name: arbitre
         language: system
