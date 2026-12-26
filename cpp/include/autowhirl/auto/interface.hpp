@@ -10,6 +10,7 @@
 #pragma once
 
 #include <concepts>
+#include <cstddef>
 #include <span>
 
 extern "C" {
@@ -47,31 +48,43 @@ extern const user_function_list user;
 
 namespace autowhirl::auto07p {
 
-// A model for AUTO: a fixed state dimension, a right-hand side and default
-// start values. Jacobians are not supplied yet, so runs use JAC=0.
-template <class M>
-concept AutoModel =
-    requires(std::span<const double> u, std::span<const double> par,
-             std::span<double> f, std::span<double> u_out,
-             std::span<double> par_out) {
-      { M::ndim } -> std::convertible_to<int>;
-      M::rhs(u, par, f);
-      M::start(u_out, par_out);
-    };
-
-// AUTO passes PAR with at least NPAR entries; 36 is AUTO's built-in NPARX.
+// AUTO passes PAR with at least this many entries: its built-in NPARX.
 inline constexpr std::size_t npar_max = 36;
 
+// A model for AUTO: a fixed number of states and parameters, a right-hand
+// side and default start values. Jacobians are not supplied yet, so runs use
+// JAC=0.
+template <class M>
+concept AutoModel = std::same_as<decltype(M::ndim), const std::size_t> &&
+                    std::same_as<decltype(M::npar), const std::size_t> &&
+                    (M::npar <= npar_max) &&
+                    requires(std::span<const double, M::ndim> u,
+                             std::span<const double, M::npar> par,
+                             std::span<double, M::ndim> out,
+                             std::span<double, M::npar> par_out) {
+                      M::template rhs<double>(u, par, out);
+                      M::start(out, par_out);
+                    };
+
 template <AutoModel M> struct Adapter {
+  // View of one of AUTO's state arrays. The program stops if NDIM in the
+  // constants file differs from the model's (_GLIBCXX_ASSERTIONS).
+  template <class T> static std::span<T, M::ndim> state(T *data, int ndim) {
+    return std::span<T, M::ndim>(data, static_cast<std::size_t>(ndim));
+  }
+
+  template <class T> static std::span<T, M::npar> parameters(T *par) {
+    return std::span<T, M::npar>(par, M::npar);
+  }
+
   static int func(int ndim, const double *u, const int *, const double *par,
                   int, double *f, double *, double *) {
-    M::rhs(std::span<const double>(u, ndim),
-           std::span<const double>(par, npar_max), std::span<double>(f, ndim));
+    M::template rhs<double>(state(u, ndim), parameters(par), state(f, ndim));
     return 0;
   }
 
   static int stpnt(int ndim, double, double *u, double *par) {
-    M::start(std::span<double>(u, ndim), std::span<double>(par, npar_max));
+    M::start(state(u, ndim), parameters(par));
     return 0;
   }
 

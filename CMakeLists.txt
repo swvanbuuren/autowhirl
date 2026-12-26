@@ -30,10 +30,17 @@ target_include_directories(autowhirl_core INTERFACE
   ${CMAKE_CURRENT_SOURCE_DIR}/cpp/include
 )
 target_compile_options(autowhirl_core INTERFACE
-  -Wall -Wextra -Wpedantic
+  -Wall -Wextra -Wpedantic -Werror
+  -Wconversion -Wsign-conversion -Wdouble-promotion -Wold-style-cast
+  -Wuseless-cast -Wshadow -Wnon-virtual-dtor -Wnull-dereference
+  -Wduplicated-cond -Wlogical-op -Wformat=2
   # GCC 16 has C++26 reflection only with this flag.
   -freflection
 )
+# Bounds and precondition checks in the standard library, also in release
+# builds. Checks on constant indices into fixed-size spans and arrays are
+# removed by the compiler.
+target_compile_definitions(autowhirl_core INTERFACE _GLIBCXX_ASSERTIONS)
 
 if(AUTOWHIRL_BUILD_AUTO)
   enable_language(Fortran)

@@ -1,3 +1,22 @@
-add_executable(test_ab test_ab.cpp)
-target_link_libraries(test_ab PRIVATE autowhirl::core)
-add_test(NAME ab_model COMMAND test_ab)
+include(${PROJECT_SOURCE_DIR}/cmake/Catch2.cmake)
+
+set(AUTOWHIRL_TEST_SOURCES test_ab.cpp)
+
+add_executable(tests ${AUTOWHIRL_TEST_SOURCES})
+target_link_libraries(tests PRIVATE autowhirl::core Catch2::Catch2WithMain)
+catch_discover_tests(tests)
+
+# The same tests with sanitizers and GCC's static analyzer. Built only by
+# `mise run test:sanitize`; shares Catch2 with the normal tests.
+add_executable(tests_sanitized EXCLUDE_FROM_ALL ${AUTOWHIRL_TEST_SOURCES})
+target_link_libraries(tests_sanitized
+  PRIVATE autowhirl::core Catch2::Catch2WithMain
+)
+set(_sanitizers
+  -fsanitize=address,undefined,float-divide-by-zero
+  -fno-sanitize-recover=all
+)
+target_compile_options(tests_sanitized
+  PRIVATE -O1 -g -fanalyzer ${_sanitizers}
+)
+target_link_options(tests_sanitized PRIVATE ${_sanitizers})

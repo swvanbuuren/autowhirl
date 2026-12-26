@@ -46,10 +46,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      # AUTO and Catch2 take most of the build time and rarely change. Our own
+      # sources are newer than the cache after a checkout, so always rebuilt.
+      - name: Restore the C++ build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/release
+          key: build-${{ runner.os }}-${{ hashFiles('mise.lock', 'CMakeLists.txt', 'cmake/**') }}
       - name: Check the host and build (AUTO, models, Python module)
         run: mise run setup
       - name: C++ and Python tests
         run: mise run test
+      - name: C++ tests with sanitizers and static analysis
+        run: mise run test:sanitize
       - name: Examples
         run: mise run examples
 
