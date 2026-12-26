@@ -50,9 +50,9 @@ repos:
         entry: mise exec -- uv run --no-sync clang-format -i
         files: ^cpp/.*\.(cpp|hpp)$
         require_serial: true
-      - id: actionlint
-        name: actionlint
+      - id: arbitre
+        name: arbitre
         language: system
-        entry: mise exec -- actionlint
-        files: ^\.github/workflows/
+        entry: mise exec -- arbitre
+        files: ^\.github/
         pass_filenames: false
