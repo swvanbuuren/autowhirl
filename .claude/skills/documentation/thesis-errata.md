@@ -1,0 +1,19 @@
+# Known errors in the thesis
+
+Found by reading the thesis and deriving the equations again. The list is not
+complete; add an entry when you have verified a new one.
+
+They apply to the version published by
+[KIT Scientific Publishing](https://publikationen.bibliothek.kit.edu/en/1000036099).
+Pages are printed pages; PDF page = printed page + 32.
+
+| Where | Printed | Correct | Why |
+|---|---|---|---|
+| Eq. 3.7, p. 31; eq. 3.11, p. 32 | \(V_1 = v_{y1} - V_p\), \(+V_p\) on the right | \(V_1 = v_{y1} + V_p\), \(-V_p\) on the right | With \(V_p\) from eq. 4.3, positive into the film, only this gives the sign of the porous term in eq. 4.5 |
+| Eq. 3.16, 3.17, p. 33 | \(\dot\phi_y\) term along \(\mathbf{i}''_x\) | Along \(\mathbf{i}''_y\) | It is the rotation about the y-axis; eq. 3.18 has it in the y-component |
+| Eq. 4.22, 4.23, p. 49 | \(\gamma' - \frac{1}{2}\) | \(\gamma' - \frac{1}{2}\Omega^*\) | Eq. 4.19, and the pressure boundaries given directly below both equations. The printed form holds only for \(\Omega^* = 1\) |
+| Eq. 4.23, p. 49 | \(p^*_h = (\ldots)\) | \(p^*_h = -(\ldots)\) | Substitution in eq. 4.5 without the axial term gives the right side with the opposite sign; in the steady state the printed pressure is negative on \(0 < \theta < \pi\), where the text says it is positive |
+| Eq. 4.27, p. 51 | \(+\lambda_1^2\) | \(-\lambda_1^2\) | Follows from eq. 4.6 with 4.25 and 4.26; the modified Bessel functions in appendix C need it |
+| Text before eq. 6.6, p. 106 | \(m_0 = m_\text{disk}/4\), \(M_0 = m_\text{rotor}/4\), mass \(2(M_0 + 2m_0)\) at the disk | \(m_0 = m_\text{rotor}/4\), \(M_0 = m_\text{disk}/2\), mass \(2(M_0 + m_0)\) | Figure 6.11 and the mass factors in eq. 6.6 |
+| Appendix B, first paragraph, p. 125 | \(\iota = c/L\) | \(\iota = L/c\) | Nomenclature, and \(\bar\varepsilon = \bar e/c\) with \(\bar e = L\sqrt{\phi_x^2 + \phi_y^2}\) |
+| Eq. B.7, p. 126 | \(\iota\,(\ldots)/\bar\varepsilon\) | \(\iota^2(\ldots)/\bar\varepsilon^2\) | Time derivative of the angle of \((\phi_x, \phi_y)\), with eq. B.5 |
