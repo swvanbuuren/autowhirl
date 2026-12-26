@@ -425,7 +425,7 @@ for `linux-x64` only.
 | Tests | pytest; C++ unit tests registered with CTest |
 | C++ build | CMake (`CMakeLists.txt`) and Ninja, C++26 |
 | C++ format | clang-format (LLVM style), from the uv `dev` group |
-| Workflow lint | arbitre, with shellcheck for the shell scripts, via mise |
+| Workflow and shell script lint | arbitre and shellcheck, via mise |
 | Git hooks | pre-commit (`.pre-commit-config.yaml`), from the uv `dev` group |
 | Releases | git-cliff (`cliff.toml`) and gh, via mise |
 | Docs | Zensical (`zensical.toml`), MathJax via arithmatex, mkdocstrings for the Python API; from the uv `docs` group |

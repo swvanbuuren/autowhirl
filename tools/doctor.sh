@@ -12,6 +12,7 @@ bad() { printf '  MISSING  %s\n' "$*"; status=1; }
 echo 'Platform'
 if [ -r /etc/os-release ] && grep -q -E '^ID(_LIKE)?=.*debian' /etc/os-release \
   && [ "$(uname -m)" = x86_64 ]; then
+  # shellcheck source=/dev/null
   ok "$(. /etc/os-release && echo "$PRETTY_NAME") on x86_64"
 else
   bad 'Debian-based Linux on x86_64 is required'
