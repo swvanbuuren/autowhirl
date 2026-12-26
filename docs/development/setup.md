@@ -50,6 +50,7 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 | `mise run sync` | Install Python, the Python tools and the package with its module (uv) |
 | `mise run build` | Build AUTO, the model executables and C++ tests (CMake, `build/release`), then the Python environment and module (uv) |
 | `mise run test` | CTest and pytest |
+| `mise run test:sanitize` | The C++ tests with AddressSanitizer, UBSan and GCC's static analyzer |
 | `mise run lint` | ruff, ty, clang-format, shellcheck and arbitre checks |
 | `mise run lint:commits` | Check the commit messages that are not on `origin/main` yet |
 | `mise run format` | Format Python and C++ sources |
@@ -58,7 +59,7 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 | `mise run examples` | Run the examples in `examples/` |
 | `mise run release` | Show the next version and its release notes |
 | `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |
-| `mise run check` | lint, lint:commits, test, examples and docs in sequence: what CI runs |
+| `mise run check` | lint, lint:commits, test, test:sanitize, examples and docs in sequence: what CI runs |
 
 `mise run` puts the pinned tools on `PATH` by itself; activating mise in the
 shell is optional.
@@ -107,7 +108,7 @@ in `pyproject.toml` is a placeholder that packaging requires.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs mise and the tools from
 `mise.lock`, then runs the same tasks in parallel jobs: `lint`;
-`lint:commits` (pull requests); `setup`, `test` and `examples`; `docs`. Pushes
+`lint:commits` (pull requests); `setup`, `test`, `test:sanitize` and `examples`; `docs`. Pushes
 to `main` also publish the site to GitHub Pages and create a release if one is
 due. CI has no commands of its own: to change what it does, change
 the task in `mise.toml`.
@@ -119,8 +120,8 @@ the task in `mise.toml`.
 | `cpp/include/autowhirl/` | Header-only model core |
 | `cpp/auto/` | One AUTO executable per model |
 | `cpp/python/` | pybind11 module `autowhirl._core` |
-| `cpp/tests/` | C++ tests (CTest) |
-| `cmake/` | AUTO-07p build |
+| `cpp/tests/` | C++ tests (Catch2, run by CTest) |
+| `cmake/` | AUTO-07p and Catch2 builds |
 | `src/autowhirl/` | Python package |
 | `tests/` | Python tests |
 | `examples/` | Example scripts |

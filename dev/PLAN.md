@@ -1,6 +1,6 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 15, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
+Draft 16, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -422,7 +422,7 @@ for `linux-x64` only.
 | Python build backend | scikit-build-core, driving CMake for the pybind11 module |
 | Python | CPython 3.15 (installed by uv) |
 | Python lint, format, types | ruff (single quotes, 80 columns; PEP 8, Google docstrings, pyupgrade and more), ty |
-| Tests | pytest; C++ unit tests registered with CTest |
+| Tests | pytest; Catch2 for C++, run by CTest and with sanitizers (below) |
 | C++ build | CMake (`CMakeLists.txt`) and Ninja, C++26 |
 | C++ format | clang-format (LLVM style), from the uv `dev` group |
 | Workflow and shell script lint | arbitre and shellcheck, via mise |
@@ -485,6 +485,23 @@ Consequences and limits:
 - **Fallback.** If conda-forge or mise's conda backend stops working for this,
   xPack GCC could provide the same compiler once it releases GCC 16. Its
   latest version, 15.2, has none of the features above.
+
+### C++ tests and safety
+
+- **Catch2** instead of GoogleTest, doctest or boost-ext/ut (compared on
+  2026-12-26 with GCC 16): matchers for relative, absolute and ULP tolerances,
+  failure messages with all digits, and benchmarks for the kernels. The strong
+  point of GoogleTest, mocking, is not needed here. Catch2 takes about 70 s to
+  build once; CI caches the build.
+- **Checks in every build:** strict warnings as errors, and bounds checks in
+  the standard library (`_GLIBCXX_ASSERTIONS`). The checks cost nothing
+  measurable in the `ab` model. Kernels use fixed-size spans with constant
+  indices, for which the compiler removes them.
+- **`mise run test:sanitize`** runs the C++ tests with AddressSanitizer, UBSan
+  and `-fanalyzer`. ThreadSanitizer follows if threads are ever used.
+- **Not used:** clang-tidy and cppcheck cannot parse reflection. FuzzTest needs
+  Clang, and the kernels take no untrusted input; tests over a fixed grid of
+  states, including the singular ones, take its place.
 
 ### Tasks, hooks and releases
 
@@ -680,7 +697,7 @@ it in `docs/numerics/auto/`.
 | Analytical derivatives; dual numbers and finite differences only check them | Section 5 |
 | Greenwood-Williamson contact with optional Coulomb friction | Section 5 |
 | Platform | Section 1 |
-| Tools, compilers, newest versions, git hooks, releases | Section 6 |
+| Tools, compilers, newest versions, C++ tests and checks, git hooks, releases | Section 6 |
 | Preconfigured plots for every study recipe and example | Section 8 |
 
 Not recorded elsewhere:

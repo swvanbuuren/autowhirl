@@ -70,6 +70,14 @@ run = [
   'uv run --no-sync pytest',
 ]
 
+[tasks."test:sanitize"]
+description = 'Run the C++ tests with ASan, UBSan and the static analyzer of GCC'
+depends = ['configure']
+run = [
+  'cmake --build "$BUILD_DIR" --target tests_sanitized',
+  '"$BUILD_DIR/cpp/tests/tests_sanitized"',
+]
+
 [tasks.lint]
 description = 'ruff, ty, clang-format, shellcheck and arbitre checks'
 depends = ['sync']
@@ -127,6 +135,7 @@ run = [
   'mise run lint',
   'mise run lint:commits',
   'mise run test',
+  'mise run test:sanitize',
   'mise run examples',
   'mise run docs',
 ]

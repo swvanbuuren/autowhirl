@@ -9,16 +9,18 @@
 #pragma once
 
 #include <cmath>
+#include <cstddef>
 #include <span>
 
 namespace autowhirl::models {
 
 struct AB {
-  static constexpr int ndim = 2;
+  static constexpr std::size_t ndim = 2;
+  static constexpr std::size_t npar = 3;
 
   template <class T>
-  static void rhs(std::span<const T> u, std::span<const T> par,
-                  std::span<T> f) {
+  static void rhs(std::span<const T, ndim> u, std::span<const T, npar> par,
+                  std::span<T, ndim> f) {
     using std::exp;
     const T d = par[0];
     const T b = par[1];
@@ -29,7 +31,7 @@ struct AB {
   }
 
   // Trivial steady state at D = 0; B and beta as in the toolchain test.
-  static void start(std::span<double> u, std::span<double> par) {
+  static void start(std::span<double, ndim> u, std::span<double, npar> par) {
     u[0] = 0.0;
     u[1] = 0.0;
     par[0] = 0.0;

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from autowhirl import _core
-from autowhirl.auto import Constants, run
+from autowhirl.auto import AutoError, Constants, run
 
 B, BETA = 14.0, 1.5  # PAR(2), PAR(3), as set by the model's stpnt
 
@@ -57,34 +57,40 @@ def roots(function, n: int = 2000) -> list[float]:
     return found
 
 
-def expected_points() -> dict[str, list[float]]:
-    folds = [damkoehler(u1) for u1 in roots(determinant)]
+@pytest.fixture(scope='module')
+def special_points(tmp_path_factory):
+    result = run('ab', CONSTANTS, workdir=tmp_path_factory.mktemp('ab'))
+    (branch,) = result.branches
+    return branch.special_points()
+
+
+def parameters(points, kind: str) -> list[float]:
+    """Sorted D of the special points of one type."""
+    return sorted(p.values['PAR(1)'] for p in points if p.type == kind)
+
+
+def test_binding_passes_state_and_parameters():
+    d = 0.05
+    assert _core.ab_rhs((0, 0), (d, B, BETA)) == [d, B * d]
+
+
+def test_auto_finds_both_folds(special_points):
+    expected = sorted(damkoehler(u1) for u1 in roots(determinant))
+    assert parameters(special_points, 'LP') == pytest.approx(expected, rel=1e-6)
+
+
+def test_auto_finds_the_hopf_point(special_points):
     # trace = 0 with a negative determinant is a neutral saddle, not a Hopf
-    hopf = [damkoehler(u1) for u1 in roots(trace) if determinant(u1) > 0]
-    return {'LP': folds, 'HB': hopf}
+    expected = [damkoehler(u1) for u1 in roots(trace) if determinant(u1) > 0]
+    assert parameters(special_points, 'HB') == pytest.approx(expected, rel=1e-6)
 
 
-def test_cpp_rhs_matches_python():
-    u, par = (0.3, 1.2), (0.05, B, BETA)
-    reaction = par[0] * (1 - u[0]) * math.exp(u[1])
-    expected = (-u[0] + reaction, -u[1] + B * reaction - BETA * u[1])
-    assert _core.ab_rhs(u, par) == pytest.approx(expected, rel=1e-15)
+def test_auto_stops_at_the_requested_value(special_points):
+    assert special_points[-1].type == 'UZ'
+    assert special_points[-1].values['PAR(1)'] == pytest.approx(0.25)
 
 
-def test_auto_finds_folds_and_hopf_point(tmp_path):
-    result = run('ab', CONSTANTS, workdir=tmp_path / 'ab')
-    assert len(result.branches) == 1
-    special = result.branches[0].special_points()
-    found = {
-        kind: [p.values['PAR(1)'] for p in special if p.type == kind]
-        for kind in ('LP', 'HB')
-    }
-    expected = expected_points()
-    assert len(expected['LP']) == 2
-    assert len(expected['HB']) == 1
-    for kind in ('LP', 'HB'):
-        assert sorted(found[kind]) == pytest.approx(
-            sorted(expected[kind]), rel=1e-6
-        )
-    assert special[-1].type == 'UZ'
-    assert special[-1].values['PAR(1)'] == pytest.approx(0.25)
+# SIGABRT from the bounds check in the C++ interface.
+def test_wrong_number_of_states_stops_the_run(tmp_path):
+    with pytest.raises(AutoError, match='exit code -6'):
+        run('ab', CONSTANTS.updated(NDIM=3), workdir=tmp_path / 'ab')
