@@ -1,6 +1,6 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 10, 2026-12-23. Phase 0 is done, released as v0.1.0 (section 9).
+Draft 11, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
 Decisions taken are listed in section 10.
 
 ## 1. Goal and ground rules
@@ -19,14 +19,18 @@ material only: nothing from it is copied in, wrapped or called.
   refer to those equations by label.
 - **One command per task.** mise bootstraps the toolchain and runs every task:
   build, test, lint, docs and examples (section 6).
+- **Every analysis ends in plots.** Each study and example comes with
+  preconfigured plots, such as its bifurcation diagram, and shows them without
+  any plotting code from the user (section 8).
 - **Debian-based Linux only** (Debian, Ubuntu and derivatives), x86-64.
   macOS and Windows are not supported; nothing in the code, build or docs
   accounts for them.
 
-Done means: the 2014 cases are reproduced by one command, the analytical
-bearing models (short, long, hybrid) with asperity contact are available for
-any rotor model, and a new model only needs a theory page and a C++ model
-file.
+Done means: the 2014 cases are reproduced and plotted by one command, the
+analytical bearing models (short, long, hybrid) with asperity contact are
+available for any rotor model, and a new model only needs a theory page, a C++
+model file and a registry entry that names its states, parameters and default
+plot quantities.
 
 ## 2. Model scope
 
@@ -45,11 +49,6 @@ Out of scope:
 
 - **Porous bearings.** The Galerkin model is used with Ψ = 0 and without the
   radial term `A_nm`, which the thesis gives as the solid-bearing case.
-- **Tabulated bearings.** Draft 2 proposed precomputing an expensive bearing
-  model offline over eccentricity and squeeze angle and interpolating the
-  table at run time. The tables would have come from running the finite
-  bearing model itself, not from external data. The fast Galerkin solver in
-  section 5 replaces this.
 - **Rough-surface flow factors** (Patir and Cheng, thesis sec. 4.3.2). Not
   used in any model. Roughness enters only through the contact model.
 - **Bulk contact beyond zero film thickness** (for example Hertzian). The
@@ -197,8 +196,8 @@ before the wall, depending on the surface roughness:
   by measurement against a high-accuracy reference, because the integrand
   narrows as σ_e/c gets small.
 - **Stop condition.** An eccentricity limit via a `pvls` measure and `UZSTOP`
-  remains, but only as a safety stop (default 0.999). It is no longer what
-  keeps the solution physical.
+  is only a safety stop (default 0.999); the contact force is what keeps the
+  solution physical.
 
 - **Friction along the bearing surface (optional, configurable).** Coulomb
   friction μ·p_e* acts tangentially wherever asperities touch, opposite to the
@@ -333,7 +332,8 @@ Consequences and limits:
   - `mise` itself, from its apt repository (above);
   - the X11/OpenGL libraries the Qt wheels behind mlpyqtgraph load at run
     time (for example `libgl1`, `libegl1`, `libxkbcommon-x11-0`,
-    `libxcb-cursor0`), needed only for plotting on a desktop.
+    `libxcb-cursor0`). Studies and examples always plot, so CI needs the
+    ones that Qt loads without a display too.
   `mise run doctor` checks them with `dpkg` and prints the one `apt install`
   line for whatever is missing. It does not run `sudo` itself.
 - **Fallback.** If AUTO does not build with GCC 15, pin `14.3.0-1`.
@@ -352,7 +352,7 @@ Consequences and limits:
 | `mise run lint:commits` | Check the commit messages that are not on `origin/main` yet |
 | `mise run format` | ruff format, clang-format |
 | `mise run docs` | Build the Zensical site; `docs:serve` for live preview |
-| `mise run examples` | Run the scripts in `examples/` |
+| `mise run examples` | Run the scripts in `examples/` and save their plots; no windows, so it also runs in CI |
 | `mise run release` | Show the next version and its release notes |
 | `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |
 | `mise run check` | lint, lint:commits, test, examples and docs in sequence, as CI runs them |
@@ -412,7 +412,13 @@ outside it (section 8), so it never ends up on the site.
         rotor-misaligned.md  phase 5
         galerkin-bearing.md  phase 6: ansatz, weighted residual, eq. 4.31 system
       numerics/
-        auto.md              constants, files, start solutions, stop conditions
+        auto/                AUTO-07p integration:
+          index.md           flow of a run, terms, build
+          files.md           fort.* files and their columns
+          point-types.md     type codes
+          constants.md       all constants with defaults
+          checking.md        judging a result
+          demo.md            the "ab" toolchain check
         accuracy.md          settings study results
       api/                   generated from docstrings by mkdocstrings
       development/           contributor guide: conventions, adding a model
@@ -460,15 +466,42 @@ eq. 4.12 in the thesis reads `(h)theta` for `h(θ)`).
 | `auto/constants.py` | AUTO constants as a validated pydantic model; writes `fort.2` |
 | `auto/files.py` | Read and write AUTO solution and branch files (`fort.3`, `fort.7`, `fort.8`, `fort.9`, and the legacy `b.*`, `s.*`, `d.*`) |
 | `auto/runner.py` | Work directory, executable, timeout, logs, parallel runs |
-| `models.py` | Model registry: executable name, state and parameter names, pybind11 handle |
+| `models.py` | Model registry: executable name, state and parameter names, default plot quantities and axis labels, pybind11 handle |
 | `start.py` | Static equilibrium and exact periodic start |
-| `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade, two-parameter curves) from a TOML study file |
+| `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade, two-parameter curves) from a TOML study file; each recipe names its default plots |
 | `branch.py` | `Branch` and `Point` objects: data, stability, bifurcation labels, multipliers |
-| `plotting.py` | Bifurcation diagrams, orbits and multipliers with mlpyqtgraph |
-| `cli.py` | `autowhirl run studies/x.toml`, `autowhirl plot ...` |
+| `plotting.py` | The preconfigured plots (below) with mlpyqtgraph: on screen or saved to file |
+| `cli.py` | `autowhirl run studies/x.toml` runs and plots; `autowhirl plot <result>` plots a stored result again |
 
 Every result directory stores the study file, the exact constants, the model
-build hash and the git revision.
+build hash and the git revision, plus its plots.
+
+### Preconfigured plots
+
+Every recipe has a default set of plots, so a study file needs no plot
+settings:
+
+| Recipe | Default plots |
+|---|---|
+| Equilibria and Hopf points | Equilibrium eccentricity against speed, with stability and Hopf points |
+| Periodic orbits | Bifurcation diagram: maximum eccentricity against the continuation parameter; journal orbits at the special points; Floquet multipliers with the unit circle |
+| Period-doubling cascade | The same, with all branches in one diagram |
+| Two-parameter curves | Stability map: fold, period-doubling, torus and Hopf curves in the parameter plane |
+| Sweep over cases | Overview grid with one bifurcation diagram per case |
+
+- **One style.** Stable parts are solid and unstable parts dashed; each type
+  of special point has its own marker and a legend entry. Axes carry the name
+  and symbol used on the theory pages.
+- **Shown and saved.** `autowhirl run` saves the plots in `plots/` in the
+  result directory and then opens them. `--no-show` only saves them; this is
+  also what happens without a display, as in CI.
+- **Adjustable.** An optional `[plots]` table in the study file changes the
+  quantities, the axis limits or the selection of plots.
+- **Separate from the computation.** Plots are made from the stored result
+  only, so a failed or incomplete run still shows the branches it reached, and
+  replotting never runs AUTO.
+- **Tested.** Every recipe has a test that its default plots are created from
+  a stored result. A recipe without default plots is not finished.
 
 MATLAB behaviour to match:
 
@@ -482,20 +515,39 @@ MATLAB behaviour to match:
 | `output_overview.tex` | Generated overview figure grid |
 
 mlpyqtgraph can only export from its 3D axis. 2D export has to be added there
-or done with pyqtgraph's exporters.
+or done with pyqtgraph's exporters. Saving plots depends on it, with and
+without a display, so this is settled first in phase 1.
 
 ## 9. Phases and validation
 
 | Phase | Work | Done when |
 |---|---|---|
 | **0. Skeleton and toolchain** (done) | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, first commit, git hooks, release tooling | On a clean checkout, `mise install && mise run setup && mise run check` passes; a trivial C++ model (an AUTO demo rewritten) runs from Python and its branch is read back; a non-conventional commit message is rejected; a push to `main` creates a release |
-| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, bifurcation diagrams | Pages reviewed; 2014 diagrams redrawn from the extracted data |
+| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run examples` saves the diagram of the AUTO demo, also in CI |
 | **2. Short bearing and symmetric rotor** | C++ core, dual numbers, pybind11 module, tests | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load |
-| **3. Reproduce 2014** | Start solutions, runner, study recipes, settings study | Hopf and period-doubling speeds of 3 trial cases match within 0.1 %, then all 61 (contact off) |
-| **4. Long, hybrid, contact** | Theory pages first, then the models, contact with optional friction; two-parameter curves | Each model passes its limit checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) |
-| **5. Misaligned rotor** | Theory page, 10-state model with all bearing types | Matches the 2014 misaligned results |
-| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, compile-time banded solver, aligned then misaligned | Converges to short and long limits; reproduces thesis figures; timing per force evaluation measured |
-| **7. Interactive views** | Linked diagram, orbit and multiplier views | Usable for exploring a result |
+| **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid |
+| **4. Long, hybrid, contact** | Theory pages first, then the models, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study |
+| **5. Misaligned rotor** | Theory page, 10-state model with all bearing types | Matches the 2014 misaligned results; default plots show both bearings |
+| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, compile-time banded solver, aligned then misaligned | Converges to short and long limits; reproduces thesis figures with preconfigured plots; timing per force evaluation measured |
+| **7. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
+
+### Known problems
+
+Found while documenting AUTO (2026-12-26), confirmed with test runs or in
+AUTO's source. A phase is done only when its problems are solved. Remove a row
+when it is, together with any warning about it in `docs/numerics/auto/`.
+
+| Problem | Consequence | Solution | Phase |
+|---|---|---|---|
+| `read_branches` splits the header of `fort.7` on spaces, but periodic orbits have columns such as `MAX U(1)` | Reading any run with `IPS = 2` raises `ValueError`. The 2014 branch files have such columns too | Read the header by column width; test with a real periodic-orbit file | 1 |
+| Branch numbers of periodic orbits are negative, and point numbers start again at 1 after 9999 | `Branch.number` and `Branch.points` are not what a user expects | Decide in `Branch` how to present both | 1 |
+| A positive point number means "unstable or unknown"; on two-parameter curves (`ISW = 2`) it is always positive | `Branch.stable` reports unknown stability as unstable, so plots would too | Represent unknown stability separately | 1, before the diagrams |
+| 2D plots cannot be exported (section 8) | Plots cannot be saved | Settle first in phase 1 | 1 |
+| `run` returns normally when AUTO stops with `MX` | A branch that ended too early looks complete | Report it in `RunResult` with a warning; keep the branch, do not raise | 3 |
+| `NMX` has no limit by default, and `fort.9` is not limited either | A run can continue until the timeout; one wrote 669 MB in 20 s | Make `NMX` required | 3 |
+| With `ITNW` below 3 AUTO enlarges a failed step and can retry forever | The run hangs until the timeout | Require `ITNW >= 3` in `Constants` | 3 |
+| Without a `workdir`, `run` leaves its directory in `/tmp` | Failed or repeated runs fill the disk | Studies use their result directory; decide when to clean up temporary ones | 3 |
+| `fort.7` leaves out states when these and the parameters in `ICP` exceed seven columns | The unbalanced symmetric rotor (6 states) already loses some, as in the 2014 files; the misaligned rotor (10 states) more | Compute plot quantities such as the maximum eccentricity in `pvls`, or read them from `fort.8` | 3 |
 
 Trial cases for phase 3:
 
@@ -539,6 +591,8 @@ Validation throughout:
     and the commit message only, no tests.
 11. **Releases:** git-cliff and gh instead of semantic-release as in
     cubinterpp: same result without Node.js, and pinned by mise.
+12. **Plots:** every study recipe and example has preconfigured plots, shown
+    and saved by the command that runs it (section 8).
 
 No questions are open. New ones go here.
 
