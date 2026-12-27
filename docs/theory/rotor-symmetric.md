@@ -10,7 +10,10 @@ needs, and the derivatives of that form.
 - The rotor is rigid and has mass \(m\).
 - The two bearings are identical, aligned and rigidly supported. The load and
   the unbalance act midway between them, so both journals make the same motion
-  and one eccentricity vector describes it. Conical modes are excluded.
+  and one eccentricity vector describes it. Conical modes, in which the journals
+  move in opposite directions, are excluded. "Stable" on this page therefore
+  means stable against motions that are equal in both bearings; a real rotor can
+  also become unstable in a conical mode.
 - The rotor speed \(\Omega\) is prescribed.
 - A constant force \(F_0\), including the weight, acts in the negative
   \(y\)-direction.
@@ -82,8 +85,8 @@ AUTO determines the stability from all states, including those of the oscillator
 
 For a balanced rotor (\(a^* = 0\)) the first four equations of
 \(\eqref{eq:symmetric-rotor-auto}\) do not depend on the last two and are used
-alone. Its equilibria and the self-excited whirl that begins at a Hopf point then
-get the correct stability.
+alone. Its equilibria and the self-excited whirl that branches off at a Hopf
+point then get the correct stability.
 
 ## Derivatives
 
@@ -143,23 +146,11 @@ bearings its eccentricity ratio and attitude angle follow from the
 The equilibrium is stable as long as all eigenvalues of the first four rows and
 columns of \(\eqref{eq:symmetric-rotor-dfdu}\) have a negative real part. With
 increasing speed a complex pair crosses the imaginary axis in a Hopf
-bifurcation, where self-excited whirl begins. Its frequency is close to half
-the speed, hence the name half-speed whirl.
-
-## Checks
-
-The implementation is validated with:
-
-- dual numbers and central differences for
-  \(\eqref{eq:symmetric-rotor-dfdu}\) and \(\eqref{eq:symmetric-rotor-dfdp}\);
-- the equilibrium from the steady-state load;
-- the Hopf points in the table below, for short bearings with
-  \(\kappa = \tfrac12\).
-
-The Hopf points were calculated from the eigenvalues of
-\(\eqref{eq:symmetric-rotor-dfdu}\) with the equations on these pages, without
-AUTO. \(\Omega^*_\mathrm{H}\) is the speed, \(\varepsilon\) the eccentricity
-ratio and \(\omega^*\) the angular frequency of the whirl:
+bifurcation, from which a branch of periodic orbits emanates: self-excited
+whirl. The Hopf points in this table follow from the eigenvalues of
+\(\eqref{eq:symmetric-rotor-dfdu}\), without AUTO, for short bearings with
+\(\kappa = \tfrac12\). \(\Omega^*_\mathrm{H}\) is the speed, \(\varepsilon\) the
+eccentricity ratio and \(\omega^*\) the angular frequency of the whirl:
 
 | \(F_0^*\) | \(\Omega^*_\mathrm{H}\) | \(\varepsilon\) | \(\omega^*/\Omega^*_\mathrm{H}\) |
 |---|---|---|---|
@@ -172,9 +163,65 @@ ratio and \(\omega^*\) the angular frequency of the whirl:
 | 6 | 2.53187 | 0.45101 | 0.5216 |
 | 7 | 2.53515 | 0.48294 | 0.5177 |
 | 8 | 2.54694 | 0.50916 | 0.5126 |
+| 20 | 2.94034 | 0.64821 | 0.4305 |
+| 100 | 7.29641 | 0.74498 | 0.1694 |
+
+Van de Vrande (2001, sec. 5.2) gives the same speeds for the first three loads:
+2.7563, 2.7353 and 2.6712.
+
+For light and moderate loads the frequency is close to half the speed, hence
+the name half-speed whirl. For heavy loads the ratio decreases. The
+eccentricity at the Hopf point then approaches 0.756. Above this value the
+equilibrium is stable at any speed; San Andrés (2010) gives 0.75. Since the
+eccentricity decreases with increasing speed, every load has a Hopf point.
+
+### Onset of whirl
+
+The Hopf point is not always the lowest speed at which the rotor can whirl. The
+first Lyapunov coefficient of the bifurcation shows two cases for short
+bearings with \(\kappa = \tfrac12\):
+
+- **Supercritical, for \(F_0^* > 1.26\).** Stable whirl exists above the
+  Hopf point, and its amplitude grows gradually from zero.
+- **Subcritical, for \(F_0^* < 1.26\).** The orbits near the Hopf point are
+  unstable and exist below it. They become stable at a fold at a lower speed, so
+  between the fold and the Hopf point a stable equilibrium and stable whirl
+  with a large amplitude coexist. A sufficiently large disturbance then causes
+  whirl although the equilibrium is stable, and at the Hopf point the
+  amplitude jumps. For \(F_0^* = 1\) the fold lies near
+  \(\Omega^* = 2.61\) (van de Vrande, 2001, sec. 5.2).
+
+For other slenderness the limit is \(F_0^*\kappa^2 = 0.316\), because load and
+slenderness occur only in this combination when \(a^* = 0\).
+
+The type of the bifurcation is more sensitive to the model than its speed. With
+[pressure boundaries that stay at \(0\) and \(\pi\)](reynolds.md#cavitation) for a
+moving journal, all Hopf points remain the same, but the limit moves to
+\(F_0^* = 3.4\). This value agrees with van Breemen (2016, fig. 4.2), who uses
+that model. For a finite bearing with \(L/D = 1\) and \(F_0^* = 1\), the thesis
+(sec. 6.1.2) finds a subcritical bifurcation as well, at \(\Omega^* = 2.526\)
+instead of 2.735.
+
+## Checks
+
+The implementation is validated with:
+
+- dual numbers and central differences for
+  \(\eqref{eq:symmetric-rotor-dfdu}\) and \(\eqref{eq:symmetric-rotor-dfdp}\);
+- the equilibrium from the steady-state load;
+- the Hopf points and the type of the bifurcation given above.
 
 ## References
 
+- L. San Andrés, *Dynamics of a rigid rotor-fluid film bearing system*, Notes 5,
+  Texas A&M University, 2010,
+  [link](https://rotorlab.tamu.edu/me626/Notes_pdf/Notes05%20rigid%20rotor%20on%20JBs%2010.pdf).
+- F.C. van Breemen, *Stability analysis of a Laval rotor on hydrodynamic
+  bearings by numerical continuation*, MSc thesis, TU Delft, 2016,
+  [link](https://repository.tudelft.nl/file/File_63f2b171-2a2d-4cb7-8132-f34787825b51).
+- B.L. van de Vrande, *Nonlinear dynamics of elementary rotor systems with
+  compliant plain journal bearings*, PhD thesis, TU Eindhoven, 2001,
+  [doi](https://doi.org/10.6100/ir550147).
 - S.W. van Buuren, *Modeling and simulation of porous journal bearings in
   multibody systems*, KIT Scientific Publishing, 2013,
   [link](https://publikationen.bibliothek.kit.edu/en/1000036099).

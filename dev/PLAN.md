@@ -1,6 +1,6 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 17, 2026-12-27. Phase 0 is done, released as v0.1.0; phase 1 is
+Draft 18, 2026-12-27. Phase 0 is done, released as v0.1.0; phase 1 is
 implemented, its theory pages await review (section 9).
 Section 10 lists where each decision is recorded.
 
@@ -567,6 +567,12 @@ source has an error, the page says so (for example, eq. 4.23 in the thesis has
 the wrong overall sign). Known errors in the thesis are listed in
 `.claude/skills/documentation/thesis-errata.md`.
 
+**Rule for theory:** every page is checked against the literature, not only
+against the thesis: its sources, and publications that cite them, above all the
+theses of van de Vrande and van Buuren. `tests/test_theory.py` repeats the
+comparison with published values and with the tables on the pages. The
+procedure and the list of sources are in the `documentation` skill.
+
 ## 8. Repository layout
 
 [Setup and tasks](../docs/development/setup.md#layout) lists the published
@@ -667,7 +673,7 @@ longer needs are gone (section 3).
 
 Trial cases for phase 3:
 
-- F0 = 1, a = 0: Hopf point at speed 2.735;
+- F0 = 1, a = 0: Hopf point at speed 2.735, subcritical, fold near 2.61;
 - F0 = 2, a = 0.2: period doublings at 2.396 and 3.960;
 - F0 = 6, a = 0.4: period-doubling cascade.
 
@@ -728,7 +734,8 @@ No questions are open. New ones go here.
   bearings in multibody systems*, KIT Scientific Publishing, 2013,
   https://publikationen.bibliothek.kit.edu/en/1000036099
 - B.L. van de Vrande, *Nonlinear Dynamics of Elementary Rotor Systems with
-  Compliant Plain Journal Bearings*, PhD thesis, TU Eindhoven, 2001.
+  Compliant Plain Journal Bearings*, PhD thesis, TU Eindhoven, 2001,
+  https://doi.org/10.6100/ir550147
 - AUTO-07p: https://github.com/auto-07p/auto-07p (see
   `python/auto/runAUTO.py` for the file interface)
 - C++ features by GCC version: https://gcc.gnu.org/projects/cxx-status.html

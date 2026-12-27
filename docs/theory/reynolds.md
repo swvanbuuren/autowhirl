@@ -112,9 +112,10 @@ The attitude angle is undefined for a centered journal, whereas
 \(\eqref{eq:vector-form}\) remains regular there.
 
 Because \(\eqref{eq:reynolds}\) is linear in the pressure, the pressure is
-proportional to \(v = \lVert\boldsymbol v\rVert\), and the position of its
-zeros depends only on the direction of \(\boldsymbol v\). The force divided by
-\(-v\) is known as the impedance.
+proportional to \(v = \lVert\boldsymbol v\rVert\). The position of its zeros
+does not depend on \(v\), only on the direction of \(\boldsymbol v\), the
+eccentricity and \(\kappa\). The force divided by \(-v\) is known as the
+impedance.
 
 ## Boundary conditions
 
@@ -132,11 +133,21 @@ p^*(\theta, \pm\tfrac12) = 0, \qquad p^*(0, z^*) = p^*(2\pi, z^*) .
 The solution contains a region of negative pressure, in which a real film
 ruptures. The Gümbel condition sets the pressure to zero there. The
 force then follows from the positive part of the pressure only,
-\(\theta_1 < \theta < \theta_2\).
+\(\theta_1 < \theta < \theta_2\). In general both boundaries depend on
+\(z^*\). They are constant only for the short and the long bearing, and for a
+journal at rest, where they are \(0\) and \(\pi\). For a moving journal they
+turn with the direction of \(\boldsymbol v\). Some authors keep them at \(0\)
+and \(\pi\) for a moving journal as well, which is a different model
+([consequence](rotor-symmetric.md#onset-of-whirl)).
 
 This condition is simple enough for closed-form solutions, and for typical
 journal bearings its results are close to those of the more accurate Reynolds
-condition (thesis sec. 2.1.1). It does not conserve mass at the edges of the
+condition (thesis sec. 2.1.1), in which the pressure gradient vanishes where the
+film ruptures. For a journal at rest the Gümbel condition gives the lower load.
+Between \(\varepsilon = 0.1\) and \(0.9\) the difference increases from 1% to 15%
+at \(L/D = \tfrac12\) and from 7% to 17% at \(L/D = 1\), according to
+finite-difference solutions of \(\eqref{eq:reynolds}\) with both conditions.
+The Gümbel condition does not conserve mass at the edges of the
 cavitated region. Moreover, it assumes that the film reforms instantly
 when the pressure becomes positive again.
 
@@ -171,4 +182,4 @@ smaller than the pressure force by a factor of the order \(c/R_i\).
   [link](https://publikationen.bibliothek.kit.edu/en/1000036099).
 - D. Childs, H. Moes and H. van Leeuwen, Journal bearing impedance descriptions
   for rotordynamic applications, *Journal of Lubrication Technology* 99,
-  198-214, 1977.
+  198-210, 1977, [doi](https://doi.org/10.1115/1.3453021).
