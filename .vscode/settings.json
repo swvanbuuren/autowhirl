@@ -1,0 +1,8 @@
+{
+  // The mise shims run the pinned CMake and CTest with the environment of
+  // mise.toml, so CMake finds the pinned compilers and Ninja.
+  "cmake.cmakePath": "${userHome}/.local/share/mise/shims/cmake",
+  "cmake.useCMakePresets": "always",
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["tests"]
+}

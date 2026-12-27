@@ -35,7 +35,7 @@ run = 'bash tools/doctor.sh'
 
 [tasks.configure]
 description = 'Configure the CMake build (AUTO library, models, C++ tests)'
-run = 'cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release'
+run = 'cmake --preset release'
 
 [tasks.sync]
 description = 'Install Python, the Python tools and the package (builds the module)'

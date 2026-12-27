@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-CLIFF_CONFIG = Path(__file__).parent.parent / 'cliff.toml'
+ROOT = Path(__file__).parent.parent
 NO_RELEASE_TYPES = (
     'build',
     'chore',
@@ -53,8 +53,10 @@ def next_version(tmp_path):
         run('git', 'tag', 'v0.1.0')
         for message in messages:
             commit(message)
+        # From mise, because an editor runs the tests without it on PATH.
+        git_cliff = run('mise', '-C', str(ROOT), 'which', 'git-cliff')
         return run(
-            'git-cliff', '--config', str(CLIFF_CONFIG), '--bumped-version'
+            git_cliff, '--config', str(ROOT / 'cliff.toml'), '--bumped-version'
         )
 
     return version

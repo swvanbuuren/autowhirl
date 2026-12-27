@@ -64,6 +64,17 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 `mise run` puts the pinned tools on `PATH` by itself; activating mise in the
 shell is optional.
 
+## VS Code
+
+`.vscode/settings.json` connects the CMake Tools and Python extensions to the
+pinned tools, so the Testing pane lists the C++ and the Python tests. Run
+`mise run setup` before opening the folder. The first time, CMake Tools asks for
+a configure preset: choose **Release** (`CMakePresets.json`), which
+`mise run build` uses as well.
+
+Running a C++ test from the pane rebuilds it first. The Python tests use the
+module and the AUTO executables of the last `mise run build`.
+
 ## Commits and git hooks
 
 Commit messages follow
