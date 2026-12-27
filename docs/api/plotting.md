@@ -1,0 +1,3 @@
+# autowhirl.plotting
+
+::: autowhirl.plotting

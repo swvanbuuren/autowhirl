@@ -11,7 +11,12 @@ authors = [{ name = "Sietze van Buuren" }]
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.15"
-dependencies = ["numpy>=2.5.5", "pydantic>=2.14"]
+dependencies = [
+  "mlpyqtgraph>=1.0",
+  "numpy>=2.5.5",
+  "pydantic>=2.14",
+  "pyqtgraph>=0.14",
+]
 
 [dependency-groups]
 dev = [

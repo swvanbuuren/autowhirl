@@ -1,5 +1,6 @@
 # Continuous integration. Every job runs mise tasks only, so CI does exactly
 # what `mise run check` does locally; change behaviour in mise.toml, not here.
+# Only the host packages, which need sudo, are installed here.
 name: CI
 
 on:
@@ -53,6 +54,10 @@ jobs:
         with:
           path: build/release
           key: build-${{ runner.os }}-${{ hashFiles('mise.lock', 'CMakeLists.txt', 'cmake/**') }}
+      - name: Install the libraries Qt loads (list in tools/doctor.sh)
+        run: >-
+          sudo apt-get update && sudo apt-get install --yes
+          libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0
       - name: Check the host and build (AUTO, models, Python module)
         run: mise run setup
       - name: C++ and Python tests

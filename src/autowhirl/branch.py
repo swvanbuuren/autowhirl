@@ -66,26 +66,29 @@ class SpecialPoint:
 class Branch:
     """One branch from an AUTO branch file (`fort.7` or `b.*`).
 
+    The points are in the order in which AUTO computed them. Index `i` is
+    AUTO's point `i + 1`, also beyond 9999, where AUTO starts again at 1.
+
     Attributes:
-        number: AUTO's branch number (BR).
-        columns: names of the value columns, e.g. `PAR(1)`, `L2-NORM`.
-        points: point numbers along the branch, always positive.
-        stable: stability of each point (AUTO's negative point numbers).
+        number: AUTO's branch number (BR), without its sign.
+        periodic: whether the solutions are periodic orbits (negative BR).
+        columns: names of the value columns, e.g. `PAR(1)`, `MAX U(1)`.
+        stable: stability of each point, or None if AUTO did not compute it.
         types: AUTO type code of each point (0 for unlabelled points).
         labels: AUTO label of each point (0 for unlabelled points).
         data: values, one row per point and one column per name in `columns`.
     """
 
     number: int
+    periodic: bool
     columns: tuple[str, ...]
-    points: npt.NDArray[np.int64]
-    stable: npt.NDArray[np.bool_]
+    stable: npt.NDArray[np.bool_] | None
     types: npt.NDArray[np.int64]
     labels: npt.NDArray[np.int64]
     data: npt.NDArray[np.float64]
 
     def __len__(self) -> int:
-        return len(self.points)
+        return len(self.data)
 
     def __getitem__(self, column: str) -> npt.NDArray[np.float64]:
         """Return one value column by name, e.g. `branch['PAR(1)']`."""
@@ -104,3 +107,40 @@ class Branch:
             )
             for i in np.flatnonzero(self.labels)
         ]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class Solution:
+    """A labelled solution from an AUTO solution file (`fort.8` or `s.*`).
+
+    Attributes:
+        branch: AUTO's branch number, without its sign.
+        label: the label, as in `SpecialPoint.label`.
+        type: the point type, as in `SpecialPoint.type`.
+        time: time divided by the period, from 0 to 1; a single 0 for an
+            equilibrium.
+        states: one row per time and one column per state.
+        parameters: all parameters; `PAR(1)` is `parameters[0]`.
+    """
+
+    branch: int
+    label: int
+    type: str
+    time: npt.NDArray[np.float64]
+    states: npt.NDArray[np.float64]
+    parameters: npt.NDArray[np.float64]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class Spectrum:
+    """The eigenvalues or Floquet multipliers of one point on a branch.
+
+    Attributes:
+        index: index of the point in its `Branch`.
+        stable: how many of them AUTO counts as stable.
+        values: the eigenvalues or multipliers.
+    """
+
+    index: int
+    stable: int
+    values: npt.NDArray[np.complex128]

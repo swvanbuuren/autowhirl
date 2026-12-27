@@ -11,7 +11,13 @@ import numpy as np
 import pytest
 
 from autowhirl import _core
-from autowhirl.auto import AutoError, Constants, run
+from autowhirl.auto import (
+    AutoError,
+    Constants,
+    read_solutions,
+    read_spectra,
+    run,
+)
 
 B, BETA = 14.0, 1.5  # PAR(2), PAR(3), as set by the model's stpnt
 
@@ -58,10 +64,29 @@ def roots(function, n: int = 2000) -> list[float]:
 
 
 @pytest.fixture(scope='module')
-def special_points(tmp_path_factory):
-    result = run('ab', CONSTANTS, workdir=tmp_path_factory.mktemp('ab'))
+def result(tmp_path_factory):
+    return run('ab', CONSTANTS, workdir=tmp_path_factory.mktemp('ab'))
+
+
+@pytest.fixture(scope='module')
+def special_points(result):
     (branch,) = result.branches
     return branch.special_points()
+
+
+@pytest.fixture(scope='module')
+def orbits(result, tmp_path_factory):
+    """Run that follows the periodic orbits from the Hopf point."""
+    (hopf,) = [p for p in result.branches[0].special_points() if p.type == 'HB']
+    constants = CONSTANTS.updated(
+        IPS=2, IRS=hopf.label, ICP=[1, 11], NMX=20, NPR=10, UZSTOP={}
+    )
+    return run(
+        'ab',
+        constants,
+        workdir=tmp_path_factory.mktemp('orbits'),
+        start=result.solutions_file,
+    )
 
 
 def parameters(points, kind: str) -> list[float]:
@@ -88,6 +113,35 @@ def test_auto_finds_the_hopf_point(special_points):
 def test_auto_stops_at_the_requested_value(special_points):
     assert special_points[-1].type == 'UZ'
     assert special_points[-1].values['PAR(1)'] == pytest.approx(0.25)
+
+
+def test_orbits_start_with_the_frequency_of_the_hopf_point(orbits):
+    # There trace = 0, so the eigenvalues are +-i sqrt(determinant).
+    (u1,) = [u1 for u1 in roots(trace) if determinant(u1) > 0]
+    period = 2 * math.pi / math.sqrt(determinant(u1))
+    assert orbits.branches[0]['PERIOD'][0] == pytest.approx(period, rel=1e-6)
+
+
+def test_solutions_match_the_periodic_branch(orbits):
+    (branch,) = orbits.branches
+    solution = read_solutions(orbits.solutions_file)[0]
+    point = branch.special_points()[0]
+    assert (solution.label, solution.type) == (point.label, point.type)
+    assert solution.time[[0, -1]].tolist() == [0, 1]
+    # AUTO writes both files with 11 digits.
+    assert solution.states.max(axis=0) == pytest.approx(
+        [point.values['MAX U(1)'], point.values['MAX U(2)']], rel=1e-9
+    )
+    assert solution.parameters[10] == pytest.approx(
+        point.values['PERIOD'], rel=1e-9
+    )
+
+
+def test_periodic_orbits_have_one_trivial_multiplier(orbits):
+    (spectra,) = read_spectra(orbits.diagnostics_file)
+    distance = [abs(s.values - 1).min() for s in spectra]
+    # The multipliers are computed from an orbit with tolerance 1e-7.
+    np.testing.assert_allclose(distance, 0, atol=1e-5)
 
 
 # SIGABRT from the bounds check in the C++ interface.
