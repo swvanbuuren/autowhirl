@@ -17,7 +17,10 @@ programs and a pybind11 module), Python for everything else.
   in `dev/`: specs in `dev/specs/`, notes and investigations in `dev/notes/`.
   Project skills go in `.claude/skills/`.
 - Math first: write a model's equations on its theory page in `docs/theory/`
-  before implementing it; code and tests cite those equation labels.
+  before implementing it; code and tests cite those equation labels. Check
+  every new or changed theory page against the literature, including
+  publications that cite the sources (`documentation` skill), and record
+  published values in `tests/test_theory.py`.
 - Results belong in the documentation: work that produces results is finished
   only when a page in `docs/` shows and discusses them (`documentation` skill).
 - `archive/` holds the 2014 code and results. It is git-ignored and
