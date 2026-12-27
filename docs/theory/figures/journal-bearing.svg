@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 372" width="440" height="372" role="img" aria-label="Cross-section of a journal bearing">
+<defs><marker id="h" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0.5 L8 4 L0 7.5 z"/></marker></defs>
+<style>text{font:17px serif;fill:#111}.i{font-style:italic}.k{font-weight:bold}.s{font-size:12px}line,path.v{stroke:#111;stroke-width:1.2;fill:none}.d{stroke-dasharray:5 4;stroke:#555}.t{stroke-width:.8}.e{stroke:#0071bc;stroke-width:2.5}.b{fill:#c4c4c4;stroke:#111}.f{fill:#fff;stroke:#111}.j{fill:#e9e9e9;stroke:#111}</style>
+<rect width="440" height="372" fill="#fff"/>
+<circle cx="210" cy="190" r="159" class="b"/><circle cx="210" cy="190" r="145" class="f"/><circle cx="236.8" cy="214.1" r="98" class="j"/>
+<line x1="210.0" y1="190.0" x2="415.0" y2="190.0" class="v" marker-end="url(#h)"/>
+<text x="417.0" y="208.0"><tspan class="i">x</tspan></text>
+<line x1="210.0" y1="190.0" x2="210.0" y2="8.0" class="v" marker-end="url(#h)"/>
+<text x="218.0" y="18.0"><tspan class="i">y</tspan></text>
+<line x1="210.0" y1="190.0" x2="210.0" y2="335.0" class="d"/>
+<line x1="102.2" y1="93.0" x2="317.8" y2="287.0" class="d"/>
+<path d="M210.0 265.0 A75 75 0 0 0 265.7 240.2" class="v" marker-end="url(#h)"/>
+<text x="246.6" y="272.2"><tspan class="i">γ</tspan></text>
+<line x1="210.0" y1="190.0" x2="236.8" y2="214.1" class="e" marker-end="url(#h)"/>
+<text x="230.8" y="234.1"><tspan class="i">e</tspan></text>
+<line x1="236.8" y1="214.1" x2="275.4" y2="248.9" class="v" marker-end="url(#h)"/>
+<text x="268.5" y="265.0"><tspan class="k">i</tspan><tspan class="i s" dy="5">ε</tspan></text>
+<line x1="236.8" y1="214.1" x2="271.5" y2="175.4" class="v" marker-end="url(#h)"/>
+<text x="268" y="168"><tspan class="k">i</tspan><tspan class="i s" dy="5">γ</tspan></text>
+<line x1="210.0" y1="190.0" x2="73.7" y2="239.6" class="t"/>
+<path d="M166.9 151.2 A58 58 0 0 0 155.5 209.8" class="v" marker-end="url(#h)"/>
+<text x="135.4" y="175.5"><tspan class="i">θ</tspan></text>
+<path d="M328.5 180 A98 98 0 0 0 276 124.5" transform="translate(-7 5)" class="v" marker-end="url(#h)"/>
+<text x="250" y="138"><tspan class="i">Ω</tspan></text>
+<text x="6.0" y="258.0"><tspan class="i">H</tspan>(<tspan class="i">θ</tspan>)</text>
+<path d="M46 252 L86 236" class="v t"/><line x1="142.8" y1="214.6" x2="73.7" y2="239.6" style="stroke:#d85218;stroke-width:2.5"/>
+</svg>

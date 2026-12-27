@@ -103,6 +103,8 @@ violations.
 | Unnumbered or inline math | `\[ ... \]`, `\( ... \)` | |
 | Bars in a table cell | `\lvert x \rvert`, `\lVert x \rVert` | A pipe character: splits the cell |
 | List | Blank line before it | List directly after text: becomes running text |
+| Bold vector | `\boldsymbol v`. Other TeX packages than the default ones, `ams` and `boldsymbol` must first be loaded in `docs/javascripts/mathjax.js` | A macro of a package that is not loaded: shown in red, and the checker does not report it |
+| Long equation | At most about 640 px wide, else split it with `aligned` | A wider one gets a scrollbar, also not reported |
 | Footnotes, `{ #id }` | Not enabled; use plain text and heading anchors | |
 
 Label equations that code, tests or text cite, as `eq:short-bearing-force`.
