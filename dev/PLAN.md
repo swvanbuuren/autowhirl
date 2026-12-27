@@ -1,6 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 16, 2026-12-26. Phase 0 is done, released as v0.1.0 (section 9).
+Draft 17, 2026-12-27. Phase 0 is done, released as v0.1.0; phase 1 is
+implemented, its theory pages await review (section 9).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -171,14 +172,13 @@ Header-only C++26 under `cpp/include/autowhirl/`.
 - **Generic scalar type.** The force code is written for a scalar type `T`.
   A small forward-mode dual-number type checks the analytical derivatives
   independently in the tests; it is not used in production runs.
-- **Short-bearing kernel.** Write it in Cartesian form, with the reduction
-
-      I_100 = 2 * atan2(sqrt(1 - e^2), -e * cos(alpha)) / sqrt(1 - e^2)
-
-  This removes the sign branch and the NaN at zero squeeze velocity. The
-  zero-eccentricity limit is coded explicitly. A prototype matched the legacy
-  force to 2e-7 and ran about twice as fast: 58 ns instead of 113 ns per force
-  at `-O2`.
+- **Short-bearing kernel.** Implement the form on the
+  [theory page](../docs/theory/short-bearing.md): a frame along the pure
+  squeeze velocity and one function I(ε_n, ε_t), whose derivatives give the
+  force and its Jacobian. It has no sign branch and no singularity at zero
+  eccentricity; the page gives the value at zero squeeze velocity and the
+  series for a journal that moves away from the wall. A Python version agrees
+  with the legacy force to 2e-12 and with its Jacobian to 3e-11 (relative).
 - **Two consumers of the same headers:** the AUTO executables, and a pybind11
   module for start solutions, tests, time integration and plotting orbits.
 
@@ -391,7 +391,8 @@ In order of expected benefit:
    most of the 61-case grid.
 2. **Parallel runs,** one process and work directory each (4 cores here).
 3. **Exact start solutions** instead of long transients (section 4).
-4. **Four states for balanced cases.** The oscillator is not needed there.
+4. **Four states for balanced cases.** The oscillator is not needed there, and
+   without it AUTO reports the correct stability (section 8).
 5. **Contact instead of hundreds of points against the wall.**
 6. **Faster force evaluation:** matters little for analytical bearings, a lot
    for the Galerkin bearing.
@@ -474,9 +475,8 @@ Consequences and limits:
   operating system, not to the project:
   - `mise` itself, from its apt repository;
   - the X11/OpenGL libraries the Qt wheels behind mlpyqtgraph load at run
-    time (for example `libgl1`, `libegl1`, `libxkbcommon-x11-0`,
-    `libxcb-cursor0`). Studies and examples always plot, so CI needs the
-    ones that Qt loads without a display too.
+    time. Studies and examples always plot, so most are required, also in
+    CI; `libxkbcommon-x11-0` and `libxcb-cursor0` only for plots on screen.
 
   `mise run doctor` checks the Qt libraries with `dpkg` and prints the
   `apt install` line for whatever is missing, without running `sudo` itself.
@@ -505,8 +505,8 @@ Consequences and limits:
 
 ### Tasks, hooks and releases
 
-- **Planned:** `mise run examples` also saves the plots of the examples. It
-  opens no windows, so it keeps running in CI.
+- **Examples** save their plots and open them only with `--show`, so they run
+  in CI. Every later task or command that makes plots gets the same option.
 - **Git hooks** run only quick checks, with the linter versions of
   `mise run lint`. Tests are too slow for a hook; they run in CI on pull
   requests. The commit message check is there because the release tooling
@@ -609,9 +609,10 @@ settings:
 - **One style.** Stable parts are solid and unstable parts dashed; each type
   of special point has its own marker and a legend entry. Axes carry the name
   and symbol used on the theory pages.
-- **Shown and saved.** `autowhirl run` saves the plots in `plots/` in the
-  result directory and then opens them. With `--no-show`, or without a display
-  as in CI, it only saves them.
+- **Saved, and shown on request.** `autowhirl run` saves the plots in `plots/` in
+  the result directory. With `--show` it also opens them, all in one window with
+  a tab per diagram, to zoom and to identify special points by pointing at
+  them. Without a display `--show` only gives a warning.
 - **Adjustable.** An optional `[plots]` table in the study file changes the
   quantities, the axis limits or the selection of plots.
 - **Separate from the computation.** Plots are made from the stored result
@@ -620,9 +621,10 @@ settings:
 - **Tested.** Every recipe has a test that its default plots are created from
   a stored result. A recipe without default plots is not finished.
 
-mlpyqtgraph can only export from its 3D axis. 2D export has to be added there
-or done with pyqtgraph's exporters. Saving plots depends on it, with and
-without a display, so this is settled first in phase 1.
+**2D export.** mlpyqtgraph can only export from its 3D axis, and pyqtgraph's
+image exporter distorts the layout. `plotting.py` therefore puts mlpyqtgraph's
+2D axis in a pyqtgraph layout and saves what Qt draws (`QWidget.grab`). This
+needs no window and, with Qt's offscreen platform, no display.
 
 MATLAB behavior to match:
 
@@ -630,7 +632,7 @@ MATLAB behavior to match:
 |---|---|
 | `calc_initial_sol`, `write_initial_sol`, `initial/ode_impedance.c` | `start.py` |
 | `*.auto`, `runall.sh` | `study.py` and the CLI |
-| `auto_interpreter` | `auto/files.py` and `branch.py`. Stability comes from the sign of the point number in branch files; the 2014 data confirm this matches the multiplier count |
+| `auto_interpreter` | `auto/files.py` and `branch.py`. Stability comes from the sign of the point number in branch files. In the 2014 data this matches the multiplier count for the unbalanced cases only: in the balanced ones the oscillator rests in its unstable origin, so AUTO marks every point unstable. The reference data use the multiplier count there |
 | `auto_plotter`, `auto_bif_plotter`, `post_process_*` | `plotting.py` |
 | Multiplier movie | Linked views: pick a point, see its orbit and multipliers |
 | `output_overview.tex` | Generated overview figure grid |
@@ -640,7 +642,7 @@ MATLAB behavior to match:
 | Phase | Work | Done when |
 |---|---|---|
 | **0. Skeleton and toolchain** | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, git hooks, release tooling, AUTO's `ab` demo as a C++ model run from Python | Done: v0.1.0 |
-| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run examples` saves the diagram of the AUTO demo, also in CI |
+| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run examples` saves the diagram of the AUTO demo, also in CI. Implemented; review of the pages is open |
 | **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass |
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study |
@@ -676,10 +678,6 @@ it in `docs/numerics/auto/`.
 
 | Problem | Consequence | Solution | Phase |
 |---|---|---|---|
-| `read_branches` splits the header of `fort.7` on spaces, but periodic orbits have columns such as `MAX U(1)` | Reading any run with `IPS = 2` raises `ValueError`. The 2014 branch files have such columns too | Read the header by column width; test with a real periodic-orbit file | 1 |
-| Branch numbers of periodic orbits are negative, and point numbers start again at 1 after 9999 | `Branch.number` and `Branch.points` are not what a user expects | Decide in `Branch` how to present both | 1 |
-| A positive point number means "unstable or unknown"; on two-parameter curves (`ISW = 2`) it is always positive | `Branch.stable` reports unknown stability as unstable, so plots would too | Represent unknown stability separately | 1, before the diagrams |
-| 2D plots cannot be exported (section 8) | Plots cannot be saved | Settle first in phase 1 | 1 |
 | The C++ interface ignores `ijac` and supplies no derivatives, so runs need `JAC = 0` | Inaccurate finite differences (section 5) | Fill `dfdu` and `dfdp` in the interface as `ijac` asks; make `JAC = 1` the default for models with derivatives | 2 |
 | `run` returns normally when AUTO stops with `MX` | A branch that ended too early looks complete | Report it in `RunResult` with a warning; keep the branch, do not raise | 3 |
 | `NMX` has no limit by default, and `fort.9` is not limited either | A run can continue until the timeout; one wrote 669 MB in 20 s | Make `NMX` required | 3 |

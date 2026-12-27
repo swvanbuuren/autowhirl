@@ -31,5 +31,9 @@ To work on autowhirl itself, see [Setup and tasks](development/setup.md).
 ## Status
 
 The toolchain is in place: AUTO-07p is built from source, a C++ model runs
-in AUTO from Python and its branch is read back. See
-[AUTO-07p integration](numerics/auto/index.md).
+in AUTO from Python, and its branch is read back and plotted as a bifurcation
+diagram. See [AUTO-07p integration](numerics/auto/index.md).
+
+The theory of the [short bearing](theory/short-bearing.md) and the
+[symmetric rotor](theory/rotor-symmetric.md) is documented; their
+implementation is the next step.

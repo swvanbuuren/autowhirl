@@ -1,7 +1,9 @@
 // MathJax for pymdownx.arithmatex (generic mode). Equations are numbered
 // with \label and cited with \eqref (AMS style).
 window.MathJax = {
+  loader: { load: ['[tex]/boldsymbol'] },
   tex: {
+    packages: { '[+]': ['boldsymbol'] },
     inlineMath: [['\\(', '\\)']],
     displayMath: [['\\[', '\\]']],
     processEscapes: true,
