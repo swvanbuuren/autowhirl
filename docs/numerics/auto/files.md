@@ -13,15 +13,17 @@ files. `autowhirl.auto.run` keeps the `fort.*` names in the work directory.
 | `fort.9` | `d.*` | AUTO | Newton iterations, step sizes, eigenvalues, Floquet multipliers and warnings | `RunResult.diagnostics_file`: finding out why a run went wrong |
 | `auto.log` | | Python | AUTO's terminal output: the labelled points and any start-up error | `RunResult.log`: error messages |
 
-Only `fort.7` is read into Python objects so far. `fort.8` and `fort.9` are
-available as paths.
+`run` reads `fort.7`. The other two are read on request, also from the `s.*` and
+`d.*` files of earlier work: `read_solutions` returns the labelled solutions of
+`fort.8`, and `read_spectra` the eigenvalues or Floquet multipliers in
+`fort.9`.
 
 ## Columns of `fort.7`
 
 | Column | Meaning | In `Branch` |
 |---|---|---|
-| 1 | Branch number, negative for periodic orbits | `number` |
-| 2, `PT` | Point number, negative if the point is stable; starts again at 1 after 9999 | `points`, `stable` |
+| 1 | Branch number, negative for periodic orbits | `number` (always positive) and `periodic` |
+| 2, `PT` | Point number, negative if the point is stable; starts again at 1 after 9999 | Point `n` has index `n - 1`, without starting again; the sign gives `stable` |
 | 3, `TY` | Type code, see [Point types](point-types.md) | `types` |
 | 4, `LAB` | Label, or 0 | `labels` |
 | 5 | Principal continuation parameter, for example `PAR(1)` | `data` |
@@ -30,13 +32,11 @@ available as paths.
 
 - **Stability is not always known.** A positive point number means "unstable
   or unknown". AUTO determines stability for equilibria (`IPS = 1`) and
-  periodic orbits (`IPS = 2`), but not on two-parameter curves (`ISW = 2`),
-  where `Branch.stable` is always false.
+  periodic orbits (`IPS = 2` with `ISP` above 0), but not on two-parameter
+  curves (`ISW = 2`). `Branch.stable` is `None` for a branch without stability.
+- **The first point after a Hopf point counts as unstable.** AUTO computes no
+  multipliers there. Diagrams therefore give every step the stability of the
+  point where it ends.
 - **Not every state gets a column.** States are left out as soon as they and
   the parameters in `ICP` would together take more than seven columns.
   `fort.8` always holds all states.
-
-!!! warning "Periodic orbits cannot be read yet"
-    `read_branches` does not handle column names that contain a space, such as
-    `MAX U(1)`. Reading the branch of a run with `IPS = 2` therefore raises
-    `ValueError`, although AUTO's files are complete.

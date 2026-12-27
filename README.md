@@ -20,19 +20,22 @@ mise run examples            # build everything and run the example
 
 This runs [`examples/ab_demo.py`](examples/ab_demo.py): a continuation of
 AUTO's `ab` demo model, a C++ model run by AUTO from Python.
-It prints the special points AUTO found on the branch:
+It prints the special points AUTO found on the branch of equilibria:
 
 ```text
- TY  LAB       PAR(1)         U(1)  stable
- EP    1    0.0000000    0.0000000    True
- LP    2    0.0823936    0.2327388    True
- LP    3    0.0448805    0.7672612   False
- HB    4    0.0586371    0.9011473   False
- UZ    5    0.2500000    0.9840873    True
+ TY  LAB       PAR(1)         U(1)         U(2)
+ EP    1    0.0000000    0.0000000    0.0000000
+ LP    2    0.0823936    0.2327388    1.3033370
+ LP    3    0.0448805    0.7672612    4.2966630
+ HB    4    0.0586371    0.9011473    5.0464249
+ UZ    5    0.2500000    0.9840873    5.5108886
 ```
 
-Two folds (LP) and a Hopf bifurcation (HB). AUTO's files for the run are in
-`build/examples/ab`.
+Two folds (LP) and a Hopf bifurcation (HB). A second run follows the periodic
+orbits that begin at the Hopf point. The bifurcation diagrams are saved in
+`build/examples/plots`; `mise run examples --show` also opens them in a window to
+zoom in. AUTO's files for the runs are in `build/examples/ab` and
+`build/examples/ab-orbits`.
 
 Run `mise tasks` for an overview of all available tasks.
 

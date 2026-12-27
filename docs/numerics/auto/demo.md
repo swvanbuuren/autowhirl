@@ -40,3 +40,44 @@ point at these values, to a relative error of \(10^{-6}\):
 
 The second root of \(\operatorname{tr} J\) has \(\det J < 0\): a neutral
 saddle, which AUTO correctly does not report as a Hopf point.
+
+## Periodic orbits
+
+A second run starts at the Hopf point and follows the periodic orbits that begin
+there (`IPS = 2`, `ICP = [1, 11]`, `IRS` with the label of the Hopf point). Both
+eigenvalues are imaginary at that point, so the first orbit has the period
+
+\[
+T = \frac{2\pi}{\sqrt{\det J}} = 1.764905 ,
+\]
+
+which the test compares with AUTO's value.
+
+- **Direction.** The orbits exist only for \(D\) below the Hopf point, where the
+  equilibrium they surround is unstable. They are stable: the bifurcation is
+  supercritical.
+- **End of the branch.** The orbits grow until they nearly touch the saddle on the
+  middle part of the equilibrium curve. They slow down there, and the period grows
+  without bound while \(D\) approaches 0.0567053. The limit is a *homoclinic
+  orbit*, which leaves the saddle and returns to it.
+- **Where to stop.** Close to the limit \(D\) changes by less than the tolerances,
+  and AUTO reports folds that are only numerical noise. The run therefore stops
+  at a period of 8 (`UZSTOP = {11: 8}`).
+
+## Diagrams
+
+`mise run examples` runs the model and saves two diagrams in
+`build/examples/plots/`: `ab.png` with the equilibria and the maximum of the
+orbits, and `ab-period.png` with the period of the orbits. With
+`mise run examples --show` they also open in a window:
+
+| Action | Effect |
+|---|---|
+| Mouse wheel | Zoom at the pointer; on an axis, only in that direction |
+| Drag with the left button | Move the plot |
+| Drag with the right button | Stretch or shrink the axes |
+| Button A in the lower left corner | Show everything again |
+| Point at a marker | Type, AUTO label and coordinates of the special point |
+
+Several diagrams share one window, each in its own tab. The program ends when
+the window is closed.

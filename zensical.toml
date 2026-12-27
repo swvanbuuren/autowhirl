@@ -20,6 +20,7 @@ nav = [
   { "API" = [
     { "autowhirl.auto" = "api/auto.md" },
     { "autowhirl.branch" = "api/branch.md" },
+    { "autowhirl.plotting" = "api/plotting.md" },
   ] },
   { "Development" = [
     { "Setup and tasks" = "development/setup.md" },

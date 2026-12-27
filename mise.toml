@@ -117,7 +117,8 @@ run = 'uv run --no-sync zensical serve'
 [tasks.examples]
 description = 'Run the example studies'
 depends = ['build']
-run = 'uv run --no-sync python examples/ab_demo.py'
+usage = 'flag "--show" help="Open the plots in a window, to zoom and inspect"'
+run = 'uv run --no-sync python examples/ab_demo.py ${usage_show:+--show}'
 
 [tasks.release]
 description = 'Show the next version and its release notes'

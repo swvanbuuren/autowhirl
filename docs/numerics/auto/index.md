@@ -87,7 +87,8 @@ Behaviour confirmed while setting this up:
 - When starting from the model (`IRS = 0`), AUTO calls `stpnt` first and then
   applies `PAR` and `U` from the constants. Parameters can therefore always
   be set from Python; `stpnt` only supplies defaults.
-- In the branch file a negative point number marks a stable point.
+- In the branch file a negative point number marks a stable point; a
+  positive one means [unstable or unknown](files.md#columns-of-fort7).
 
 ## Build
 

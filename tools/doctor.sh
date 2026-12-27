@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Check the toolchain (pinned by mise) and the host packages mise cannot
-# install. Prints an apt line for the optional ones; never runs sudo.
+# install. Prints an apt line for missing ones; never runs sudo.
 set -u
 
 status=0
-optional=()
+missing=()
 
 ok() { printf '  ok       %s\n' "$*"; }
 bad() { printf '  MISSING  %s\n' "$*"; status=1; }
@@ -29,17 +29,23 @@ for tool in g++ gfortran cmake ninja uv; do
 done
 
 echo 'Host packages'
-# Needed only to show plots on a desktop (Qt wheels behind mlpyqtgraph).
-for pkg in libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0; do
-  if dpkg -s "$pkg" >/dev/null 2>&1; then
-    ok "$pkg (plotting)"
+# Loaded by Qt (the wheels behind mlpyqtgraph). Newer releases add "t64" to
+# some names; apt accepts the old name everywhere.
+installed() { dpkg -s "$1" >/dev/null 2>&1 || dpkg -s "$1t64" >/dev/null 2>&1; }
+for pkg in libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
+  libglib2.0-0; do
+  if installed "$pkg"; then ok "$pkg"; else bad "$pkg"; missing+=("$pkg"); fi
+done
+for pkg in libxkbcommon-x11-0 libxcb-cursor0; do
+  if installed "$pkg"; then
+    ok "$pkg (plots on screen)"
   else
-    printf '  optional %s (plotting only)\n' "$pkg"
-    optional+=("$pkg")
+    printf '  optional %s (plots on screen)\n' "$pkg"
+    missing+=("$pkg")
   fi
 done
 
-if [ ${#optional[@]} -gt 0 ]; then
-  printf '\nFor plotting on a desktop:\n  sudo apt install %s\n' "${optional[*]}"
+if [ ${#missing[@]} -gt 0 ]; then
+  printf '\nTo install them:\n  sudo apt install %s\n' "${missing[*]}"
 fi
 exit $status
