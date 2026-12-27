@@ -58,6 +58,7 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 | `mise run hooks` | Install the git hooks |
 | `mise run sync` | Install Python, the Python tools and the package with its module (uv) |
 | `mise run build` | Build AUTO, the model executables and C++ tests (CMake, `build/release`), then the Python environment and module (uv) |
+| `mise run build:auto` | Build only AUTO and the model executables, without the C++ tests |
 | `mise run test` | CTest and pytest |
 | `mise run test:sanitize` | The C++ tests with AddressSanitizer, UBSan and GCC's static analyzer |
 | `mise run lint` | ruff, ty, clang-format, shellcheck and arbitre checks |
@@ -69,6 +70,13 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 | `mise run release` | Show the next version and its release notes |
 | `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |
 | `mise run check` | lint, lint:commits, test, test:sanitize, examples and docs in sequence: what CI runs |
+
+Tasks build only what changed. AUTO and Catch2 take more than a minute, but only
+the first time. After that, `mise run examples` takes about a second if only
+Python changed, and about 12 seconds after a change in `cpp/include/`, most of
+it for the Python module. If the checkout can be reached by several paths, for
+example through a symbolic link, open its real path in the editor: the tasks use
+that path too, and CMake rebuilds everything when the path changes.
 
 `mise run` puts the pinned tools on `PATH` by itself; activating mise in the
 shell is optional.

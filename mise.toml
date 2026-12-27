@@ -26,8 +26,8 @@ gh = "2.108.0"
 CXX = "g++"
 FC = "gfortran"
 CMAKE_GENERATOR = "Ninja"
-BUILD_DIR = "{{config_root}}/build/release"
-AUTOWHIRL_BIN_DIR = "{{config_root}}/build/release/bin"
+BUILD_DIR = "{{config_root | canonicalize}}/build/release"
+AUTOWHIRL_BIN_DIR = "{{config_root | canonicalize}}/build/release/bin"
 
 [tasks.doctor]
 description = 'Check the toolchain and the host packages'
@@ -35,7 +35,9 @@ run = 'bash tools/doctor.sh'
 
 [tasks.configure]
 description = 'Configure the CMake build (AUTO library, models, C++ tests)'
-run = 'cmake --preset release'
+# Without symbolic links in the path: CMake stores it in every command, so
+# another path to the same checkout would rebuild everything, Catch2 included.
+run = 'cd -P . && cmake --preset release'
 
 [tasks.sync]
 description = 'Install Python, the Python tools and the package (builds the module)'
@@ -48,6 +50,11 @@ run = [
   'cmake --build "$BUILD_DIR"',
   'mise run sync',
 ]
+
+[tasks."build:auto"]
+description = 'Build only AUTO and the model executables, not the C++ tests'
+depends = ['configure']
+run = 'cmake --build "$BUILD_DIR" --target cpp/auto/all'
 
 [tasks.hooks]
 description = 'Install the git hooks (.pre-commit-config.yaml)'
@@ -116,7 +123,7 @@ run = 'uv run --no-sync zensical serve'
 
 [tasks.examples]
 description = 'Run the example studies'
-depends = ['build']
+depends = ['build:auto', 'sync']
 usage = 'flag "--show" help="Open the plots in a window, to zoom and inspect"'
 run = 'uv run --no-sync python examples/ab_demo.py ${usage_show:+--show}'
 

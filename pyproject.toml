@@ -35,12 +35,13 @@ docs = [
 [tool.uv]
 # Python itself comes from uv, never from the system.
 python-preference = "only-managed"
-# Rebuild the extension module when the C++ sources change.
+# Rebuild the extension module when its C++ sources change, but not for the
+# AUTO programs or the C++ tests, which it does not contain.
 cache-keys = [
   { file = "pyproject.toml" },
   { file = "CMakeLists.txt" },
-  { file = "cmake/**" },
-  { file = "cpp/**" },
+  { file = "cpp/include/**" },
+  { file = "cpp/python/**" },
 ]
 
 [tool.scikit-build]
