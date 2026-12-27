@@ -553,6 +553,12 @@ up on the site.
       api/                   generated from docstrings by mkdocstrings
       development/           contributor guide: conventions, adding a model
 
+**Rule for results:** whatever produces results (example, study, model) shows
+and discusses them in `docs/`, in a "Results" section on its theory page or on
+the page of the demo. `mise run docs:figures` updates the diagrams from the code;
+they are committed, because studies will take too long to run in every docs
+build. The `documentation` skill lists what such a section contains.
+
 **Rule for every model:** its theory page states the equations, their
 analytical derivatives, scaling, assumptions, limits (for example ε → 0, zero
 squeeze velocity, L/D → 0 or ∞), numerically stable forms and the checks that
@@ -655,8 +661,9 @@ MATLAB behavior to match:
 | **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured |
 | **7. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
 
-A phase is done only when its known problems (below) are also solved and the
-references to `archive/` that it no longer needs are gone (section 3).
+A phase is done only when its results are in the documentation (section 7), its
+known problems (below) are solved and the references to `archive/` that it no
+longer needs are gone (section 3).
 
 Trial cases for phase 3:
 

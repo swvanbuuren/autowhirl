@@ -127,6 +127,11 @@ depends = ['build:auto', 'sync']
 usage = 'flag "--show" help="Open the plots in a window, to zoom and inspect"'
 run = 'uv run --no-sync python examples/ab_demo.py ${usage_show:+--show}'
 
+[tasks."docs:figures"]
+description = 'Run the examples and update their diagrams in the documentation'
+depends = ['examples']
+run = 'cp build/examples/plots/ab*.png docs/numerics/auto/figures/'
+
 [tasks.release]
 description = 'Show the next version and its release notes'
 run = 'bash tools/release.sh'
