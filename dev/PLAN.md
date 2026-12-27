@@ -1,7 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
 Draft 18, 2026-12-27. Phase 0 is done, released as v0.1.0; phase 1 is
-implemented, its theory pages await review (section 9).
+implemented and its theory pages are reviewed (section 9).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -659,7 +659,7 @@ MATLAB behavior to match:
 | Phase | Work | Done when |
 |---|---|---|
 | **0. Skeleton and toolchain** | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, git hooks, release tooling, AUTO's `ab` demo as a C++ model run from Python | Done: v0.1.0 |
-| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run examples` saves the diagram of the AUTO demo, also in CI. Implemented; review of the pages is open |
+| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run examples` saves the diagram of the AUTO demo, also in CI. Done: pages reviewed 2026-12-27 |
 | **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass |
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study |
