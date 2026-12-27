@@ -17,7 +17,7 @@ has been looked at. A successful build alone proves none of these.
 | Write a page | 1 to 5 |
 | Update after a code or theory change | 1 to 5; also search `docs/` for other pages that state the old fact |
 | Fix a defect | Reproduce it (step 4), correct it, then 4 and 5; look for the same defect on other pages |
-| Check or verify | 1, 4 and 5. Report the findings; change files only if asked to |
+| Check or verify | 1, 4 and 5, for theory also "Check theory against the literature". Report the findings; change files only if asked to |
 
 ## 1. Collect the sources
 
@@ -26,7 +26,7 @@ page. Then list the sources of the page and read them, not a memory of them:
 
 | Content | Source |
 |---|---|
-| Theory | [Thesis](https://publikationen.bibliothek.kit.edu/en/1000036099) (KIT Scientific Publishing, 2013), and the literature it cites |
+| Theory | [Thesis](https://publikationen.bibliothek.kit.edu/en/1000036099) (KIT Scientific Publishing, 2013), the literature it cites, and the publications in [theory-sources.md](theory-sources.md) |
 | Misaligned rotor, until phase 5 is done | `archive/impedance/misalign/doc/documentation.tex` |
 | Behaviour of this project | `src/`, `cpp/`, `tests/`, `mise.toml`, and the output of the command itself |
 | AUTO-07p | Its manual and code at the pinned commit, `cmake/Auto07p.cmake` |
@@ -173,12 +173,49 @@ remember from writing.
    reader needs?
 5. **Readability.** Is the order logical? Can a sentence go without loss?
 
+### Check theory against the literature
+
+For every theory page that is new or whose equations or claims change, and
+whenever a review of the theory is requested. Agreement with the thesis alone is
+not enough: it contains errors, and it does not state every limit.
+
+1. **Read the sources of the page** in [theory-sources.md](theory-sources.md),
+   at least two that are independent of each other for each main result. Look at
+   the page image for equations. A search result or abstract is a lead, not a
+   source.
+2. **Look for newer work.** List the publications that cite the theses of
+   van de Vrande and van Buuren and the other sources marked "yes" under
+   "Follow":
+
+   ```sh
+   uv run --no-sync python .claude/skills/documentation/scripts/citations.py
+   ```
+
+   It leaves out what is already screened. Read those that treat the subject of
+   the page and are accessible, and add a row for each one screened.
+3. **Question every sentence, not only the equations.** For each claim: which
+   source supports it, for which parameters does it hold, and what happens
+   outside them (light and heavy load, ε → 0 and 1, short and long)? "Always",
+   "only", "close to" and "begins" need a range or a number.
+4. **Explain each disagreement** between sources: another scaling, another
+   assumption (such as fixed pressure boundaries) or an error. Convert the
+   published value and reproduce it, with their assumption if needed. An error
+   in the thesis goes into [thesis-errata.md](thesis-errata.md).
+5. **Make it repeatable.** Transcribe the equations in `tests/theory.py`,
+   independent of the C++ code, and compare in `tests/test_theory.py`:
+   published values, and each number the page gives as our own result. The tests
+   read the tables from the page, so the page cannot drift from its equations.
+   They run in `mise run test` and in CI. See each new test fail once.
+6. **Cite** on the page every source that supports a claim, with the equation,
+   section or figure.
+
 After any correction, repeat step 4 for that page and check the corrected
 statement again. Before a commit, `mise run check` must pass.
 
 ## Report
 
 State which pages changed, which sources each was checked against, the result
-of the build and of the visual check, deviations from the thesis, and anything
+of the build and of the visual check, deviations from the thesis, for theory the
+publications screened and any disagreement between them, and anything
 that could not be verified. Never call something verified that was not
 checked in this session.
