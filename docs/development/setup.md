@@ -66,6 +66,7 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 | `mise run format` | Format Python and C++ sources |
 | `mise run docs` | Build this site into `site/` |
 | `mise run docs:serve` | Serve this site with live reload |
+| `mise run docs:figures` | Run the examples and copy their diagrams into `docs/`; run it when results change and commit the images |
 | `mise run examples` | Run the examples in `examples/` and save their plots in `build/examples/plots/`; `--show` also opens them in a window |
 | `mise run release` | Show the next version and its release notes |
 | `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |

@@ -53,9 +53,23 @@ T = \frac{2\pi}{\sqrt{\det J}} = 1.764905 ,
 
 which the test compares with AUTO's value.
 
-- **Direction.** The orbits exist only for \(D\) below the Hopf point, where the
-  equilibrium they surround is unstable. They are stable: the bifurcation is
-  supercritical.
+## Results
+
+The bifurcation diagram shows the equilibria (blue) and, for the periodic orbits
+(orange), the maximum of \(u_1\):
+
+![Conversion against Damköhler number: an S-shaped curve of equilibria with two folds, and a short branch of periodic orbits from the Hopf point](figures/ab.png)
+
+- **Equilibria.** The curve is S-shaped, so between the folds three equilibria
+  exist for one value of \(D\). The middle part consists of saddles. The upper part
+  is unstable between the fold and the Hopf point.
+- **Orbits.** They exist only for \(D\) below the Hopf point, where the equilibrium
+  they surround is unstable. They are stable: the bifurcation is supercritical.
+
+The period of the orbits explains why their branch ends:
+
+![Period against Damköhler number: the period rises steeply as D approaches 0.0567](figures/ab-period.png)
+
 - **End of the branch.** The orbits grow until they nearly touch the saddle on the
   middle part of the equilibrium curve. They slow down there, and the period grows
   without bound while \(D\) approaches 0.0567053. The limit is a *homoclinic
@@ -64,12 +78,11 @@ which the test compares with AUTO's value.
   and AUTO reports folds that are only numerical noise. The run therefore stops
   at a period of 8 (`UZSTOP = {11: 8}`).
 
-## Diagrams
+## Running the demo
 
-`mise run examples` runs the model and saves two diagrams in
-`build/examples/plots/`: `ab.png` with the equilibria and the maximum of the
-orbits, and `ab-period.png` with the period of the orbits. With
-`mise run examples --show` they also open in a window:
+`mise run examples` repeats both runs and saves the diagrams in
+`build/examples/plots/`. With `mise run examples --show` they also open in a
+window:
 
 | Action | Effect |
 |---|---|

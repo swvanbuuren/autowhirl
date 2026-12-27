@@ -54,8 +54,25 @@ the page. `docs/` holds published material only; notes go in `dev/`.
 A theory page contains the assumptions, the governing equations with their
 scaling and boundary conditions, the solution, its limits, the source of each
 main result (thesis equation number or literature), and the checks that will
-validate the implementation. Leave out long algebra, but keep each step that a
+validate the implementation. Once the model runs, it also gets a "Results"
+section (below). Leave out long algebra, but keep each step that a
 reader needs to reproduce the result.
+
+**Results.** Every example, study or model that produces results shows them on
+the page of its theory, or on the page of the demo, as in
+`docs/numerics/auto/demo.md`:
+
+- the diagrams, each introduced by a sentence and with alternative text that
+  states what it shows;
+- the parameter values, and the command that reproduces the results;
+- a discussion: observation, explanation from the theory, consequence;
+- the comparison with theory or reference data, and the known limitations.
+
+Diagrams come from the code, never drawn or edited by hand. `mise run
+docs:figures` copies them into `figures/` next to the page; add new ones to that
+task. They are committed, so a changed result is visible in the pull request and
+the site builds without running AUTO. After a change in a model, settings or
+plots, run the task again, look at the images, and correct the text if needed.
 
 ## 3. Write
 
