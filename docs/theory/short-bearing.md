@@ -10,10 +10,22 @@ derivatives in a form that is regular for a centered journal.
 
 The solution converges to that of the full Reynolds equation for
 \(L/D \to 0\) and is commonly used up to \(L/D \approx \tfrac12\) (thesis sec. 4.2).
-For longer bearings it overestimates the pressure, because it ignores the
-circumferential flow. At \(L/D = 1\) (\(\kappa = \tfrac12\)) its results are
-therefore qualitative. The assumptions of the Reynolds equation and the
-Gümbel condition apply as well.
+The eccentricity matters as much as the length. Because the circumferential
+flow is ignored, the force is too large, and the error increases sharply at
+high eccentricity, even for \(L/D < \tfrac12\) (Childs, Moes and van Leeuwen,
+1977). The table shows the load of the short bearing divided by that of a
+finite-difference solution of the full
+[Reynolds equation](reynolds.md#governing-equation), for a journal at rest and
+with the Gümbel condition in both:
+
+| \(L/D\) | \(\varepsilon = 0.1\) | \(\varepsilon = 0.3\) | \(\varepsilon = 0.5\) | \(\varepsilon = 0.7\) | \(\varepsilon = 0.9\) |
+|---|---|---|---|---|---|
+| 0.25 | 1.03 | 1.04 | 1.08 | 1.16 | 1.53 |
+| 0.5 | 1.11 | 1.15 | 1.27 | 1.54 | 2.77 |
+| 1 | 1.41 | 1.55 | 1.89 | 2.75 | 6.86 |
+
+At \(L/D = 1\) (\(\kappa = \tfrac12\)) the results are therefore qualitative. The
+assumptions of the Reynolds equation and the Gümbel condition apply as well.
 
 ## Pressure
 
@@ -98,10 +110,12 @@ becomes
 where a subscript \(n\) or \(t\) denotes the partial derivative with respect to
 \(\varepsilon_n\) or \(\varepsilon_t\).
 
-In the notation of van de Vrande (2001), who gives the solution in terms of
-\(\varepsilon\) and the angle \(\alpha\) between \(\boldsymbol v\) and the
-eccentricity, \(\varepsilon_n = -\varepsilon\cos\alpha\),
-\(\varepsilon_t = -\varepsilon\sin\alpha\) and \(I = I_{100}\).
+Childs, Moes and van Leeuwen (1977) and van de Vrande (2001) give the solution
+in terms of \(\varepsilon\) and the angle \(\alpha\) from \(\boldsymbol v\) to
+the eccentricity, positive in the direction of rotation. In that notation
+\(\varepsilon_n = -\varepsilon\cos\alpha\),
+\(\varepsilon_t = -\varepsilon\sin\alpha\), and \(I\) is the journal-bearing
+integral \(I_1^{00}\).
 
 ## Derivatives
 
@@ -173,10 +187,11 @@ The factors are evaluated as \(D = (1 - \varepsilon)(1 + \varepsilon)\) and
 \(B = (1 - \varepsilon_t)(1 + \varepsilon_t)\), which avoids the subtraction of
 nearly equal squares close to the wall.
 
-### Journal moving away from the wall
+### Squeeze velocity away from the wall
 
-For \(\varepsilon_n > 0\) the journal moves away from the nearest wall. The
-derivatives of \(I\) then remain finite for \(\varepsilon \to 1\), although
+For \(\varepsilon_n > 0\) the pure squeeze velocity points away from the nearest
+wall. This need not hold for the velocity \(\boldsymbol\varepsilon'\) itself.
+The derivatives of \(I\) then remain finite for \(\varepsilon \to 1\), although
 \(\eqref{eq:short-bearing-recurrence}\) divides by \(D\) up to three times. The
 numerators cancel, and with \(s = D/\varepsilon_n^2\) the relative
 rounding error grows as \(s^{-3}\). For small \(s\) the function is
@@ -209,9 +224,11 @@ I_{ntt} &= \frac{4}{\varepsilon_n^4}
 \end{equation}
 
 These expressions contain no division by \(D\). With 16 terms of the series for
-\(s < 0.1\) and \(\eqref{eq:short-bearing-recurrence}\) elsewhere, all functions
-agree with numerical integration in 30 digits to a relative error of
-\(2\cdot10^{-12}\) for \(\varepsilon \le 0.9999\).
+\(s < 0.1\) and \(\eqref{eq:short-bearing-recurrence}\) elsewhere, the relative
+error of all functions in double precision is at most about \(10^{-11}\) for
+\(\varepsilon \le 0.99\) and \(3\cdot10^{-10}\) at \(\varepsilon = 0.9999\),
+compared with a calculation in 40 digits. The largest errors occur just above
+the switch, at \(0.1 < s < 0.3\), where the rounding of \(D\) is amplified.
 
 ## Limits
 
@@ -225,7 +242,8 @@ agree with numerical integration in 30 digits to a relative error of
 \end{equation}
 
 **Zero pure squeeze velocity.** This state occurs when the journal center
-whirls on a circle with half the speed \(\Omega^*\). The force vanishes, as does
+whirls with half the speed \(\Omega^*\) on a circle around the bearing center, or
+rests in that center. The force vanishes, as does
 \(\mathbf F_\varepsilon\). The direction \(\mathbf n\) is
 undefined, and \(\mathbf F_v\) is discontinuous: its limit depends on the direction
 from which \(\boldsymbol v = \mathbf 0\) is approached. The mean of the limits
@@ -294,9 +312,13 @@ The implementation is validated with:
 ## References
 
 - F.W. Ocvirk, *Short-bearing approximation for full journal bearings*,
-  NACA TN 2808, 1952.
+  NACA TN 2808, 1952, [link](https://ntrs.nasa.gov/citations/19930083541).
+- D. Childs, H. Moes and H. van Leeuwen, Journal bearing impedance descriptions
+  for rotordynamic applications, *Journal of Lubrication Technology* 99,
+  198-210, 1977, [doi](https://doi.org/10.1115/1.3453021).
 - B.L. van de Vrande, *Nonlinear dynamics of elementary rotor systems with
-  compliant plain journal bearings*, PhD thesis, TU Eindhoven, 2001.
+  compliant plain journal bearings*, PhD thesis, TU Eindhoven, 2001,
+  [doi](https://doi.org/10.6100/ir550147).
 - S.W. van Buuren, *Modeling and simulation of porous journal bearings in
   multibody systems*, KIT Scientific Publishing, 2013,
   [link](https://publikationen.bibliothek.kit.edu/en/1000036099).

@@ -69,8 +69,10 @@ F_0^* = \Bigl(\frac{c}{R_i}\Bigr)^{2} \frac{F_0}{\eta\,\Omega_0 L D}
 \end{equation}
 
 which does not depend on the speed. A continuation in \(\Omega^*\) at constant
-\(F_0^*\), \(a^*\) and \(\kappa\) therefore describes the run-up of one given
-machine.
+\(F_0^*\), \(a^*\) and \(\kappa\) therefore describes the slow run-up of one given
+machine, provided that the viscosity stays constant. In a real machine the
+lubricant heats up with increasing speed, which lowers \(\eta\) and raises
+\(F_0^*\).
 
 For a rotor on two identical bearings, each bearing carries \(F_0/2\). The
 Sommerfeld number, a common measure of the load on one bearing, is
