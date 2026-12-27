@@ -507,6 +507,11 @@ Consequences and limits:
 
 - **Examples** save their plots and open them only with `--show`, so they run
   in CI. Every later task or command that makes plots gets the same option.
+- **Rebuild only what changed.** `examples` builds the models and the Python
+  module, not the C++ tests with Catch2. `configure` runs CMake in the real path
+  of the checkout, because another path through a symbolic link would rebuild
+  everything. No compiler cache: ccache does not support Fortran, and with the
+  above only a first build or a compiler upgrade would gain from it.
 - **Git hooks** run only quick checks, with the linter versions of
   `mise run lint`. Tests are too slow for a hook; they run in CI on pull
   requests. The commit message check is there because the release tooling
