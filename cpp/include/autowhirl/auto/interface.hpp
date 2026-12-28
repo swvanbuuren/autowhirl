@@ -9,9 +9,13 @@
 // constants file (keys PAR and U), which AUTO applies after stpnt.
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <span>
+
+#include <autowhirl/columns.hpp>
 
 extern "C" {
 
@@ -52,19 +56,23 @@ namespace autowhirl::auto07p {
 inline constexpr std::size_t npar_max = 36;
 
 // A model for AUTO: a fixed number of states and parameters, a right-hand
-// side and default start values. Jacobians are not supplied yet, so runs use
-// JAC=0.
+// side, its derivatives and default start values.
+//
+// `derivatives` calculates the right-hand side as well. It sets only the
+// nonzero elements of dfdu and dfdp, which must be zero on entry.
 template <class M>
-concept AutoModel = std::same_as<decltype(M::ndim), const std::size_t> &&
-                    std::same_as<decltype(M::npar), const std::size_t> &&
-                    (M::npar <= npar_max) &&
-                    requires(std::span<const double, M::ndim> u,
-                             std::span<const double, M::npar> par,
-                             std::span<double, M::ndim> out,
-                             std::span<double, M::npar> par_out) {
-                      M::template rhs<double>(u, par, out);
-                      M::start(out, par_out);
-                    };
+concept AutoModel =
+    std::same_as<decltype(M::ndim), const std::size_t> &&
+    std::same_as<decltype(M::npar), const std::size_t> &&
+    (M::npar <= npar_max) &&
+    requires(std::span<const double, M::ndim> u,
+             std::span<const double, M::npar> par,
+             std::span<double, M::ndim> out, std::span<double, M::npar> par_out,
+             Columns<M::ndim, M::ndim> dfdu, Columns<M::ndim, M::npar> dfdp) {
+      M::template rhs<double>(u, par, out);
+      M::derivatives(u, par, out, dfdu, dfdp);
+      M::start(out, par_out);
+    };
 
 template <AutoModel M> struct Adapter {
   // View of one of AUTO's state arrays. The program stops if NDIM in the
@@ -77,9 +85,20 @@ template <AutoModel M> struct Adapter {
     return std::span<T, M::npar>(par, M::npar);
   }
 
+  // ijac = 0: only f. 1: also dfdu; dfdp may then be a dummy. 2: both.
   static int func(int ndim, const double *u, const int *, const double *par,
-                  int, double *f, double *, double *) {
-    M::template rhs<double>(state(u, ndim), parameters(par), state(f, ndim));
+                  int ijac, double *f, double *dfdu, double *dfdp) {
+    if (ijac == 0) {
+      M::template rhs<double>(state(u, ndim), parameters(par), state(f, ndim));
+      return 0;
+    }
+    std::array<double, M::ndim * M::npar> unused{};
+    double *const by_parameters = ijac == 1 ? unused.data() : dfdp;
+    std::ranges::fill_n(dfdu, M::ndim * M::ndim, 0.0);
+    std::ranges::fill_n(by_parameters, M::ndim * M::npar, 0.0);
+    M::derivatives(state(u, ndim), parameters(par), state(f, ndim),
+                   Columns<M::ndim, M::ndim>(dfdu),
+                   Columns<M::ndim, M::npar>(by_parameters));
     return 0;
   }
 

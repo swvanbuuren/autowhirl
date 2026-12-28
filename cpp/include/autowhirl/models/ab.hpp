@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <span>
 
+#include <autowhirl/columns.hpp>
+
 namespace autowhirl::models {
 
 struct AB {
@@ -28,6 +30,25 @@ struct AB {
     const T reaction = d * (1 - u[0]) * exp(u[1]);
     f[0] = -u[0] + reaction;
     f[1] = -u[1] + b * reaction - beta * u[1];
+  }
+
+  static void derivatives(std::span<const double, ndim> u,
+                          std::span<const double, npar> par,
+                          std::span<double, ndim> f, Columns<ndim, ndim> dfdu,
+                          Columns<ndim, npar> dfdp) {
+    rhs(u, par, f);
+    const double growth = std::exp(u[1]);
+    const double rate = (1 - u[0]) * growth;
+    const double d = par[0];
+    const double b = par[1];
+    dfdu[0, 0] = -1 - d * growth;
+    dfdu[0, 1] = d * rate;
+    dfdu[1, 0] = -b * d * growth;
+    dfdu[1, 1] = -1 + b * d * rate - par[2];
+    dfdp[0, 0] = rate;
+    dfdp[1, 0] = b * rate;
+    dfdp[1, 1] = d * rate;
+    dfdp[1, 2] = -u[1];
   }
 
   // Trivial steady state at D = 0; B and beta as in the toolchain test.

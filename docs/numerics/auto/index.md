@@ -109,8 +109,9 @@ AUTOWHIRL_AUTO_MODEL(autowhirl::models::AB);
 
 `AUTOWHIRL_AUTO_MODEL` defines the table of user functions (`func`, `stpnt`,
 `bcnd`, `icnd`, `fopt`, `pvls`) that AUTO's driver calls. A model supplies
-its state dimension, a right-hand side templated on the scalar type and
-default start values. Executables are linked with GCC's runtime libraries
+its number of states and parameters, a right-hand side templated on the scalar
+type, the analytical derivatives with respect to the states and the parameters,
+and default start values. Executables are linked with GCC's runtime libraries
 statically and only need the system C library.
 
 ## Further reading

@@ -76,7 +76,8 @@ def run(
 
     Args:
         model: model name; the executable is `auto-<model>`.
-        constants: AUTO constants, written to `fort.2`.
+        constants: AUTO constants, written to `fort.2`. Without `JAC`, AUTO
+            uses the derivatives that the model supplies (`JAC = 1`).
         workdir: new or empty directory for the run; a temporary directory
             is created when omitted.
         start: solution file to restart from, copied to `fort.3`.
@@ -89,6 +90,8 @@ def run(
     if any(workdir.iterdir()):
         raise AutoError(f'work directory {workdir} is not empty')
 
+    if constants.JAC is None:
+        constants = constants.updated(JAC=1)
     constants.write(workdir / 'fort.2')
     if start is not None:
         shutil.copyfile(start, workdir / 'fort.3')
