@@ -1,0 +1,3 @@
+# autowhirl.modes
+
+::: autowhirl.modes

@@ -74,6 +74,8 @@ other bearings.
   ratio of at most 0.988. The whirl without unbalance reaches 0.999 between
   \(\Omega^* = 7.2\) and 14.4, at the lowest speed for the heaviest load.
 
+![The same grid without contact: the branches of period 2 for unbalance 0.1 end at the wall](figures/long-overview.png)
+
 ## Stability map
 
 !!! example "Reproduce this result"
@@ -83,7 +85,7 @@ other bearings.
     ```
 
     Takes about 40 seconds. Prints the range of speed and unbalance of each
-    curve. The diagram is `map.png` in
+    curve. The diagrams are `map.png` and `onset.png` in
     `build/sym-long-contact/map_load=2_kappa=0.5/plots/`.
 
 ![Curves of bifurcations in the plane of speed and unbalance for load 2 on long bearings: period doublings enclose a small region between unbalance 0.04 and 0.34, from which a torus curve rises and a fold curve of period 2 falls to high speed](figures/long-map.png)
@@ -96,6 +98,11 @@ unbalances, up to \(\Omega^* = 15.5\) for \(a^* = 0.6\). A single fold curve
 limits the motion of period 2. It moves to lower speeds with increasing
 unbalance, from 16.0 for \(a^* = 0.1\) to 4.1 for 0.3. No second motion of period 1 was
 found for unbalances up to 0.6.
+
+![The same map near the onset of whirl: a short curve of torus bifurcations connects the Hopf point with the period-doubling curve](figures/long-onset.png)
+
+The curves of period doubling, which form the closed region of the first map, come down to
+\(a^* = 0.0355\) here. The torus curve goes on from there to the Hopf point.
 
 ## Limitations
 

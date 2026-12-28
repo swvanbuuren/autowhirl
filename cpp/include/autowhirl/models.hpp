@@ -11,6 +11,7 @@
 #include <autowhirl/bearings/short.hpp>
 #include <autowhirl/contact/asperity.hpp>
 #include <autowhirl/models/ab.hpp>
+#include <autowhirl/rotors/misaligned.hpp>
 #include <autowhirl/rotors/symmetric.hpp>
 
 namespace autowhirl::models {
@@ -26,6 +27,18 @@ using SymmetricContact =
 template <class Bearing>
 using SymmetricContactBalanced =
     rotors::SymmetricRotor<Bearing, contact::AsperityContact, false>;
+
+template <class Bearing>
+using Misaligned = rotors::MisalignedRotor<Bearing, contact::NoContact, true>;
+template <class Bearing>
+using MisalignedBalanced =
+    rotors::MisalignedRotor<Bearing, contact::NoContact, false>;
+template <class Bearing>
+using MisalignedContact =
+    rotors::MisalignedRotor<Bearing, contact::AsperityContact, true>;
+template <class Bearing>
+using MisalignedContactBalanced =
+    rotors::MisalignedRotor<Bearing, contact::AsperityContact, false>;
 
 struct Model {
   std::string_view name;
@@ -49,6 +62,21 @@ inline constexpr std::array all{
     Model{"sym-hybrid-contact", ^^SymmetricContact<bearings::HybridBearing>},
     Model{"sym-hybrid-contact-balanced",
           ^^SymmetricContactBalanced<bearings::HybridBearing>},
+    Model{"mis-short", ^^Misaligned<bearings::ShortBearing>},
+    Model{"mis-short-balanced", ^^MisalignedBalanced<bearings::ShortBearing>},
+    Model{"mis-short-contact", ^^MisalignedContact<bearings::ShortBearing>},
+    Model{"mis-short-contact-balanced",
+          ^^MisalignedContactBalanced<bearings::ShortBearing>},
+    Model{"mis-long", ^^Misaligned<bearings::LongBearing>},
+    Model{"mis-long-balanced", ^^MisalignedBalanced<bearings::LongBearing>},
+    Model{"mis-long-contact", ^^MisalignedContact<bearings::LongBearing>},
+    Model{"mis-long-contact-balanced",
+          ^^MisalignedContactBalanced<bearings::LongBearing>},
+    Model{"mis-hybrid", ^^Misaligned<bearings::HybridBearing>},
+    Model{"mis-hybrid-balanced", ^^MisalignedBalanced<bearings::HybridBearing>},
+    Model{"mis-hybrid-contact", ^^MisalignedContact<bearings::HybridBearing>},
+    Model{"mis-hybrid-contact-balanced",
+          ^^MisalignedContactBalanced<bearings::HybridBearing>},
 };
 
 // The type of a model; an unknown name does not compile.

@@ -36,6 +36,7 @@ The [symmetric rotor](theory/rotors/symmetric.md) on
 [short](theory/bearings/short.md), [long](theory/bearings/long.md) and
 [hybrid bearings](theory/bearings/hybrid.md) is implemented, with optional
 [asperity contact](theory/bearings/contact.md) and with analytical derivatives for
-AUTO. The [results](results/index.md) show how its motion depends on speed, load
-and unbalance, up to cascades of period doublings and stability maps. A rotor that
-is misaligned with its bearings is the next step.
+AUTO, and so is the [misaligned rotor](theory/rotors/misaligned.md), whose two
+journals move independently. The [results](results/index.md) show how the motion
+depends on speed, load and unbalance, up to cascades of period doublings and
+stability maps. A finite bearing is the next step.

@@ -79,7 +79,7 @@ run = [
 ]
 
 [tasks."test:sweep"]
-description = 'Compare all 61 cases with the results of 2014'
+description = 'Compare all cases of 2014 with the results of that year'
 depends = ['build:auto', 'sync']
 run = 'uv run --no-sync pytest -m sweep'
 
@@ -180,6 +180,54 @@ flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
 run = 'uv run --no-sync autowhirl run studies/sym-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
+[tasks."mis:short"]
+description = 'Misaligned rotor on short bearings: Hopf points, orbits, bifurcations'
+depends = ['build:auto', 'sync']
+usage = '''
+flag "--load <load>" help="Only this load F0* (default: 0.5, 1 and 2)"
+flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
+flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
+flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
+flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (11 to 19 minutes)"
+flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (5 to 7 minutes)"
+flag "--contact" help="Add asperity contact"
+flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
+flag "--show" help="Open the plots in a window, to zoom and inspect"
+'''
+run = 'uv run --no-sync autowhirl run studies/mis-short.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+
+[tasks."mis:long"]
+description = 'Misaligned rotor on long bearings: Hopf points, orbits, bifurcations'
+depends = ['build:auto', 'sync']
+usage = '''
+flag "--load <load>" help="Only this load F0* (default: 0.5, 1 and 2)"
+flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5; no influence on long bearings)"
+flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
+flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
+flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (11 to 19 minutes)"
+flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (5 to 7 minutes)"
+flag "--contact" help="Add asperity contact"
+flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
+flag "--show" help="Open the plots in a window, to zoom and inspect"
+'''
+run = 'uv run --no-sync autowhirl run studies/mis-long.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+
+[tasks."mis:hybrid"]
+description = 'Misaligned rotor on hybrid bearings: Hopf points, orbits, bifurcations'
+depends = ['build:auto', 'sync']
+usage = '''
+flag "--load <load>" help="Only this load F0* (default: 0.5, 1 and 2)"
+flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
+flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
+flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
+flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (11 to 19 minutes)"
+flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (5 to 7 minutes)"
+flag "--contact" help="Add asperity contact"
+flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
+flag "--show" help="Open the plots in a window, to zoom and inspect"
+'''
+run = 'uv run --no-sync autowhirl run studies/mis-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+
 [tasks.accuracy]
 description = 'Settings study: how AUTO settings change the bifurcation speeds'
 depends = ['build:auto', 'sync']
@@ -194,27 +242,69 @@ run = 'bash tools/bench.sh'
 description = 'Run the example and the models, and update their diagrams in the documentation'
 depends = ['example']
 run = [
-  'uv run --no-sync autowhirl run studies/sym-short.toml --sweep',
+  'cp build/example/plots/ab*.png docs/numerics/auto/figures/',
   '''
+  figures=docs/results/symmetric/figures
   for bearing in short long hybrid; do
     study=studies/sym-$bearing.toml
-    results=build/sym-$bearing-contact
-    figures=docs/results/symmetric/figures/$bearing
     uv run --no-sync autowhirl run "$study"
+    uv run --no-sync autowhirl run "$study" --sweep
     uv run --no-sync autowhirl run "$study" --sweep --contact
     uv run --no-sync autowhirl run "$study" --map 2 --contact
-    cp "build/sym-$bearing/plots/equilibria.png" "$figures-equilibria.png"
-    cp "$results/plots/overview.png" "$figures-contact-overview.png"
-    cp "$results/map_load=2_kappa=0.5/plots/map.png" "$figures-map.png"
+    cp "build/sym-$bearing/plots/equilibria.png" "$figures/$bearing-equilibria.png"
+    cp "build/sym-$bearing/plots/overview.png" "$figures/$bearing-overview.png"
+    cp "build/sym-$bearing-contact/plots/overview.png" "$figures/$bearing-contact-overview.png"
+    for plot in map onset; do
+      cp "build/sym-$bearing-contact/map_load=2_kappa=0.5/plots/$plot.png" "$figures/$bearing-$plot.png"
+    done
+  done
+  uv run --no-sync autowhirl run studies/sym-short.toml --load 2 --unbalance 0.1 --friction 0.15
+  for plot in diagram orbits multipliers; do
+    copy() { cp "build/$1/plots/$plot.png" "$figures/short-$2-$plot.png"; }
+    copy sym-short/load=1_unbalance=0_kappa=0.5 whirl
+    copy sym-short/load=2_unbalance=0.2_kappa=0.5 doubling
+    copy sym-short/load=6_unbalance=0.4_kappa=0.5 cascade
+    copy sym-short/load=6_unbalance=0.1_kappa=0.5 load-6-0.1
+    copy sym-short/load=8_unbalance=0.3_kappa=0.5 load-8-0.3
+    copy sym-short/load=8_unbalance=0.4_kappa=0.5 load-8-0.4
+    copy sym-short-contact/load=2_unbalance=0.1_kappa=0.5 contact
+    copy sym-short-contact/load=2_unbalance=0.1_kappa=0.5_friction=0.15 friction
   done
   ''',
-  'cp build/example/plots/ab*.png docs/numerics/auto/figures/',
-  'cp build/sym-short/plots/overview.png docs/results/symmetric/figures/short-overview.png',
-  'cp build/sym-short/load=1_unbalance=0_kappa=0.5/plots/diagram.png docs/results/symmetric/figures/short-whirl.png',
-  'cp build/sym-short/load=2_unbalance=0.2_kappa=0.5/plots/diagram.png docs/results/symmetric/figures/short-doubling.png',
-  'for plot in diagram orbits multipliers; do cp "build/sym-short/load=6_unbalance=0.4_kappa=0.5/plots/$plot.png" "docs/results/symmetric/figures/short-cascade-$plot.png"; done',
-  'cp build/sym-short-contact/load=2_unbalance=0.1_kappa=0.5/plots/diagram.png docs/results/symmetric/figures/short-contact.png',
-  'cp "build/sym-short-contact/map_load=2_kappa=0.5/plots/onset.png" docs/results/symmetric/figures/short-onset.png',
+  '''
+  figures=docs/results/misaligned/figures
+  uv run --no-sync autowhirl run studies/mis-short.toml --sweep
+  uv run --no-sync autowhirl run studies/mis-short.toml --map 2 --phase 90
+  for load in 0.5 1 2; do
+    cp "build/mis-short/plots/overview_load=$load.png" "$figures/short-overview-$load.png"
+  done
+  for bearing in short long hybrid; do
+    study=studies/mis-$bearing.toml
+    uv run --no-sync autowhirl run "$study"
+    uv run --no-sync autowhirl run "$study" --sweep --contact
+    cp "build/mis-$bearing/plots/equilibria.png" "$figures/$bearing-equilibria.png"
+    for load in 0.5 1 2; do
+      cp "build/mis-$bearing-contact/plots/overview_load=$load.png" "$figures/$bearing-contact-overview-$load.png"
+    done
+  done
+  for bearing in long hybrid; do
+    uv run --no-sync autowhirl run "studies/mis-$bearing.toml" --map 2 --phase 90 --contact
+  done
+  for plot in map onset; do
+    cp "build/mis-short/map_load=2_phase=90_kappa=0.5/plots/$plot.png" "$figures/short-$plot.png"
+    for bearing in long hybrid; do
+      cp "build/mis-$bearing-contact/map_load=2_phase=90_kappa=0.5/plots/$plot.png" "$figures/$bearing-$plot.png"
+    done
+  done
+  for plot in diagram orbits multipliers; do
+    copy() { cp "build/$1/plots/$plot.png" "$figures/$2-$plot.png"; }
+    copy mis-short/load=1_unbalance=0_kappa=0.5 short-whirl
+    copy mis-short/load=0.5_unbalance=0.1_phase=22.5_kappa=0.5 short-phase
+    copy mis-short/load=2_unbalance=0.3_phase=180_kappa=0.5 short-opposite
+    copy mis-long-contact/load=0.5_unbalance=0.3_phase=22.5_kappa=0.5 long-return
+    copy mis-hybrid-contact/load=2_unbalance=0.3_phase=180_kappa=0.5 hybrid-opposite
+  done
+  ''',
 ]
 
 [tasks.release]
@@ -238,5 +328,8 @@ run = [
   'mise run sym:short',
   'mise run sym:long',
   'mise run sym:hybrid --contact',
+  'mise run mis:short',
+  'mise run mis:long',
+  'mise run mis:hybrid --contact',
   'mise run docs',
 ]

@@ -1,5 +1,6 @@
 """The compiled C++ kernels are straight-line code (dev/PLAN.md section 5)."""
 
+import itertools
 import re
 import shutil
 import subprocess
@@ -48,6 +49,12 @@ def test_kernels_contain_no_loop(functions):
     for name, lines in functions.items():
         code = [m for m in map(INSTRUCTION.match, lines) if m]
         following = [m[1] for m in code[1:]] + ['end']
+        # Jumps to another function, such as sqrt, named on the next line.
+        leaving = {
+            m[1]
+            for line, after in itertools.pairwise(lines)
+            if (m := INSTRUCTION.match(line)) and RELOCATION.search(after)
+        }
         graph = {}
         for (address, operation, operand), after in zip(
             (m.groups() for m in code), following, strict=True
@@ -55,7 +62,7 @@ def test_kernels_contain_no_loop(functions):
             targets = set()
             if operation not in {'jmp', 'ret'}:
                 targets.add(after)
-            if operation.startswith('j'):
+            if operation.startswith('j') and address not in leaving:
                 targets.add(operand.split()[0])
             graph[address] = targets
         try:
@@ -71,4 +78,4 @@ def test_kernels_call_only_elementary_functions(functions):
         for m in map(RELOCATION.search, lines)
         if m
     }
-    assert called - set(functions) == {'atan2', 'exp', 'sqrt'}
+    assert called - set(functions) == {'atan2', 'exp', 'sincos', 'sqrt'}

@@ -12,9 +12,9 @@ in the [results](../../results/index.md), per type of bearing.
 - The two bearings are identical, aligned and rigidly supported. The load and
   the unbalance act midway between them, so both journals make the same motion
   and one eccentricity vector describes it. Conical modes, in which the journals
-  move in opposite directions, are excluded. "Stable" on this page therefore
-  means stable against motions that are equal in both bearings; a real rotor can
-  also become unstable in a conical mode.
+  move in opposite directions, are excluded; the
+  [misaligned rotor](misaligned.md) has them. "Stable" on this page therefore
+  means stable against motions that are equal in both bearings.
 - The rotor speed \(\Omega\) is prescribed.
 - A constant force \(F_0\), including the weight, acts in the negative
   \(y\)-direction.

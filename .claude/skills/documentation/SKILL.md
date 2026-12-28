@@ -27,7 +27,6 @@ page. Then list the sources of the page and read them, not a memory of them:
 | Content | Source |
 |---|---|
 | Theory | [Thesis](https://publikationen.bibliothek.kit.edu/en/1000036099) (KIT Scientific Publishing, 2013), the literature it cites, and the publications in [theory-sources.md](theory-sources.md) |
-| Misaligned rotor, until phase 5 is done | `archive/impedance/misalign/doc/documentation.tex` |
 | Behaviour of this project | `src/`, `cpp/`, `tests/`, `mise.toml`, and the output of the command itself |
 | AUTO-07p | Its manual and code at the pinned commit, `cmake/Auto07p.cmake` |
 

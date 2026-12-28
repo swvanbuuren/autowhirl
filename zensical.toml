@@ -23,6 +23,7 @@ nav = [
     ] },
     { "Rotors" = [
       { "Symmetric rotor" = "theory/rotors/symmetric.md" },
+      { "Misaligned rotor" = "theory/rotors/misaligned.md" },
     ] },
   ] },
   { "Results" = [
@@ -32,6 +33,11 @@ nav = [
       { "Long bearings" = "results/symmetric/long.md" },
       { "Hybrid bearings" = "results/symmetric/hybrid.md" },
       { "Comparison of the bearings" = "results/symmetric/comparison.md" },
+    ] },
+    { "Misaligned rotor" = [
+      { "Short bearings" = "results/misaligned/short.md" },
+      { "Long bearings" = "results/misaligned/long.md" },
+      { "Hybrid bearings" = "results/misaligned/hybrid.md" },
     ] },
   ] },
   { "Numerics" = [
@@ -51,6 +57,7 @@ nav = [
     { "autowhirl.branch" = "api/branch.md" },
     { "autowhirl.start" = "api/start.md" },
     { "autowhirl.models" = "api/models.md" },
+    { "autowhirl.modes" = "api/modes.md" },
     { "autowhirl.study" = "api/study.md" },
     { "autowhirl.curves" = "api/curves.md" },
     { "autowhirl.plotting" = "api/plotting.md" },

@@ -9,23 +9,26 @@ import numpy.typing as npt
 from autowhirl import _core
 
 
-def equilibrium(model: str, parameters: Sequence[float]) -> tuple[float, float]:
-    """Return the position in which a balanced symmetric rotor rests.
+def equilibrium(
+    model: str, parameters: Sequence[float], *, journals: int = 1
+) -> list[float]:
+    """Return the state in which a balanced rotor rests.
 
-    Works for every bearing, with and without contact: the total force grows
-    with the eccentricity, and turning the position turns the force with it.
+    All journals have the same position, because the bearings are equal and the
+    rotor is symmetric. Works for every bearing, with and without contact: the
+    total force grows with the eccentricity, and turning the position turns the
+    force with it.
 
     Args:
         model: name of the model without unbalance.
         parameters: its parameters, with a positive speed.
-
-    Returns:
-        The components of the eccentricity in x and y.
+        journals: number of journals of the model.
     """
 
     def force(eccentricity: float) -> tuple[float, float]:
         """Force of the bearings at the lowest point, relative to the load."""
-        rates = _core.rhs(model, (0, 0, -eccentricity, 0), parameters)
+        state = (0, 0, -eccentricity, 0) * journals
+        rates = _core.rhs(model, state, parameters)
         return rates[1], rates[3] + 1
 
     # Bisection to the last digit.
@@ -37,27 +40,27 @@ def equilibrium(model: str, parameters: Sequence[float]) -> tuple[float, float]:
             high = middle
     # Turn the force until it points upwards.
     angle = math.atan2(*force(low))
-    return low * math.sin(angle), -low * math.cos(angle)
+    return [low * math.sin(angle), 0.0, -low * math.cos(angle), 0.0] * journals
 
 
 def resting_orbit(
-    position: tuple[float, float], speed: float, points: int
+    state: Sequence[float], speed: float, points: int
 ) -> npt.NDArray[np.float64]:
-    """Return one revolution of a balanced rotor that rests in a position.
+    """Return one revolution of a balanced rotor that rests.
 
     Without unbalance, the equilibrium together with the unit circle of the
-    oscillator is an exact periodic solution of eq:symmetric-rotor-auto. It is
-    the start for a continuation in the unbalance.
+    oscillator is an exact periodic solution of eq:symmetric-rotor-auto and
+    eq:misaligned-rotor-auto. It is the start for a continuation in the
+    unbalance.
 
     Args:
-        position: components of the eccentricity in the equilibrium.
+        state: the equilibrium.
         speed: dimensionless speed.
         points: number of time steps in the revolution.
 
     Returns:
-        One row per time: the time and the six states.
+        One row per time: the time, the state and the oscillator.
     """
     angle = np.linspace(0, 2 * math.pi, points + 1)
-    x, y = position
-    rest = np.tile([x, 0.0, y, 0.0], (points + 1, 1))
+    rest = np.tile(state, (points + 1, 1))
     return np.column_stack((angle / speed, rest, np.sin(angle), np.cos(angle)))

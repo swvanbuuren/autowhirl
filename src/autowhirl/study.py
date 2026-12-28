@@ -8,21 +8,29 @@ of load and unbalance is a case, with its own result directory:
 - `plots/`: the plots.
 """
 
+import dataclasses
 import hashlib
 import itertools
 import json
 import logging
+import math
 import shutil
 import subprocess
 import tomllib
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Self
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from autowhirl.auto import (
     Constants,
@@ -32,24 +40,37 @@ from autowhirl.auto import (
     read_spectra,
     run,
 )
-from autowhirl.branch import Branch, Solution, SpecialPoint, Spectrum
+from autowhirl.branch import (
+    Branch,
+    Solution,
+    SpecialPoint,
+    Spectrum,
+    type_name,
+)
 from autowhirl.models import (
     CLEARANCE,
+    CONICAL_SHARE,
     CONTACT_COEFFICIENT,
     ECCENTRICITY,
     FRICTION,
+    INERTIA_RATIO,
     KAPPA,
     LOAD,
     MODELS,
     PARAMETER_NAMES,
     PERIOD,
+    PHASE,
     SPEED,
+    TILT_RESPONSE,
     UNBALANCE,
+    Model,
 )
+from autowhirl.modes import hopf_share, mode_name
 from autowhirl.start import equilibrium, resting_orbit
 
 type Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 type NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+type Phase = Annotated[float, Field(ge=0, le=180)]
 
 _LOG = logging.getLogger(__name__)
 
@@ -58,7 +79,7 @@ _COMMON = Constants(
     ITNW=7, DSMIN=1e-7, DS=1e-3,
 )  # fmt: skip
 _EQUILIBRIA = _COMMON.updated(
-    NDIM=4, IPS=1, ICP=[SPEED, ECCENTRICITY], DSMAX=0.02,
+    IPS=1, DSMAX=0.02,
     EPSL=1e-10, EPSU=1e-10, EPSS=1e-8,
 )  # fmt: skip
 # Changes for the branches of doubled period: the factors for the number of
@@ -71,10 +92,17 @@ _DOUBLED = ((2, 0.4, 1), (4, 0.2, 0), (4, 0.2, 0))
 # Multipliers closer to the unit circle are not counted as stable or unstable:
 # near a flat fold their error reaches 2e-3.
 _ON_CIRCLE = 1e-2
+_TORUS = 8  # AUTO's code of a torus bifurcation
 # AUTO can report a flat fold more than once within this number of points.
 _SAME_FOLD = 10
-# How often a run is repeated with half the step if AUTO missed a point.
-_REPEATS = 3
+# Largest difference between the eccentricity ratios of two equal paths.
+_EQUAL_PATHS = 1e-3
+# How often a run is repeated with a smaller step if AUTO missed a point, and
+# the factor. It is irrational, because half the step meets the same points of
+# the branch again, and so can miss the same bifurcation. The part of the branch
+# in which AUTO notices it can be as short as 0.001 in speed.
+_REPEATS = 6
+_SMALLER = (math.sqrt(5) - 1) / 2
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -91,12 +119,12 @@ class Settings:
     tolerance: float = 1e-7
     largest_step: float = 0.05
 
-    def constants(self) -> Constants:
-        """Return the AUTO constants."""
+    def constants(self, model: Model) -> Constants:
+        """Return the AUTO constants for a rotor with unbalance."""
         return _COMMON.updated(
-            NDIM=6,
+            NDIM=model.states + 2,
             IPS=2,
-            ICP=[SPEED, PERIOD, ECCENTRICITY],
+            ICP=[SPEED, PERIOD, ECCENTRICITY, *model.measures],
             NTST=self.intervals,
             NCOL=4,
             DSMAX=self.largest_step,
@@ -105,10 +133,10 @@ class Settings:
             EPSS=100 * self.tolerance,
         )
 
-    def doubled(self, level: int) -> Constants:
+    def doubled(self, model: Model, level: int) -> Constants:
         """Return the constants for a branch after some period doublings."""
         intervals, step, folds = _DOUBLED[level - 1]
-        return self.constants().updated(
+        return self.constants(model).updated(
             NTST=intervals * self.intervals,
             DSMAX=step * self.largest_step,
             ILP=folds,
@@ -139,6 +167,30 @@ class Contact(BaseModel):
     largest_eccentricity: Annotated[float, Field(gt=0, lt=1)] = 0.999
 
 
+class Rotor(BaseModel):
+    """The table `[rotor]` of a study file: the proportions of the rotor.
+
+    The rotor is a cylinder of uniform density (eq:misaligned-rotor-cylinder).
+
+    Attributes:
+        span: distance between the bearings, divided by their length.
+        length: length of the rotor, divided by that of the bearings.
+    """
+
+    model_config = ConfigDict(extra='forbid', frozen=True)
+
+    span: Positive
+    length: Positive
+
+    def parameters(self, kappa: float) -> dict[int, float]:
+        """Return the parameters of the conical motion."""
+        inertia = 3 * kappa**2 + self.length**2
+        return {
+            TILT_RESPONSE: 3 * self.span**2 / inertia,
+            INERTIA_RATIO: 6 * kappa**2 / inertia,
+        }
+
+
 class Case(BaseModel):
     """One combination of parameter values."""
 
@@ -147,15 +199,17 @@ class Case(BaseModel):
     load: Positive
     unbalance: NonNegative
     kappa: Positive
+    phase: Phase = 0
+    rotor: Rotor | None = None
     contact: Contact | None = None
 
     @property
     def name(self) -> str:
         """Name of the result directory."""
-        name = (
-            f'load={self.load:g}_unbalance={self.unbalance:g}'
-            f'_kappa={self.kappa:g}'
-        )
+        name = f'load={self.load:g}_unbalance={self.unbalance:g}'
+        if self.rotor and self.unbalance:
+            name += f'_phase={self.phase:g}'
+        name += f'_kappa={self.kappa:g}'
         if self.contact and self.contact.friction:
             name += f'_friction={self.contact.friction:g}'
         return name
@@ -174,6 +228,12 @@ class Case(BaseModel):
                 CLEARANCE: self.contact.clearance,
                 FRICTION: self.contact.friction,
             }
+        if self.rotor:
+            # The numbers of the parameters stay the same without contact.
+            for unused in (CONTACT_COEFFICIENT, CLEARANCE, FRICTION):
+                values.setdefault(unused, 0.0)
+            values[PHASE] = math.radians(self.phase)
+            values |= self.rotor.parameters(self.kappa)
         return values
 
 
@@ -200,6 +260,9 @@ class Study(BaseModel):
         kappa: slenderness of the bearings.
         loads: dimensionless loads.
         unbalances: dimensionless unbalances.
+        phases: angles between the unbalances at both bearings in degrees, only
+            for a rotor that tilts.
+        rotor: proportions of the rotor, only for a rotor that tilts.
         first_speed: speed at which every calculation starts.
         last_speed: speed at which it stops.
         largest_eccentricity: eccentricity ratio at which it stops. Closer to
@@ -215,6 +278,8 @@ class Study(BaseModel):
     kappa: Positive
     loads: Annotated[tuple[Positive, ...], Field(min_length=1)]
     unbalances: Annotated[tuple[NonNegative, ...], Field(min_length=1)]
+    phases: Annotated[tuple[Phase, ...], Field(min_length=1)] = (0,)
+    rotor: Rotor | None = None
     first_speed: Positive
     last_speed: Positive
     largest_eccentricity: Annotated[float, Field(gt=0, lt=1)]
@@ -228,6 +293,15 @@ class Study(BaseModel):
         if name not in MODELS:
             raise ValueError(f'unknown model; choose from {sorted(MODELS)}')
         return name
+
+    @model_validator(mode='after')
+    def _tilt_belongs_to_model(self) -> Self:
+        if MODELS[self.model].journals == 1:
+            if self.rotor or self.phases != (0,):
+                raise ValueError(f'{self.model} has no phases and no [rotor]')
+        elif not self.rotor:
+            raise ValueError(f'{self.model} needs the table [rotor]')
+        return self
 
     @classmethod
     def read(cls, path: Path) -> Self:
@@ -244,16 +318,22 @@ class Study(BaseModel):
         return (self.contact or self).largest_eccentricity
 
     def cases(self) -> list[Case]:
-        """Return all combinations of load and unbalance."""
+        """Return all combinations of load, unbalance and phase.
+
+        Without unbalance there is no phase, and so only one case.
+        """
         return [
             Case(
                 load=load,
                 unbalance=unbalance,
                 kappa=self.kappa,
+                phase=phase,
+                rotor=self.rotor,
                 contact=self.contact,
             )
             for load in self.loads
             for unbalance in self.unbalances
+            for phase in (self.phases if unbalance else (0,))
         ]
 
 
@@ -319,6 +399,18 @@ class Run:
             for a, b in itertools.combinations(points, 2)
         )
 
+    def turns_back(self) -> bool:
+        """Tell whether AUTO went back on its own branch at a branch point.
+
+        The speed changes direction only at a fold otherwise.
+        """
+        steps = np.diff(self.branch['speed'])
+        return any(
+            steps[p.index - 1] * steps[p.index] < 0
+            for p in self.points('BP')
+            if p.index < len(steps)
+        )
+
 
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class Result:
@@ -332,6 +424,16 @@ class Result:
     def branches(self) -> list[Branch]:
         """The branches of all runs."""
         return [run.branch for run in self.runs]
+
+    def hopf_mode(self, point: SpecialPoint) -> str:
+        """Return the mode of a Hopf point of a rotor that tilts."""
+        solution = self.runs[0].solution(point)
+        balanced = MODELS[self.study.model].executable(
+            contact=self.case.contact is not None, balanced=True
+        )
+        return mode_name(
+            hopf_share(balanced, solution.states[0], solution.parameters[:10])
+        )
 
 
 def read_result(directory: Path) -> Result:
@@ -349,10 +451,26 @@ def _read_run(workdir: Path) -> Run:
     (spectra,) = read_spectra(workdir / 'fort.9')
     return Run(
         name=workdir.name,
-        branch=branch,
+        branch=_with_torus_points(branch, spectra),
         solutions=read_solutions(workdir / 'fort.8'),
         spectra=spectra,
     )
+
+
+def _with_torus_points(branch: Branch, spectra: list[Spectrum]) -> Branch:
+    """Correct the type of torus bifurcations that AUTO takes for doublings.
+
+    AUTO ignores a small imaginary part. But one real multiplier passes -1 at a
+    period doubling, and a complex pair at a torus bifurcation. The pair is
+    close to -1 if the unbalances are opposite: the motion then has a symmetry
+    that suppresses period doubling.
+    """
+    types = branch.types.copy()
+    for spectrum in spectra:
+        critical = min(spectrum.values, key=lambda value: abs(value + 1))
+        if type_name(int(types[spectrum.index])) == 'PD' and critical.imag:
+            types[spectrum.index] = _TORUS
+    return dataclasses.replace(branch, types=types)
 
 
 class _Recorder:
@@ -362,9 +480,10 @@ class _Recorder:
         self.study = study
         self.case = case
         self.directory = directory
-        model, contact = MODELS[study.model], case.contact is not None
-        self.model = model.executable(contact=contact)
-        self.balanced = model.executable(contact=contact, balanced=True)
+        self.model = MODELS[study.model]
+        contact = case.contact is not None
+        self.unbalanced = self.model.executable(contact=contact)
+        self.balanced = self.model.executable(contact=contact, balanced=True)
         self.names: list[str] = []
         if (directory / 'result.json').is_file():
             shutil.rmtree(directory)
@@ -378,35 +497,37 @@ class _Recorder:
         *,
         balanced: bool = False,
         start: Run | None = None,
+        ends: Sequence[SpecialPoint] = (),
     ) -> Run:
         """Follow a branch from the start point given in the constants.
+
+        It stops at the points `ends`, where it returns to its parent.
 
         If AUTO missed a point, the run is repeated with smaller steps. The
         progress is logged.
         """
-        model = self.balanced if balanced else self.model
+        model = self.balanced if balanced else self.unbalanced
         workdir = self.directory / name
         values = constants.values()
         solutions = self.directory / start.name / 'fort.8' if start else None
-        for halvings in range(_REPEATS + 1):
+        for repeats in range(_REPEATS + 1):
             shutil.rmtree(workdir, ignore_errors=True)  # the previous attempt
-            again = ', again with half the step: AUTO missed a point'
-            _LOG.info('\n%s%s', name, again if halvings else '')
-            log = _progress_logger()
-            run(
+            again = ', again with a smaller step: AUTO missed a point'
+            _LOG.info('\n%s%s', name, again if repeats else '')
+            result = _run_to_parent(
                 model,
                 constants.updated(
-                    DSMAX=values['DSMAX'] / 2**halvings,
-                    NMX=values['NMX'] * 2**halvings,
+                    DSMAX=values['DSMAX'] * _SMALLER**repeats,
+                    NMX=round(values['NMX'] / _SMALLER**repeats),
                 ),
                 workdir,
                 start=solutions,
-                watch=log,
+                ends=ends,
             )
-            result = _read_run(workdir)
-            log(result.branch)
             if not result.branch.periodic or not (
-                result.misses_bifurcation() or result.goes_round()
+                result.misses_bifurcation()
+                or result.goes_round()
+                or result.turns_back()
             ):
                 break
         else:
@@ -420,11 +541,16 @@ class _Recorder:
         self._write()
         return result
 
-    def rest(self) -> tuple[float, float]:
+    def rest(self) -> list[float]:
         """Return the equilibrium of the balanced rotor at the first speed."""
-        speed = self.study.first_speed
-        parameters = self.case.parameters(speed=speed, unbalance=0)
-        return equilibrium(self.balanced, list(parameters.values()))
+        parameters = self.case.parameters(
+            speed=self.study.first_speed, unbalance=0
+        )
+        return equilibrium(
+            self.balanced,
+            list(parameters.values()),
+            journals=self.model.journals,
+        )
 
     def _write(self) -> None:
         content = {
@@ -436,12 +562,67 @@ class _Recorder:
                 name: hashlib.sha256(
                     find_executable(name).read_bytes()
                 ).hexdigest()
-                for name in (self.model, self.balanced)
+                for name in (self.unbalanced, self.balanced)
             },
         }
         (self.directory / 'result.json').write_text(
             json.dumps(content, indent=2) + '\n', encoding='utf-8'
         )
+
+
+class _ReturnedError(Exception):
+    """A branch is back at its parent, at this number of its folds."""
+
+    def __init__(self, folds: int) -> None:
+        super().__init__(folds)
+        self.folds = folds
+
+
+def _run_to_parent(
+    model: str,
+    constants: Constants,
+    workdir: Path,
+    *,
+    start: Path | None,
+    ends: Sequence[SpecialPoint],
+) -> Run:
+    """Run AUTO, and stop where the branch returns to its parent.
+
+    AUTO should report a branch point there, but this is a fold as well. If it
+    reports only the fold, it follows the branch back. The run is then stopped
+    and repeated up to this fold. Another branch can cross on the way; the run
+    ends there too, because AUTO can leave such a point on either branch.
+    """
+    log = _progress_logger()
+
+    def watch(branch: Branch) -> None:
+        log(branch)
+        folds = [p for p in branch.special_points() if p.type == 'LP']
+        for number, fold in enumerate(folds, start=1):
+            if fold.index > _SAME_FOLD and any(
+                same_place(fold, end) for end in ends
+            ):
+                raise _ReturnedError(number)
+
+    stop = ['BP1'] if ends else []
+    try:
+        run(
+            model,
+            constants.updated(STOP=stop),
+            workdir,
+            start=start,
+            watch=watch,
+        )
+        watch(_read_run(workdir).branch)
+    except _ReturnedError as returned:
+        shutil.rmtree(workdir)
+        run(
+            model,
+            constants.updated(STOP=[*stop, f'LP{returned.folds}']),
+            workdir,
+            start=start,
+        )
+    return _read_run(workdir)
 
 
 def _progress_logger() -> Callable[[Branch], None]:
@@ -465,7 +646,7 @@ def _progress_logger() -> Callable[[Branch], None]:
                     branch['eccentricity'][i],
                     labelled.get(i) or ('stable' if stable else 'unstable'),
                 )
-        known = len(branch)
+        known = max(known, len(branch))  # a repeated run begins again
 
     return log
 
@@ -499,26 +680,32 @@ def calculate(
     """Calculate the branches of a case.
 
     Without unbalance these are the equilibria and the whirl that begins at
-    their Hopf point, and otherwise the motion with the period of the rotation
-    and the branches of doubled period.
+    their Hopf points. Otherwise these are the motions with the period of the
+    rotation and the branches of doubled period.
     """
     recorder = _Recorder(study, case, directory)
     if case.unbalance == 0:
         equilibria = _follow_equilibria(recorder)
         _follow_whirl(recorder, equilibria, settings)
     else:
-        rotation = _follow_rotation(recorder, settings)
-        _follow_doublings(recorder, rotation, settings)
+        rotations = _follow_rotation(recorder, settings)
+        _follow_doublings(recorder, rotations, settings)
     return read_result(directory)
 
 
 def _follow_equilibria(recorder: _Recorder) -> Run:
     study, case = recorder.study, recorder.case
-    x, y = recorder.rest()
     return recorder.run(
         'equilibria',
         _EQUILIBRIA.updated(
-            U={1: x, 2: 0.0, 3: y, 4: 0.0},
+            # The conical share is that of a motion.
+            ICP=[
+                SPEED,
+                ECCENTRICITY,
+                *(m for m in recorder.model.measures if m != CONICAL_SHARE),
+            ],
+            NDIM=recorder.model.states,
+            U=dict(enumerate(recorder.rest(), start=1)),
             PAR=case.parameters(speed=study.first_speed, unbalance=0),
             UZSTOP={SPEED: study.last_speed},
         ),
@@ -526,8 +713,12 @@ def _follow_equilibria(recorder: _Recorder) -> Run:
     )
 
 
-def _limits(study: Study) -> dict[int, float]:
-    return {SPEED: study.last_speed, ECCENTRICITY: study.stop_eccentricity}
+def _limits(study: Study) -> dict[int, float | tuple[float, ...]]:
+    # The lower speed stops a branch that goes back beyond its start.
+    return {
+        SPEED: (study.first_speed / 2, study.last_speed),
+        ECCENTRICITY: study.stop_eccentricity,
+    }
 
 
 def _follow_whirl(
@@ -536,25 +727,31 @@ def _follow_whirl(
     for i, hopf in enumerate(equilibria.points('HB')):
         recorder.run(
             _numbered('whirl', i),
-            settings.constants().updated(
-                NDIM=4, IRS=hopf.label, UZSTOP=_limits(recorder.study)
+            settings.constants(recorder.model).updated(
+                NDIM=recorder.model.states,
+                IRS=hopf.label,
+                UZSTOP=_limits(recorder.study),
             ),
             balanced=True,
             start=equilibria,
         )
 
 
-def _follow_rotation(recorder: _Recorder, settings: Settings) -> Run:
-    """Follow the motion of the unbalanced rotor.
+def _follow_rotation(recorder: _Recorder, settings: Settings) -> list[Run]:
+    """Follow the motions of the unbalanced rotor.
 
     The start is the balanced rotor at rest, for which the solution is known
     exactly. Its unbalance is increased first, and then the speed.
+
+    A branch point occurs if the unbalances are opposite. The journals have the
+    same path before it, and different paths on the branch that begins there.
+    That branch stands for two, with the journals exchanged.
     """
     study, case = recorder.study, recorder.case
-    orbits = settings.constants()
+    orbits = settings.constants(recorder.model)
     workdir = recorder.directory / 'unbalance'
     run(
-        recorder.model,
+        recorder.unbalanced,
         orbits.updated(
             ICP=[UNBALANCE, PERIOD, ECCENTRICITY],
             PAR=case.parameters(speed=study.first_speed, unbalance=0),
@@ -569,7 +766,7 @@ def _follow_rotation(recorder: _Recorder, settings: Settings) -> Run:
         ),
     )
     unbalanced = _read_run(workdir)
-    return recorder.run(
+    rotation = recorder.run(
         'rotation',
         orbits.updated(
             IRS=unbalanced.branch.special_points()[-1].label,
@@ -578,51 +775,96 @@ def _follow_rotation(recorder: _Recorder, settings: Settings) -> Run:
         ),
         start=unbalanced,
     )
+    others: list[Run] = []
+    if recorder.model.journals > 1:
+        for _, point in _branching_points([rotation], 'BP', others):
+            constants = orbits.updated(IRS=point.label, UZSTOP=_limits(study))
+            others.append(
+                recorder.run(
+                    _numbered('rotation', len(others) + 1),
+                    _switched(recorder, constants, rotation, point),
+                    start=rotation,
+                    ends=rotation.points('BP'),
+                )
+            )
+    return [rotation, *others]
+
+
+def _switched(
+    recorder: _Recorder, constants: Constants, parent: Run, point: SpecialPoint
+) -> Constants:
+    """Return the constants to follow the other branch at a branch point.
+
+    AUTO stores one direction there, which can be that of either branch. A few
+    steps show where it goes. On one branch the journals have equal paths.
+    """
+    steps = 20
+
+    def equal_paths(branch: Branch, index: int) -> bool:
+        i = min(index, len(branch) - 1)
+        difference = branch['eccentricity1'][i] - branch['eccentricity2'][i]
+        return abs(difference) < _EQUAL_PATHS
+
+    workdir = recorder.directory / 'switch'
+    shutil.rmtree(workdir, ignore_errors=True)
+    result = run(
+        recorder.unbalanced,
+        constants.updated(ISW=-1, NMX=steps),
+        workdir,
+        start=recorder.directory / parent.name / 'fort.8',
+    )
+    same = equal_paths(result.branches[0], steps) == equal_paths(
+        parent.branch, point.index + steps
+    )
+    return constants.updated(ISW=1 if same else -1)
 
 
 def _follow_doublings(
-    recorder: _Recorder, rotation: Run, settings: Settings
+    recorder: _Recorder, parents: list[Run], settings: Settings
 ) -> None:
     """Follow the branches of doubled period, level by level."""
-    parents = [rotation]
     for level in range(1, recorder.study.doublings + 1):
         children: list[Run] = []
-        for parent, point in _branching_points(parents, children):
+        for parent, point in _branching_points(parents, 'PD', children):
             children.append(
                 recorder.run(
                     _numbered(f'period-{2**level}', len(children)),
-                    settings.doubled(level).updated(
+                    settings.doubled(recorder.model, level).updated(
                         IRS=point.label,
                         ISW=-1,
-                        STOP=['BP1'],
                         UZSTOP=_limits(recorder.study),
                     ),
                     start=parent,
+                    ends=parent.points('PD'),
                 )
             )
         parents = children
 
 
 def _branching_points(
-    parents: list[Run], children: list[Run]
+    parents: list[Run], kind: str, children: list[Run]
 ) -> Iterator[tuple[Run, SpecialPoint]]:
-    """Yield the period doublings where no child ends yet.
+    """Yield the points of a type where no child ends yet.
 
     A doubled branch usually connects two period doublings of its parent.
     `children` grows while this iterates.
     """
     for parent in parents:
-        for point in parent.points('PD'):
-            ends = [p for child in children for p in child.points('BP')]
+        for point in parent.points(kind):
+            ends = [p for child in children for p in child.points('BP', 'LP')]
             if not any(same_place(point, end) for end in ends):
                 yield parent, point
 
 
 def same_place(a: SpecialPoint, b: SpecialPoint) -> bool:
-    """Tell whether two special points are the same one, on two branches."""
+    """Tell whether two special points are the same one, on two branches.
+
+    Near a period doubling the eccentricity ratio changes with the amplitude of
+    the doubled motion, but the speed and the norm only with its square.
+    """
     return all(
-        abs(a.values[name] - b.values[name]) < 1e-3 * abs(a.values[name])
-        for name in ('speed', 'eccentricity')
+        abs(a.values[name] - b.values[name]) < 1e-4 * abs(a.values[name])
+        for name in ('speed', 'L2-NORM')
     )
 
 

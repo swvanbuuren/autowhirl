@@ -75,6 +75,8 @@ other bearings.
   below 0.992. The whirl without unbalance reaches 0.999 between
   \(\Omega^* = 7.2\) and 14.4, at the lowest speed for the heaviest load.
 
+![The same grid without contact: the branches of period 2 for unbalance 0.1 end at the wall](figures/hybrid-overview.png)
+
 ## Stability map
 
 !!! example "Reproduce this result"
@@ -84,7 +86,7 @@ other bearings.
     ```
 
     Takes about 1 minute. Prints the range of speed and unbalance of each
-    curve. The diagram is `map.png` in
+    curve. The diagrams are `map.png` and `onset.png` in
     `build/sym-hybrid-contact/map_load=2_kappa=0.5/plots/`.
 
 ![Curves of bifurcations in the plane of speed and unbalance for load 2 on hybrid bearings: period doublings enclose a region between unbalance 0.03 and 0.48; above it, torus bifurcations and a wedge of two folds of period 1 extend to higher speed](figures/hybrid-map.png)
@@ -103,6 +105,12 @@ shifted to larger unbalances:
   eccentricity (\(\varepsilon \approx 0.7\)) is stable from 0.600. This is why the
   torus curve crosses \(a^* = 0.6\), although the motion that is reached from low speed is
   stable there.
+
+![The same map near the onset of whirl: a short curve of torus bifurcations connects the Hopf point with the period-doubling curve](figures/hybrid-onset.png)
+
+A fold curve of period 2 accompanies the left period-doubling curve below \(a^* = 0.22\):
+the motion of period 2 already exists at a slightly lower speed than that at which the
+motion of period 1 becomes unstable.
 
 ## Limitations
 

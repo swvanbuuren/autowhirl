@@ -6,6 +6,7 @@ The sources are listed in
 
 import itertools
 import math
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -306,6 +307,48 @@ def test_page_lists_calculated_hopf_points_of_long_and_hybrid():
             np.zeros((2, 2)),
             atol=6e-5,
         )
+
+
+def test_page_lists_calculated_conical_hopf_points():
+    tilt = theory.tilt_parameters(span=10, length=12, kappa=0.5)
+    for load, *values in page_table(
+        'rotors/misaligned.md', r'Conical, \(F_0^*\)'
+    ):
+        expected = [
+            (speed, whirl / speed)
+            for bearing in (
+                partial(theory.short_partials, kappa=0.5),
+                theory.long_partials,
+                partial(theory.hybrid_partials, kappa=0.5),
+            )
+            for speed, _, whirl in [
+                theory.rotor_hopf(load, bearing, 1.0, 6 + load, tilt)
+            ]
+        ]
+        difference = np.reshape(values, (3, 2)) - expected
+        # Half a unit in the last digit that the page prints.
+        assert np.abs(difference[:, 0]).max() < 6e-6
+        assert np.abs(difference[:, 1]).max() < 6e-5
+
+
+# His Sommerfeld number is 1 / (4 kappa^2 F_0^*). The bearings lie at 0.3 and
+# 0.7 of the length, which is 20 times the radius.
+@pytest.mark.parametrize(
+    ('sommerfeld', 'conical', 'cylindrical'),
+    [(1, 1.90, 2.74), (10, 1.94, 2.76)],
+)
+def test_overhung_rotor_is_first_unstable_in_the_conical_motion(
+    sommerfeld, conical, cylindrical
+):
+    """Boyaci (2011), fig. 5.6, read as 1.9 and 2.75."""
+    short = partial(theory.short_partials, kappa=0.5)
+    tilt = theory.tilt_parameters(span=4, length=10, kappa=0.5)
+    speeds = [
+        theory.rotor_hopf(1 / sommerfeld, short, 1.0, 6.0, t)[0]
+        for t in (tilt, (1.0, 0.0))
+    ]
+    # Half a unit in the last digit that the page prints.
+    assert speeds == pytest.approx([conical, cylindrical], abs=6e-3)
 
 
 def test_page_lists_calculated_error_of_contact_fit():

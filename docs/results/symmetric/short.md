@@ -50,9 +50,11 @@ and [Accuracy](../../numerics/accuracy.md) discusses the numerical settings.
 
     Takes about 3 seconds for one load and 6 seconds for all. The Hopf point is
     `HB` on the branch `equilibria`, and the folds are `LP` on the branch `whirl`. The
-    diagram is `diagram.png` in `build/sym-short/load=1_unbalance=0_kappa=0.5/plots/`.
+    figures are `diagram.png`, `orbits.png` and `multipliers.png` in
+    `build/sym-short/load=1_unbalance=0_kappa=0.5/plots/`. The nine loads are the first
+    column of the [grid](#all-loads-and-unbalances) below.
 
-![Eccentricity ratio against speed for load 1 without unbalance: at the Hopf point at speed 2.74 an unstable branch of whirl turns back to a fold at speed 2.61, and continues from there as stable whirl with a large eccentricity](figures/short-whirl.png)
+![Eccentricity ratio against speed for load 1 without unbalance: at the Hopf point at speed 2.74 an unstable branch of whirl turns back to a fold at speed 2.61, and continues from there as stable whirl with a large eccentricity](figures/short-whirl-diagram.png)
 
 For \(F_0^* = 1\) the Hopf bifurcation at \(\Omega^* = 2.7353\) is
 [subcritical](../../theory/rotors/symmetric.md#onset-of-whirl). The whirl is
@@ -62,6 +64,14 @@ Between these speeds a disturbance decides whether the rotor whirls. Stable whir
 grows quickly with the speed and reaches \(\varepsilon = 0.99\) at
 \(\Omega^* = 5.36\). Without unbalance nothing limits the whirl in this model
 before the journal practically touches the wall.
+
+![Path of the journal for load 1 without unbalance: a circle of radius 0.67 at the fold, and one that nearly touches the wall at the last calculated speed](figures/short-whirl-orbits.png)
+
+![Floquet multipliers of the whirl with the unit circle: all are real, and one passes through plus one at the fold](figures/short-whirl-multipliers.png)
+
+The path is almost a circle around the center of the bearing. One multiplier of every orbit
+is equal to 1. Another one lies outside the unit circle between the Hopf point and the fold,
+passes through 1 there, and remains inside.
 
 For \(F_0^* = 2\) and 3 the bifurcation is supercritical, but the whirl passes two
 folds shortly afterwards. For \(F_0^* = 2\) these lie at \(\Omega^* = 2.7096\) and
@@ -77,10 +87,11 @@ folds shortly afterwards. For \(F_0^* = 2\) these lie at \(\Omega^* = 2.7096\) a
     ```
 
     Takes about 11 seconds. The period doublings are `PD` on the branch `rotation`,
-    and the fold is the first `LP` on the branch `period-2`. The diagram is
-    `diagram.png` in `build/sym-short/load=2_unbalance=0.2_kappa=0.5/plots/`.
+    and the fold is the first `LP` on the branch `period-2`. The figures are
+    `diagram.png`, `orbits.png` and `multipliers.png` in
+    `build/sym-short/load=2_unbalance=0.2_kappa=0.5/plots/`.
 
-![Eccentricity ratio against speed for load 2 and unbalance 0.2: the motion of period 1 becomes unstable at speed 2.40, where a stable branch of period 2 begins; it has a fold at speed 13.8 and returns as an unstable branch to the motion of period 1 at speed 3.96](figures/short-doubling.png)
+![Eccentricity ratio against speed for load 2 and unbalance 0.2: the motion of period 1 becomes unstable at speed 2.40, where a stable branch of period 2 begins; it has a fold at speed 13.8 and returns as an unstable branch to the motion of period 1 at speed 3.96](figures/short-doubling-diagram.png)
 
 Unbalance forces the rotor to move with the period of the rotation (period 1). For
 \(F_0^* = 2\) and \(a^* = 0.2\) this motion becomes unstable at
@@ -92,6 +103,15 @@ half the rotational speed. The motion of period 2 is stable up to a fold at
 doubling at \(\Omega^* = 3.9599\). At higher speeds none of the calculated motions
 is stable; the rotor can then perform a quasi-periodic or chaotic motion, which
 AUTO does not follow.
+
+![Path of the journal for load 2 and unbalance 0.2: a small ellipse below the center at both period doublings, a small circle at speed 30, and a large loop with a dent at the fold of the motion of period 2](figures/short-doubling-orbits.png)
+
+![Floquet multipliers of the motions of period 1 and 2 with the unit circle: for period 1 a multiplier passes through minus one at each period doubling, for period 2 one passes through plus one at the fold](figures/short-doubling-multipliers.png)
+
+The motion of period 1 remains small, while the path of period 2 surrounds the center of
+the bearing at a much larger distance. The multipliers confirm the types of the
+bifurcations: they pass through \(-1\) at the period doublings (stars) and through 1 at the
+fold (circle).
 
 ## Cascade of period doublings
 
@@ -181,11 +201,13 @@ there, so this motion does not become stable again.
     ```
 
     Takes about 15 seconds for one case and 2 minutes for all. The folds are `LP` on
-    the branch `period-2`. The diagram is `diagram.png` in
-    `build/sym-short-contact/load=2_unbalance=0.1_kappa=0.5/plots/`, and the grid is
+    the branch `period-2`. The figures of the case are `diagram.png`,
+    `orbits.png` and `multipliers.png` in
+    `build/sym-short-contact/load=2_unbalance=0.1_kappa=0.5/plots/`, those with friction are
+    in the directory with `_friction=0.15` behind this name, and the grid is
     `build/sym-short-contact/plots/overview.png`.
 
-![Eccentricity ratio against speed for load 2 and unbalance 0.1 with contact: the stable branch of period 2 reaches a fold at speed 15.6 and returns as an unstable branch, with an eccentricity ratio of at most 0.97, to the motion of period 1](figures/short-contact.png)
+![Eccentricity ratio against speed for load 2 and unbalance 0.1 with contact: the stable branch of period 2 reaches a fold at speed 15.6 and returns as an unstable branch, with an eccentricity ratio of at most 0.97, to the motion of period 1](figures/short-contact-diagram.png)
 
 Without contact, the motion of period 2 at \(a^* = 0.1\) runs against the wall for
 every load. AUTO has to stop there, before it reaches the end of the branch. With
@@ -195,6 +217,10 @@ every load. AUTO has to stop there, before it reaches the end of the branch. Wit
 \(F_0^* = 2\) the stable motion of period 2 ends at a fold at
 \(\Omega^* = 15.65\), with \(\varepsilon = 0.923\). The unstable part passes
 \(\varepsilon = 0.97\) and returns to the second period doubling.
+
+![Path of the journal for load 2 and unbalance 0.1 with contact: small ellipses for period 1, and large circles close to the wall at the folds of period 2 at speeds 15.6 and 2.74](figures/short-contact-orbits.png)
+
+![Floquet multipliers of the motions of period 1 and 2 with contact and the unit circle: period doublings at minus one, and folds and the branch point at plus one](figures/short-contact-multipliers.png)
 
 ![Grid of 63 bifurcation diagrams with contact, with a load per row and an unbalance per column: the branches of period 2 for unbalance 0.1 now return to the motion of period 1](figures/short-contact-overview.png)
 
@@ -217,6 +243,14 @@ every load. AUTO has to stop there, before it reaches the end of the branch. Wit
   \(F_0^* = 2\) without unbalance, \(\varepsilon = 0.999\) is reached at 16.2
   instead of 11.5. No backward whirl branches off from the motions that were
   calculated.
+
+![Eccentricity ratio against speed for load 2 and unbalance 0.1 with contact and friction: the same branches as without friction, with the upper fold at speed 15.6](figures/short-friction-diagram.png)
+
+![Path of the journal with contact and friction at the same special points as without friction](figures/short-friction-orbits.png)
+
+![Floquet multipliers of the motions of period 1 and 2 with contact and friction](figures/short-friction-multipliers.png)
+
+These figures with friction can hardly be distinguished from those without it.
 
 ## Stability map
 
@@ -277,7 +311,9 @@ larger unbalance locks the whirl to this ratio.
     mise run sym:short --load 8 --unbalance 0.4
     ```
 
-    The first command takes about 2 minutes. It calculates the 61 cases and fails if a
+    The figures are `diagram.png`, `orbits.png` and `multipliers.png` in the directory of
+    each case in `build/sym-short/`. The first command takes about 5 minutes. It calculates the 61 cases, and those of the
+    [misaligned rotor](../misaligned/short.md#comparison-with-an-earlier-calculation), and fails if a
     bifurcation is missing, or if its speed or eccentricity ratio differs by more
     than the required 0.1 %. The others print the points that were missing in 2014.
     The number of bifurcations and the largest difference below come from a separate
@@ -289,12 +325,35 @@ points, period doublings, folds and torus bifurcations of that calculation with
 \(\varepsilon < 0.99\) were found again. Their speeds differ by at most
 \(1.3\cdot10^{-5}\), relative to the speed.
 
-The new calculation finds more in three cases. For \(F_0^* = 6\) and \(a^* = 0.1\), the
-first period doubling at \(\Omega^* = 2.5334\) and its branch of period 2 were
-missing. For \(F_0^* = 8\) and \(a^* = 0.3\), the motion of period 4 has two
-further period doublings, at 3.4815 and 4.0824. For \(F_0^* = 8\) and
-\(a^* = 0.4\), the second period doubling of the motion of period 8, at 6.8085, was
-missing.
+The new calculation finds more in three cases.
+
+**Load 6, unbalance 0.1.** The first period doubling at \(\Omega^* = 2.5334\) and its
+branch of period 2 were missing. This branch carries the stable motion between 2.466 and
+the fold at 13.695:
+
+![Eccentricity ratio against speed for load 6 and unbalance 0.1: two branches of period 2 begin at the period doublings at speeds 2.53 and 2.75, the first one is stable up to a fold at 13.7](figures/short-load-6-0.1-diagram.png)
+
+![Path of the journal at the special points for load 6 and unbalance 0.1: small ellipses for period 1 and large circles for both motions of period 2](figures/short-load-6-0.1-orbits.png)
+
+![Floquet multipliers of the three branches for load 6 and unbalance 0.1: a complex pair of the second branch of period 2 passes the unit circle at a torus bifurcation](figures/short-load-6-0.1-multipliers.png)
+
+**Load 8, unbalance 0.3.** The motion of period 4 has two further period doublings, at
+3.4815 and 4.0824. Between them it is unstable, and a motion of period 8 is stable:
+
+![Eccentricity ratio against speed for load 8 and unbalance 0.3: a branch of period 4 between speeds 2.87 and 5.37, which is replaced by period 8 between 3.48 and 4.08](figures/short-load-8-0.3-diagram.png)
+
+![Path of the journal at the special points for load 8 and unbalance 0.3: one loop for period 1, two for period 2 and four for period 4; the loops of period 8 nearly coincide with those of period 4](figures/short-load-8-0.3-orbits.png)
+
+![Floquet multipliers of the five branches for load 8 and unbalance 0.3: a multiplier of period 4 leaves the unit circle slightly at minus one and returns](figures/short-load-8-0.3-multipliers.png)
+
+**Load 8, unbalance 0.4.** The second period doubling of the motion of period 8, at 6.8085,
+was missing:
+
+![Eccentricity ratio against speed for load 8 and unbalance 0.4: branches of period 2, 4 and 8, of which period 8 begins at speed 3.09 and ends at 6.85](figures/short-load-8-0.4-diagram.png)
+
+![Path of the journal at the special points for load 8 and unbalance 0.4: two, four and eight loops for the doubled periods](figures/short-load-8-0.4-orbits.png)
+
+![Floquet multipliers of the four branches for load 8 and unbalance 0.4: at each period doubling one passes through minus one](figures/short-load-8-0.4-multipliers.png)
 
 ## Limitations
 

@@ -14,6 +14,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstddef>
+#include <ranges>
 #include <span>
 
 #include <autowhirl/columns.hpp>
@@ -78,13 +79,21 @@ concept AutoModel =
       M::start(out, par_out);
     };
 
-// A model can define a measure of a state. Its maximum over the solution is
-// then available as this parameter, AUTO's PAR(13).
+// A model can define measures of a state. Their maxima over the solution are
+// then available as AUTO's PAR(13) and following.
 inline constexpr std::size_t measure_index = 12;
 
 template <class M>
-concept Measurable = requires(std::span<const double, M::ndim> u) {
-  { M::measure(u) } -> std::same_as<double>;
+concept Measurable =
+    requires(std::span<const double, M::ndim> u) { M::measures(u); };
+
+// It can also define a share: the ratio of two integrals over a periodic
+// solution, available as PAR(16). It is 0 for a solution that does not move.
+inline constexpr std::size_t share_index = 15;
+
+template <class M>
+concept Shared = requires(std::span<const double, M::ndim> u) {
+  { M::share(u) } -> std::same_as<std::array<double, 2>>;
 };
 
 template <AutoModel M> struct Adapter {
@@ -164,13 +173,32 @@ template <AutoModel M> struct Adapter {
         return static_cast<std::size_t>(getp_c(code, index, u));
       };
       const bool orbit = getp_c("DTM", 1, u) > 0.0; // length of an interval
-      const std::size_t points = orbit ? get("NTST") * get("NCOL") + 1 : 1;
+      const std::size_t intervals = orbit ? get("NTST") : 0;
+      const std::size_t steps = get("NCOL");
       const std::size_t stride = get("NDX");
-      double maximum = 0.0;
-      for (std::size_t i = 0; i < points; ++i)
-        maximum = std::max(maximum, M::measure(std::span<const double, M::ndim>(
-                                        u + i * stride, M::ndim)));
-      par[measure_index] = maximum;
+      const auto point = [&](std::size_t i) {
+        return std::span<const double, M::ndim>(u + i * stride, M::ndim);
+      };
+      auto maxima = M::measures(point(0));
+      for (std::size_t i = 1; i <= intervals * steps; ++i)
+        for (auto &&[maximum, value] :
+             std::views::zip(maxima, M::measures(point(i))))
+          maximum = std::max(maximum, value);
+      std::ranges::copy(maxima, par + measure_index);
+
+      if constexpr (Shared<M>) {
+        static_assert(measure_index + maxima.size() <= share_index);
+        std::array<double, 2> integral{};
+        for (std::size_t i = 0; i < intervals; ++i)
+          for (std::size_t j = 0; j <= steps; ++j) {
+            const double weight = getp_c("DTM", static_cast<int>(i) + 1, u) *
+                                  getp_c("WIN", static_cast<int>(j), u);
+            const auto [part, whole] = M::share(point(i * steps + j));
+            integral[0] += weight * part;
+            integral[1] += weight * whole;
+          }
+        par[share_index] = integral[1] > 0.0 ? integral[0] / integral[1] : 0.0;
+      }
     }
     return 0;
   }

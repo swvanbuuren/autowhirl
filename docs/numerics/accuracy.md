@@ -51,9 +51,11 @@ agree with the values calculated without AUTO
 ## Points that AUTO misses
 
 AUTO finds a bifurcation by the change of sign of a test function between two
-steps. In two situations there is no such change, and AUTO reports nothing. After
-every run a study looks for both. It repeats the run with half the step, up
-to three times, and gives a warning if that does not help.
+steps. In the first three situations below there is no such change, and AUTO reports
+nothing; in the last one it goes on in the wrong direction. A study looks for all of them.
+If it finds one, it repeats the run up to six times, each time with a step that is smaller
+by the factor 0.618, and gives a warning if that does not help. Half the step would meet
+the same points of the branch again.
 
 - **Period doubling directly after a collision of multipliers.** AUTO only tests
   the multiplier closest to the unit circle. If two multipliers meet on the
@@ -61,13 +63,37 @@ to three times, and gives a warning if that does not help.
   the same step, the other one can be closer, and it is still inside. The number
   of stable multipliers then changes without a special point. This happens for
   \(a^* = 0.1\) and \(F_0^* = 5\), 7 and 8.
+- **Step onto the unit circle.** AUTO counts a multiplier up to \(1 + 10^{-5}\) as stable.
+  If a step ends in this range, the test function has changed its sign, but the number of
+  stable multipliers has not. AUTO then rejects the bifurcation, and in the next step there
+  is no change of sign any more. This is likely where the multiplier changes slowly along the
+  branch.
 - **End of a branch of doubled period.** Such a branch ends where it returns to
   the branch from which it came. Its end is a branch point and a fold in the same
   place. If AUTO locates the fold first, it can set the test function of the
   branch point to zero, and in the next step it does not see a change of sign
-  either. It then follows the same branch again. The study recognizes this
-  by a bifurcation that occurs twice. On branches of period 4 and 8 AUTO does not
+  either. It then follows the same branch again. The study recognizes the end during
+  the run, by a fold with the speed and the norm of a period doubling on the first
+  branch, and repeats the run up to this fold. On branches of period 4 and 8 AUTO does not
   look for folds, which avoids the problem.
+
+- **Turning back.** At a branch point AUTO can reverse its direction and follow the same
+  branch back to low speed. The study recognizes this because the speed changes direction
+  without a fold. It happens for the misaligned rotor on short bearings with contact, for
+  \(F_0^* = 2\), \(a^* = 0.3\) and \(\alpha = 180°\).
+
+In two other situations AUTO reports a point that needs an interpretation:
+
+- **Crossing branches.** A branch of doubled period can have a branch point where another
+  branch of the same period crosses it. AUTO can continue on either of them. The study
+  therefore ends the branch at this point. Since it starts at both period doublings
+  that such a branch connects, only the part between two of these points is missing.
+- **Period doubling or torus bifurcation.** At a period doubling one real multiplier
+  passes \(-1\), and at a torus bifurcation a complex pair passes the unit circle. AUTO
+  ignores an imaginary part that is smaller than the square root of its tolerance
+  `EPSS`, here 0.003. If a pair passes close to \(-1\), it reports a period doubling. The
+  study corrects the type if the imaginary part is not zero. This occurs for the
+  [misaligned rotor](../theory/rotors/misaligned.md#unbalance) with opposite unbalances.
 
 ## Stability maps
 
