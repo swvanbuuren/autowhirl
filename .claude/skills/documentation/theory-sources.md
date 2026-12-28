@@ -18,6 +18,9 @@ skips every DOI that occurs here.
 | Greenwood, Williamson (1966); Greenwood, Tripp (1970) | 10.1098/rspa.1966.0242, 10.1243/pime_proc_1970_185_069_02 | no | Origin of the contact model. Not accessible; checked with the two rows below and by deriving the prefactors |
 | Faraon (2005), thesis | https://ris.utwente.nl/ws/files/6070914/thesis_Faraon.pdf | no | Contact with one rough surface (eq. 3.15, equal to our \(\frac43\), because his E' is 2E, eq. 2.11) and with two (C.17) |
 | Mixed lubrication of a journal bearing (2015) | 10.1016/j.triboint.2015.12.024 | no | Prefactor for two rough surfaces (eq. 9), equal to thesis eq. 2.14 |
+| Boyaci (2011), thesis | 10.5445/ksp/1000025224 | no | Rotor on two short bearings: cylindrical and conical motion, Hopf points of both (fig. 5.6, ℓ/L_r = 0.4), presentation of the results (sec. 5). His rotor is elastic and has external damping |
+| Schiffmann, Spakovszky (2012) | 10.1115/detc2012-70899 | no | Gyroscopic effect on the conical mode (eqs. 8 to 10). Open copy: http://hdl.handle.net/1721.1/116093 |
+| Swift, Wiesenfeld (1984) | 10.1103/physrevlett.52.705 | no | A symmetric motion does not double its period. Abstract only; the page derives it from the multipliers |
 | Ocvirk (1952), NACA TN 2808 | https://ntrs.nasa.gov/citations/19930083541 | no | Origin of the short-bearing solution |
 
 Open copies: van de Vrande https://pure.tue.nl/ws/files/2435915/200210035.pdf,
@@ -35,8 +38,8 @@ nothing that changes a page. "Not accessible" is to be tried again.
 | Baum (2018), thesis | 10.5445/ir/1000081337 | van de Vrande | Gas foil bearings; also subcritical Hopf bifurcations with a fold at a lower speed (ch. 5) |
 | Numerical continuation applied to nonlinear rotor dynamics (2016) | 10.1016/j.piutam.2016.03.032 | van de Vrande | Not accessible |
 | Stellmach et al. (2026) | 10.2139/ssrn.7635278 | van Buuren | Porous gas bearings; nothing |
-| Misaligned turbulent gas bearings (2026) | 10.30678/fjt.176240 | van Buuren | Gas, turbulent; read again for phase 5 (misalignment) |
-| Porous misaligned crankshaft bearing (2023) | 10.1051/meca/2022027 | van Buuren | Not accessible; for phase 5 |
+| Misaligned turbulent gas bearings (2026) | 10.30678/fjt.176240 | van Buuren | Abstract only: the download gives no PDF. Misalignment within the bearing, gas film; nothing |
+| Porous misaligned crankshaft bearing (2023) | 10.1051/meca/2022027 | van Buuren | Abstract only: the download gives no PDF. Misalignment within the bearing; for phase 6 |
 | Chatzisavvas (2018), thesis | 10.26083/tuprints-00007780 | van Buuren | Not accessible; for phase 6 (Galerkin bearing) |
 | Marian (2021), thesis | 10.25593/978-3-96147-440-0 | van Buuren | Not accessible; surface textures |
 | Rübel (2009), thesis | 10.11588/heidok.00009914 | Hollis | Short bearing valid up to L/R = 1, that is L/D = 1/2 (sec. 5.1.6): agrees |

@@ -22,7 +22,7 @@ from autowhirl.plotting import (
     case_figures,
     equilibria,
     map_figures,
-    overview,
+    overviews,
     save,
     show,
 )
@@ -58,6 +58,12 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument('study', type=Path, help='study file (TOML)')
     run.add_argument('--load', type=float, help='only this load F0*')
     run.add_argument('--kappa', type=float, help='slenderness R/L')
+    run.add_argument(
+        '--phase',
+        type=float,
+        help='only this angle between the unbalances at both bearings, in '
+        'degrees (rotors that tilt)',
+    )
     cases = run.add_mutually_exclusive_group()
     cases.add_argument(
         '--unbalance', type=float, help='follow the orbits for this unbalance'
@@ -98,6 +104,7 @@ def _run(args: argparse.Namespace) -> None:
     changes = {
         'loads': args.load and (args.load,),
         'kappa': args.kappa,
+        'phases': None if args.phase is None else (args.phase,),
         'unbalances': None if args.unbalance is None else (args.unbalance,),
     }
     study = Study.read(args.study)
@@ -126,7 +133,8 @@ def _run(args: argparse.Namespace) -> None:
 
 
 def _run_hopf(study: Study, output: Path, *, show_figures: bool) -> None:
-    print('    load Hopf speed  eccentricity  whirl/speed')
+    tilting = MODELS[study.model].journals > 1
+    print('    load Hopf speed  eccentricity  whirl/speed' + '  mode' * tilting)
     results = []
     for case in study.updated(unbalances=(0,)).cases():
         result = find_hopf_points(study, case, output / 'hopf' / case.name)
@@ -140,6 +148,7 @@ def _run_hopf(study: Study, output: Path, *, show_figures: bool) -> None:
                 f'{case.load:8g} {speed:10.5f} '
                 f'{point.values["eccentricity"]:13.5f} '
                 f'{abs(critical.imag) / speed:12.4f}'
+                + (f'  {result.hopf_mode(point)}' if tilting else '')
             )
         if not run.points('HB'):
             print(f'{case.load:8g}  none up to speed {study.last_speed:g}')
@@ -177,9 +186,7 @@ def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
                 print(f'  failed: {error}')
     results = [read_result(directory) for directory in directories]
     if len(cases) > 1:
-        _finish(
-            {'overview': overview(results)}, output, show_figures=show_figures
-        )
+        _finish(overviews(results), output, show_figures=show_figures)
     else:
         _finish(
             case_figures(results[0]), directories[0], show_figures=show_figures
@@ -191,7 +198,8 @@ def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
 def _run_map(
     study: Study, load: float, output: Path, *, show_figures: bool
 ) -> None:
-    directory = output / f'map_load={load:g}_kappa={study.kappa:g}'
+    phase = f'_phase={study.phases[0]:g}' if study.rotor else ''
+    directory = output / f'map_load={load:g}{phase}_kappa={study.kappa:g}'
     if study.contact and study.contact.friction:
         directory = directory.with_name(
             f'{directory.name}_friction={study.contact.friction:g}'
@@ -240,7 +248,7 @@ def _plot(args: argparse.Namespace) -> None:
         if not files:
             sys.exit(f'no results in {args.result}')
         results = [read_result(file.parent) for file in files]
-        figures = {'overview': overview(results)}
+        figures = overviews(results)
     _finish(figures, args.result, show_figures=args.show)
 
 

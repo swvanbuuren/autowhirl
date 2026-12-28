@@ -523,13 +523,28 @@ def contact_force(
     return -factor * float(integral) * position
 
 
+def tilt_parameters(
+    span: float, length: float, kappa: float
+) -> tuple[float, float]:
+    """Return g and gamma of eq:misaligned-rotor-cylinder."""
+    inertia = 3 * kappa**2 + length**2
+    return 3 * span**2 / inertia, 6 * kappa**2 / inertia
+
+
 def rotor_hopf(
-    load: float, partials: Partials, low: float, high: float
+    load: float,
+    partials: Partials,
+    low: float,
+    high: float,
+    tilt: tuple[float, float] = (1.0, 0.0),
 ) -> tuple[float, float, float]:
     """Return speed, eccentricity and whirl frequency of a Hopf point.
 
-    Works for each bearing: the steady state is found numerically.
+    Works for each bearing: the steady state is found numerically. With g and
+    gamma as `tilt` it is the point of the conical motion
+    (eq:misaligned-rotor-conical), and otherwise that of the cylindrical one.
     """
+    g, gamma = tilt
 
     def state(speed: float) -> tuple[Array, Array]:
         def fluid(e: float) -> Array:
@@ -545,8 +560,8 @@ def rotor_hopf(
             [
                 [np.zeros((2, 2)), np.eye(2)],
                 [
-                    2 / load * (f_e - speed / 2 * f_v @ ROTATE),
-                    2 / load * f_v,
+                    2 * g / load * (f_e - speed / 2 * f_v @ ROTATE),
+                    2 * g / load * f_v + gamma * speed * ROTATE,
                 ],
             ]
         )

@@ -10,9 +10,12 @@ per combination:
 | [Symmetric](../theory/rotors/symmetric.md) | [Short](../theory/bearings/short.md) | [Equilibria, whirl, period doubling and the influence of load and unbalance](symmetric/short.md) | `mise run sym:short` |
 | Symmetric | [Long](../theory/bearings/long.md) | [The same cases on long bearings](symmetric/long.md) | `mise run sym:long` |
 | Symmetric | [Hybrid](../theory/bearings/hybrid.md) | [The same cases on hybrid bearings](symmetric/hybrid.md) | `mise run sym:hybrid` |
+| [Misaligned](../theory/rotors/misaligned.md) | Short | [Cylindrical and conical whirl, and the influence of the phase between two unbalances](misaligned/short.md) | `mise run mis:short` |
+| Misaligned | Long | [The same cases on long bearings](misaligned/long.md) | `mise run mis:long` |
+| Misaligned | Hybrid | [The same cases on hybrid bearings](misaligned/hybrid.md) | `mise run mis:hybrid` |
 
 [Comparison of the bearings](symmetric/comparison.md) shows what the choice of the
-bearing model changes. Each page also contains results with
+bearing model changes for the symmetric rotor. Each page also contains results with
 [asperity contact](../theory/bearings/contact.md).
 
 The accuracy of the calculations is treated in
@@ -35,13 +38,16 @@ mise run sym:short --load 2 --unbalance 0.2 --show
   [progress](../tasks.md#output). At the end it prints the special points, from which the speeds on the
   page are taken. For a run with orbits each line gives the branch, the
   [type](../numerics/auto/point-types.md) of the point, the speed
-  \(\Omega^*\) and the largest eccentricity ratio \(\varepsilon\):
+  \(\Omega^*\) and the largest eccentricity ratio \(\varepsilon\), for two
+    journals the larger one of both:
 
     ```text
     rotation       PD    2.39644   0.38196
     ```
 
-    The branch `rotation` is the motion of period 1.
+    The branch `rotation` is the motion of period 1. Further branches of the same
+    period have a number, such as `period-2-no2`; the legend of the diagram calls
+    it "Period 2 (2)".
 
 - **Saved.** The last line of the output names the directory with the diagrams. The
   [tasks page](../tasks.md#output) describes the other files.
@@ -64,7 +70,31 @@ would touch the wall. The Floquet multipliers \(\mu\) are drawn with the unit
 circle: a periodic motion is stable if all of them lie inside it, except the
 ones that are always equal to 1.
 
-A stability map belongs to one load. Its axes are the speed and the unbalance, and
+### Two journals
+
+The two journals of the [misaligned rotor](../theory/rotors/misaligned.md) can move
+differently, which needs more than one curve:
+
+- **Diagram of a case.** The panels below each other show the largest eccentricity
+  ratio in bearing 1, that in bearing 2, and the
+  [conical share](../theory/rotors/misaligned.md#share-of-the-conical-motion) \(\chi\).
+  They have the same speed axis, and a branch has the same color in all of them. The
+  share is 0 if the rotor moves parallel to itself (cylindrical motion) and 1 if both
+  journals move in opposite directions (conical motion).
+- **Motion of the rotor.** The two circles are the bearings, drawn one behind the
+  other, with the paths of the journals. The gray lines are the axis of the rotor at
+  sixteen instants, and the black line with two dots is one of them. Parallel lines
+  show a cylindrical motion, and lines that cross between the bearings a conical one.
+  The circles are not distorted, so the eccentricity can be read from them.
+- **Overview.** There is one grid of diagrams per load, with a phase per row and an
+  unbalance per column. The vertical axis is the larger eccentricity ratio of the
+  two bearings. The color is not the branch but the conical share: blue for a
+  cylindrical motion, orange for a conical one and gray for equal parts. Equilibria are
+  black. The speed axis ends at 20.
+
+### Stability maps
+
+A stability map belongs to one load, and for the misaligned rotor to one phase. Its axes are the speed and the unbalance, and
 each curve shows where a bifurcation occurs. A horizontal line in the map
 corresponds to one bifurcation diagram. The gray lines show, for some
 unbalances, at which speeds the motion of period 1 is stable that is

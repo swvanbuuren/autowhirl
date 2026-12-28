@@ -63,15 +63,13 @@ def main() -> None:
     figures = {
         'ab': bifurcation_diagram(
             [equilibria, orbits],
-            'U(1)',
+            {'U(1)': 'Conversion u₁ (maximum of orbits)'},
             xlabel='Damköhler number D',
-            ylabel='Conversion u₁ (maximum of orbits)',
         ),
         'ab-period': bifurcation_diagram(
             [orbits],
-            'PERIOD',
+            {'PERIOD': 'Period of the orbits'},
             xlabel='Damköhler number D',
-            ylabel='Period of the orbits',
         ),
     }
     for name, figure in figures.items():

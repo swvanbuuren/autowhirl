@@ -26,11 +26,13 @@ using Short = [:find("sym-short"):];
 using Long = [:find("sym-long"):];
 using Hybrid = [:find("sym-hybrid"):];
 using HybridContact = [:find("sym-hybrid-contact"):];
+using Misaligned = [:find("mis-hybrid-contact"):];
 
 template void rhs<Short>(const double *, const double *, double *);
 template void rhs<Long>(const double *, const double *, double *);
 template void rhs<Hybrid>(const double *, const double *, double *);
 template void rhs<HybridContact>(const double *, const double *, double *);
+template void rhs<Misaligned>(const double *, const double *, double *);
 template void derivatives<Short>(const double *, const double *, double *,
                                  double *, double *);
 template void derivatives<Long>(const double *, const double *, double *,
@@ -39,3 +41,5 @@ template void derivatives<Hybrid>(const double *, const double *, double *,
                                   double *, double *);
 template void derivatives<HybridContact>(const double *, const double *,
                                          double *, double *, double *);
+template void derivatives<Misaligned>(const double *, const double *, double *,
+                                      double *, double *);

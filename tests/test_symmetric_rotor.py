@@ -37,8 +37,7 @@ def test_derivatives_have_one_row_per_equation():
 )
 def test_rotor_rests_in_the_equilibrium(model, speed, contact):
     parameters = (speed, LOAD, 0, KAPPA, *contact)
-    x, y = equilibrium(model, parameters)
-    f = _core.rhs(model, (x, 0, y, 0), parameters)
+    f = _core.rhs(model, equilibrium(model, parameters), parameters)
     # Relative to the load of 1; the rounding of the wall distance grows.
     np.testing.assert_allclose(f, 0, atol=1e-13)
 
@@ -56,7 +55,7 @@ def test_auto_finds_the_hopf_point_with_the_supplied_derivatives(
     model, ndim, partials, tmp_path
 ):
     balanced = f'{model.removesuffix("-balanced")}-balanced'
-    x, y = equilibrium(balanced, (1.0, LOAD, 0, KAPPA))
+    x, _, y, _ = equilibrium(balanced, (1.0, LOAD, 0, KAPPA))
     constants = Constants(
         NDIM=ndim, IPS=1, ILP=1, ICP=[1], ISP=1, NMX=1000,
         EPSL=1e-10, EPSU=1e-10, EPSS=1e-8,

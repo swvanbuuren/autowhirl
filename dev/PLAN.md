@@ -1,7 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 24, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 to 3 are
-implemented, and so is phase 4, except for the user's review (section 9).
+Draft 26, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 to 4 are
+implemented, and so is phase 5, except for the user's review (section 9).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -43,7 +43,7 @@ quantities, and a results page.
 | Asperity contact (Greenwood-Williamson) | Thesis eqs. 2.13 to 2.16, 4.11, 4.12 | 4 |
 | Contact friction (Coulomb, optional) | Derived on the contact theory page | 4 |
 | Symmetric rigid rotor, unbalance, gravity | Thesis ch. 6.1, 2014 equations | 2 |
-| Misaligned rigid rotor | `archive/impedance/misalign/doc/documentation.tex` | 5 |
+| Misaligned rigid rotor | Newton-Euler equations, derived on its theory page; compared with Boyaci (2011) and the 2014 equations | 5 |
 | Finite bearing, Galerkin method | Thesis sec. 4.3, eqs. 4.24 to 4.33 | 6 |
 
 Out of scope:
@@ -62,7 +62,6 @@ on it at run time; tests use compact data extracted from it (section 9).
 
 | What | Where in `archive/` | Use | Needed until |
 |---|---|---|---|
-| Misaligned rotor, 10 states, with derivation | `impedance/misalign/`, `impedance/misalign/doc/documentation.tex` | Equations for phase 5, regression data | Phase 5 |
 | Numerical pressure integration | `legacy_matlab/integrate_simpson/` | Independent force check | Phase 6 |
 
 The primary source for the theory pages, the thesis, is published and
@@ -104,6 +103,13 @@ From compiling the legacy header and reading the 2014 results:
    (thesis eq. 4.10). The theory page on scaling fixes it before any model.
 8. **`kappa = R/L = 1/2` means L/D = 1,** where short-bearing theory is
    doubtful. The long and hybrid models make that model error visible.
+9. **The 2014 misaligned rotor has a wrong unbalance.** Its state-space form
+   exchanges sine and cosine in the unbalance of the conical motion, unlike its own
+   equations of motion. That part of the unbalance then rotates backward. With
+   this corrected, right-hand side and Jacobian agree with the new model in
+   random states to rounding error. The 2014 results are therefore valid only
+   without unbalance and for equal phases (`alpha2=0.0`); the 48 cases with
+   another phase are not reproduced, and should not be used.
 
 ## 4. Continuation engine: AUTO-07p
 
@@ -151,7 +157,8 @@ Instead:
 3. **Reach the target.** Continue in unbalance up to the target value at
    fixed speed, then continue in speed.
 
-Time integration stays only as an independent stability check (section 9).
+Time integration is not used to find periodic motions. Phase 7 adds it for the
+motions that AUTO cannot follow (section 9).
 
 ## 5. C++ model core
 
@@ -527,10 +534,12 @@ only when it is listed there. A test checks this for the tasks.
   | `--sweep` | Run all cases of the model and plot the overview grid | 3 |
   | `--contact`, `--friction` | Add asperity contact, without or with friction | 4 |
   | `--map` | Follow the bifurcations of one load in speed and unbalance, for the stability map | 4 |
-  | `--tilt` | Choose the misalignment (`mis` only) | 5 |
+  | `--phase` | Choose the angle between the unbalances at both bearings (`mis` only). It replaces the planned `--tilt`: the tilt is a result, not an input | 5 |
+  | `--integrate` | Add the quasi-periodic and chaotic motions by time integration, with `--unbalance` or `--sweep` | 7 |
 
 - **`accuracy`** runs the settings study, and **`test:sweep`** compares all 61
-  cases with 2014. Both take about two minutes and are not part of `check`; its
+  cases of the symmetric and 12 of the misaligned rotor with 2014. They take about two and
+  five minutes and are not part of `check`; its
   tests cover the trial cases.
 - **`bench`** runs the kernel benchmarks (section 5). It is not part of `check`,
   because timings on a shared CI machine are not reliable.
@@ -577,13 +586,13 @@ up on the site.
                              eq. 4.31 system
         rotors/
           symmetric.md       equations of motion, unbalance forcing, AUTO form
-          misaligned.md      phase 5
+          misaligned.md      two journals, cylindrical and conical motion
       results/
         index.md             table of rotor and bearing, how to reproduce a result
                              and read the diagrams
         symmetric/           one page per bearing: short.md, long.md, hybrid.md,
                              galerkin.md (phase 6); comparison.md compares them
-        misaligned/          phase 5: the same
+        misaligned/          the same
       numerics/
         auto/                AUTO-07p integration:
           index.md           flow of a run, terms, build
@@ -594,6 +603,8 @@ up on the site.
           demo.md            the "ab" toolchain check
         accuracy.md          settings study results
         derivatives.md       dual numbers and how they check the derivatives
+        integration.md       phase 7: time integration, sections, Lyapunov
+                             exponent
       api/                   generated from docstrings by mkdocstrings
       development/           contributor guide: conventions, adding a model
 
@@ -633,6 +644,7 @@ procedure and the list of sources are in the `documentation` skill.
 directories. In addition, or still planned:
 
     cpp/include/autowhirl/  bearings/, contact/, rotors/,
+                            integrate.hpp (phase 7),
                             linalg/ (compile-time solvers), dual.hpp
     tests/reference/        compact 2014 data
     studies/                one TOML study file per model task, and the
@@ -654,10 +666,12 @@ directories. In addition, or still planned:
 | `auto/constants.py` | AUTO constants as a validated pydantic model; writes `fort.2` |
 | `auto/files.py` | Read and write AUTO solution and branch files (`fort.3`, `fort.7`, `fort.8`, `fort.9`, and the legacy `b.*`, `s.*`, `d.*`) |
 | `auto/runner.py` | Work directory, executable, timeout, logs, and a function to watch the branch during the run |
-| `models.py` | Model registry: executable name, title, parameter names and equilibrium. More, such as plot quantities, when a second rotor needs it (phase 5) |
+| `models.py` | Model registry: executable name, title, number of journals, parameter names, and the quantities of the bifurcation diagram |
+| `modes.py` | Cylindrical and conical motion: conical share at a Hopf point |
 | `start.py` | Static equilibrium and exact periodic start |
 | `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade) from a TOML study file; the settings are chosen in `docs/numerics/accuracy.md` |
 | `curves.py` | Two-parameter curves and stability maps |
+| `integration.py` | Phase 7: time integration where no periodic motion is stable, and the type of the motion |
 | `branch.py` | `Branch` and `Point` objects: data, stability, bifurcation labels, multipliers |
 | `plotting.py` | The preconfigured plots (below) with mlpyqtgraph: on screen or saved to file |
 | `cli.py` | `autowhirl run studies/x.toml` runs and plots, also behind the model tasks (section 6); `autowhirl plot <result>` plots a stored result again |
@@ -677,6 +691,12 @@ settings:
 | Period-doubling cascade | The same, with all branches in one diagram |
 | Two-parameter curves | Stability map: fold, period-doubling, torus and Hopf curves in the parameter plane |
 | Sweep over cases | Overview grid with one bifurcation diagram per case |
+| Time integration (phase 7) | Points in the bifurcation diagram; sections at selected speeds |
+
+For a rotor with two journals the diagram has a panel per bearing and one for the
+conical share, the orbits become drawings of the moving rotor axis, and the sweep
+gives one grid per load, in which the color shows the mode.
+[The notes](notes/visualization.md) give the alternatives and the reasons.
 
 - **One style.** Stable parts are solid and unstable parts dashed; each type
   of special point has its own marker and a legend entry. Axes carry the name
@@ -686,7 +706,7 @@ settings:
   a tab per diagram, to zoom and to identify special points by pointing at
   them. Without a display `--show` only gives a warning.
 - **Adjustable.** An optional `[plots]` table in the study file changes the speed
-  ranges. Other quantities follow when a model has them (phase 5).
+  ranges.
 - **Separate from the computation.** Plots are made from the stored result
   only, so a failed or incomplete run still shows the branches it reached, and
   replotting never runs AUTO.
@@ -707,9 +727,10 @@ needs no window and, with Qt's offscreen platform, no display.
 | **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module. Hopf study in AUTO (below). Tasks `example`, `sym:short` and `bench` | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass; the Hopf study matches the theory page and is documented. Done: implemented 2026-12-28 |
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid. Done: implemented 2026-12-28; all 61 cases match within 0.002 % |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study. Done: theory pages reviewed and models implemented 2026-12-28 |
-| **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results; derivatives match dual numbers; default plots show both bearings |
+| **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results (only those that are valid, finding 9 in section 3); derivatives match dual numbers; default plots show both bearings. Done: implemented 2026-12-28 |
 | **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured |
-| **7. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
+| **7. Quasi-periodic and chaotic motions** | Time integration from the results of AUTO, for the speeds at which no calculated motion is stable; the motion as points in the bifurcation diagram; its type from sections and the largest Lyapunov exponent (below) | The checks below pass; the bifurcation diagrams of all models show these motions; the results pages discuss them |
+| **8. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
 
 A phase is done only when its results are in the documentation (section 7), its
 known problems (below) are solved and the references to `archive/` that it no
@@ -735,6 +756,80 @@ Trial cases for phase 3:
 - F0 = 2, a = 0.2: period doublings at 2.396 and 3.960;
 - F0 = 6, a = 0.4: period-doubling cascade.
 
+### Quasi-periodic and chaotic motions (phase 7)
+
+AUTO follows periodic motions only. Beyond a torus bifurcation, or in a complete
+cascade of period doublings, the diagrams therefore show no stable motion. Boyaci
+(2011, sec. 3.3) fills such gaps by time integration: he leaves out the transient,
+draws the remaining motion as a cloud of gray points, and separates quasi-periodic from
+chaotic motion by Poincaré sections and the largest Lyapunov exponent. This phase does
+the same, with these choices:
+
+- **Only the gaps.** Integrate at the speeds where AUTO has no stable motion. Elsewhere
+  AUTO is faster and more accurate. Stable motions that exist next to another one are
+  not searched for.
+- **Start from AUTO.** Begin at the solution where stability is lost, and use the last
+  state at one speed as the start of the next. Do this from both sides of a gap: where
+  the two results differ, more than one stable motion exists. Boyaci's run-up from rest
+  is not used, because its result depends on how fast the speed increases.
+- **Own integrator in C++.** `integrate.hpp`, about 60 lines: Dormand-Prince 5(4) with
+  adaptive steps on `std::array`, inlined with the model, without heap allocation. A
+  step ends exactly at each revolution, and a step whose error is not a number is
+  rejected and repeated with a smaller one. One pybind11 function integrates a model over
+  a number of revolutions and returns, for each, the state and the measures of the
+  diagram, and at the end the Lyapunov exponent. Ascent, Boost.Odeint, SUNDIALS and SciPy
+  were considered ([notes](notes/integrators.md)); no new dependency is needed.
+- **Points in the diagram.** Each point is the largest eccentricity ratio of one
+  revolution, behind the curves of AUTO and in the same panels. A motion of period 2 thus
+  gives two points, and the upper one lies on the curve of AUTO. Quasi-periodic motion
+  is light gray and chaotic motion dark gray. For two journals the conical share is
+  calculated over the same time.
+- **Sections.** One point per revolution, at the same angle of the unbalance:
+  separate points mean a periodic, a closed curve a quasi-periodic and a scattered set
+  a chaotic motion.
+- **Lyapunov exponent.** The largest one, from the analytical derivatives, without the two
+  oscillator states that represent the unbalance. It is negative for a periodic, zero for a
+  quasi-periodic and positive for a chaotic motion. Its limits follow from a study of
+  the integration time, like the settings of AUTO.
+- **Not included:** waterfall diagrams of a run-up, and continuation of quasi-periodic
+  motions.
+- **Limits to document.** Without contact the motion can run against the wall;
+  the calculation then stops at the largest eccentricity ratio of the study. A long
+  transient can look like a chaotic motion.
+
+Work order: method page `docs/numerics/integration.md`, `integrate.hpp` with its tests,
+`integration.py`, plots, then the results pages.
+
+Checks:
+
+- on both sides of selected bifurcations the integrated motion agrees with the
+  stability that AUTO reports, and a stable motion with its eccentricity ratio;
+- the exponent of a standard system agrees with its published value;
+- F0 = 6, a = 0.4: chaotic motion between the ends of the cascade that the
+  [results page](../docs/results/symmetric/short.md#cascade-of-period-doublings)
+  estimates at speeds 4.33 and 6.06. Periodic windows can lie in between;
+- a tenth of the tolerance and twice the time give the same type of motion;
+- the integrator converges with its order, agrees with SciPy (which stays a dependency
+  of the tests only) and stops at the wall instead of passing it.
+
+A trial on 2026-12-28 with short bearings, 500 revolutions per speed and SciPy's LSODA
+took 1 to 2 seconds per speed:
+
+| Case | Speed | Integration | AUTO |
+|---|---|---|---|
+| F0 = 6, a = 0.4 | 3.5, 4.1, 6.5 | Period 2, 4, 4 | The same |
+| F0 = 6, a = 0.4 | 4.4, 5.0, 5.8 | Not periodic | Between the ends of the cascade |
+| F0 = 1, a = 0.3 | 10.0 | Period 1 | Torus bifurcation at 10.39 |
+| F0 = 1, a = 0.3 | 12.0, 20.0 | Not periodic | No stable motion |
+| F0 = 2, a = 0.2 | 20.0, 25.0 | Not periodic, eccentricity 0.82 to 0.86 | No stable motion above 13.80 |
+
+A prototype of the C++ integrator then needed 0.05 s for 500 revolutions in such cases,
+0.2 s for the misaligned rotor, and 1 to 1.5 s close to the wall with contact. A hundred
+speeds take seconds instead of minutes. The Lyapunov exponent was not part of either trial
+and takes additional time.
+
+### Validation
+
 Validation throughout:
 
 - **Forces:** the legacy short-bearing header as oracle, finite differences,
@@ -744,7 +839,9 @@ Validation throughout:
   branches as CSV, well under 1 MB), extracted from `archive/` by a script.
   Points above eccentricity 0.99 are excluded from the comparison.
 - **Stability:** time integration with SciPy on the pybind11 model, on both
-  sides of selected bifurcations, independent of AUTO.
+  sides of selected bifurcations, independent of AUTO. Done over one revolution for
+  a period doubling ([Accuracy](../docs/numerics/accuracy.md#independent-check-of-the-stability));
+  phase 7 adds long integrations.
 
 ### Known problems
 
@@ -766,6 +863,9 @@ are described in
 | Tools, compilers, newest versions, C++ tests and checks, git hooks, releases | Section 6 |
 | Short task names: `example`, and one task `<rotor>:<bearing>` per model | Section 6 |
 | Preconfigured plots for every study recipe and example | Section 8 |
+| Plots of a rotor with two journals | [Notes](notes/visualization.md) |
+| Quasi-periodic and chaotic motions by time integration, only where AUTO finds no stable motion | Section 9 |
+| Own time integrator in C++ instead of a library | [Notes](notes/integrators.md) |
 
 Not recorded elsewhere:
 
@@ -792,6 +892,9 @@ No questions are open. New ones go here.
 - Thesis: S.W. van Buuren, *Modeling and simulation of porous journal
   bearings in multibody systems*, KIT Scientific Publishing, 2013,
   https://publikationen.bibliothek.kit.edu/en/1000036099
+- A. Boyaci, *Zum Stabilitäts- und Bifurkationsverhalten hochtouriger Rotoren in
+  Gleitlagern*, KIT Scientific Publishing, 2011,
+  https://publikationen.bibliothek.kit.edu/1000025224
 - B.L. van de Vrande, *Nonlinear Dynamics of Elementary Rotor Systems with
   Compliant Plain Journal Bearings*, PhD thesis, TU Eindhoven, 2001,
   https://doi.org/10.6100/ir550147

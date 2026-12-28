@@ -29,13 +29,18 @@ TEMPLATE_TEST_CASE("models: derivatives match dual numbers", "", models::AB,
                    models::SymmetricBalanced<ShortBearing>,
                    models::Symmetric<LongBearing>,
                    models::SymmetricContact<HybridBearing>,
-                   models::SymmetricContactBalanced<HybridBearing>) {
+                   models::SymmetricContactBalanced<HybridBearing>,
+                   models::Misaligned<ShortBearing>,
+                   models::MisalignedBalanced<LongBearing>,
+                   models::MisalignedContact<HybridBearing>) {
   constexpr std::size_t ndim = TestType::ndim;
   constexpr std::size_t npar = TestType::npar;
   using D = Dual<ndim + npar>;
-  constexpr std::array state{0.3, -0.2, -0.5, 0.4, 0.8, 0.5};
+  constexpr std::array state{0.3, -0.2, -0.5, 0.4, 0.4,
+                             0.5, -0.4, 0.3,  0.7, -0.6};
   // A rough surface, so that the contact force is large at this position.
-  constexpr std::array parameters{2.7, 1.8, 0.2, 0.6, 30.0, 4.0, 0.3};
+  constexpr std::array parameters{2.7, 1.8, 0.2, 0.6, 30.0,
+                                  4.0, 0.3, 0.9, 2.1, 0.2};
   std::array<double, ndim> u{};
   std::array<double, npar> par{};
   std::copy_n(state.begin(), ndim, u.begin());

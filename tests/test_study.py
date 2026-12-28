@@ -12,7 +12,7 @@ from scipy.integrate import solve_ivp
 from autowhirl import _core
 from autowhirl.auto import Constants, read_solutions, read_spectra, run
 from autowhirl.curves import calculate_map, read_map
-from autowhirl.plotting import case_figures, map_figures, overview
+from autowhirl.plotting import case_figures, map_figures, overviews
 from autowhirl.study import Case, Study, calculate, read_result, same_place
 
 STUDY = Study.read(Path(__file__).parents[1] / 'studies' / 'sym-short.toml')
@@ -138,7 +138,7 @@ def test_stored_results_give_the_default_plots(results, directory):
             'orbits',
             'multipliers',
         }
-    assert overview(stored).ci.items
+    assert set(overviews(stored)) == {'overview'}
 
 
 # Without contact this motion ended near the wall at speed 3.2, in 2014 too.
@@ -182,13 +182,13 @@ def test_map_joins_the_period_doublings_of_other_unbalances(map_directory):
 def test_stored_map_gives_the_default_plots(map_directory):
     figures = map_figures(read_map(map_directory))
     assert set(figures) == {'map', 'onset'}
-    legend, _ = figures['map'].ci.items
-    assert [label.text for _, label in legend.items] == [
-        'Period 1 stable',
+    *legends, _ = figures['map'].ci.items
+    assert [label.text for part in legends for _, label in part.items] == [
         'Fold, period 1',
         'Period doubling, period 1',
         'Torus bifurcation, period 1',
         'Fold, period 2',
+        'Period 1 stable',
         'Hopf bifurcation',
     ]
 
@@ -196,3 +196,10 @@ def test_stored_map_gives_the_default_plots(map_directory):
 def test_unknown_model_is_rejected():
     with pytest.raises(ValueError, match='unknown model'):
         STUDY.updated(model='sym-shrt')
+
+
+def test_proportions_of_the_rotor_belong_to_a_rotor_that_tilts():
+    with pytest.raises(ValueError, match='needs the table'):
+        STUDY.updated(model='mis-short')
+    with pytest.raises(ValueError, match='no phases'):
+        STUDY.updated(rotor={'span': 10, 'length': 12})

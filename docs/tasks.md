@@ -15,13 +15,17 @@ Each task first builds what it needs, so none of them has to be prepared.
 ## Analyses
 
 There is one task per combination of rotor and bearing, named
-`<rotor>:<bearing>`. `mise run 'sym:*'` runs all tasks of the symmetric rotor.
+`<rotor>:<bearing>`. `mise run 'sym:*'` runs all tasks of the symmetric rotor, and
+`mise run 'mis:*'` those of the misaligned rotor.
 
 | Task | Rotor | Bearings | Calculates | Results |
 |---|---|---|---|---|
 | `mise run sym:short` | Symmetric | Short | Hopf points of the balanced rotor; with options also periodic orbits, period doublings, stability and stability maps | [Symmetric rotor on short bearings](results/symmetric/short.md) |
 | `mise run sym:long` | Symmetric | Long | The same | [Symmetric rotor on long bearings](results/symmetric/long.md) |
 | `mise run sym:hybrid` | Symmetric | Hybrid | The same | [Symmetric rotor on hybrid bearings](results/symmetric/hybrid.md) |
+| `mise run mis:short` | Misaligned | Short | Hopf points of the cylindrical and the conical motion; with options also periodic orbits for unbalances with a phase between them, period doublings, stability and stability maps | [Misaligned rotor on short bearings](results/misaligned/short.md) |
+| `mise run mis:long` | Misaligned | Long | The same | [Misaligned rotor on long bearings](results/misaligned/long.md) |
+| `mise run mis:hybrid` | Misaligned | Hybrid | The same | [Misaligned rotor on hybrid bearings](results/misaligned/hybrid.md) |
 | `mise run accuracy` | Symmetric | Short | Influence of AUTO's settings on the bifurcation speeds, in about 2 minutes | [Accuracy](numerics/accuracy.md) |
 | `mise run example` | None: AUTO's demo `ab` | None | Equilibria and periodic orbits of a chemical reactor, as a first example | [Demo model](numerics/auto/demo.md#results) |
 
@@ -29,14 +33,15 @@ There is one task per combination of rotor and bearing, named
 
 | Option | Tasks | Effect | Default |
 |---|---|---|---|
-| `--show` | `sym:*`, `example` | Open the plots in a window, to [zoom and inspect](numerics/auto/demo.md#running-the-demo) | Only save them |
-| `--load <F0*>` | `sym:*` | Run only this [load](theory/scaling.md#reference-frequency-and-load) | 0.5, 1, 2, 3, 4, 5, 6, 7 and 8 |
-| `--unbalance <a*>` | `sym:*` | Follow the periodic orbits for this [unbalance](theory/scaling.md#quantities); 0 gives the self-excited whirl | Only the Hopf points |
-| `--sweep` | `sym:*` | Follow the periodic orbits for all loads and the unbalances 0, 0.1, ..., 0.6, in 2 to 3 minutes. Combine it with `--load` for one load | Only the Hopf points |
-| `--map <F0*>` | `sym:*` | For this load, follow the period doublings, folds and torus bifurcations with speed and unbalance as free parameters, in about a minute. Gives a [stability map](results/index.md#reading-the-diagrams) | Only the Hopf points |
-| `--contact` | `sym:*` | Add [asperity contact](theory/bearings/contact.md) with \(c_\mathrm{GW} = 30\) and \(\Lambda = 50\). A calculation then stops at \(\varepsilon = 0.999\) instead of 0.99 | No contact |
-| `--friction <mu_c>` | `sym:*` | Add asperity contact with this [friction coefficient](theory/bearings/contact.md#friction) | 0 |
-| `--kappa <R/L>` | `sym:*` | Set the [slenderness](theory/scaling.md#quantities) of the bearings; without influence on long bearings | 0.5, which is \(L/D = 1\) |
+| `--show` | `sym:*`, `mis:*`, `example` | Open the plots in a window, to [zoom and inspect](numerics/auto/demo.md#running-the-demo) | Only save them |
+| `--load <F0*>` | `sym:*`, `mis:*` | Run only this [load](theory/scaling.md#reference-frequency-and-load) | 0.5, 1, 2, 3, 4, 5, 6, 7 and 8; for `mis:*` 0.5, 1 and 2 |
+| `--unbalance <a*>` | `sym:*`, `mis:*` | Follow the periodic orbits for this [unbalance](theory/scaling.md#quantities); 0 gives the self-excited whirl. For `mis:*` this runs all phases, unless `--phase` selects one | Only the Hopf points |
+| `--phase <degrees>` | `mis:*` | Use only this [angle](theory/rotors/misaligned.md#assumptions) between the unbalances at the two bearings | 0, 22.5, 45, 90 and 180; with `--map` 0 |
+| `--sweep` | `sym:*`, `mis:*` | Follow the periodic orbits for all loads and the unbalances 0, 0.1, ..., 0.6, in 2 to 3 minutes. For `mis:*`: the unbalances 0 to 0.3 and all phases, in 11 to 19 minutes. Combine it with `--load` for one load | Only the Hopf points |
+| `--map <F0*>` | `sym:*`, `mis:*` | For this load, follow the period doublings, folds and torus bifurcations with speed and unbalance as free parameters, in about a minute, and for `mis:*` in 5 to 7 minutes. Gives a [stability map](results/index.md#reading-the-diagrams) | Only the Hopf points |
+| `--contact` | `sym:*`, `mis:*` | Add [asperity contact](theory/bearings/contact.md) with \(c_\mathrm{GW} = 30\) and \(\Lambda = 50\). A calculation then stops at \(\varepsilon = 0.999\) instead of 0.99 | No contact |
+| `--friction <mu_c>` | `sym:*`, `mis:*` | Add asperity contact with this [friction coefficient](theory/bearings/contact.md#friction) | 0 |
+| `--kappa <R/L>` | `sym:*`, `mis:*` | Set the [slenderness](theory/scaling.md#quantities) of the bearings; without influence on long bearings | 0.5, which is \(L/D = 1\) |
 
 For example:
 
@@ -49,6 +54,7 @@ mise run sym:short --unbalance 0.2         # orbits for all nine loads
 mise run sym:short --sweep                 # all 63 cases
 mise run sym:hybrid --sweep --contact      # the same with another model
 mise run sym:short --map 2 --contact       # stability map for one load
+mise run mis:short --load 0.5 --unbalance 0.1 --phase 22.5   # two unbalances
 ```
 
 `--unbalance`, `--sweep` and `--map` exclude each other.
@@ -76,9 +82,9 @@ starts again with smaller steps. A run of several cases calculates them in paral
 and lists each case when it is finished.
 
 At the end a run prints its special points. It replaces the results of the
-previous one. The table shows the directories for short bearings; those of the other
-models begin with `build/sym-long/` and `build/sym-hybrid/`, and with contact
-with `build/sym-short-contact/` and so on:
+previous one. The table shows the directories for the symmetric rotor on short
+bearings; those of the other models begin with `build/sym-long/`, `build/mis-short/`
+and so on, and with contact with `build/sym-short-contact/`:
 
 | Task | Plots | Files of AUTO |
 |---|---|---|
@@ -88,9 +94,11 @@ with `build/sym-short-contact/` and so on:
 | `accuracy` | None | `build/accuracy/` |
 | `example` | `build/example/plots/` | `build/example/ab/`, `build/example/ab-orbits/` |
 
-A case is named after its parameters, such as `load=6_unbalance=0.4_kappa=0.5`. Its
-plots are the bifurcation diagram, the orbits at the special points and the
-Floquet multipliers. `result.json` in its directory records the study, the
+A case is named after its parameters, such as `load=6_unbalance=0.4_kappa=0.5`, and for
+the misaligned rotor `load=0.5_unbalance=0.1_phase=22.5_kappa=0.5`. A sweep of that
+rotor gives one overview per load, such as `overview_load=0.5.png`. The plots of a case
+are the bifurcation diagram, the orbits at the special points and the Floquet
+multipliers. `result.json` in its directory records the study, the
 versions of the programs and the finished runs; for a map this is `map.json`. If AUTO fails in one case, the
 others continue, and the plots show the branches that were finished.
 
@@ -127,13 +135,13 @@ hooks, releases and continuous integration.
 | Task | Does |
 |---|---|
 | `mise run test` | All C++ tests (CTest) and Python tests (pytest) |
-| `mise run test:sweep` | Compare all 61 cases with the results of 2014, in about 2 minutes; not part of `check` |
+| `mise run test:sweep` | Compare all cases that were calculated in 2014 with those results: 61 of the symmetric and 12 of the misaligned rotor, in about 5 minutes; not part of `check` |
 | `mise run test:sanitize` | The C++ tests with AddressSanitizer, UBSan and GCC's static analyzer |
 | `mise run bench` | Time the bearing and contact kernels, and report their code size and compile time. Use an idle computer; not part of `check` |
 | `mise run lint` | ruff, ty, clang-format, shellcheck and arbitre checks |
 | `mise run lint:commits` | Check the commit messages that are not on `origin/main` yet |
 | `mise run format` | Format Python and C++ sources |
-| `mise run check` | `lint`, `lint:commits`, `test`, `test:sanitize`, `example`, `sym:short`, `sym:long`, `sym:hybrid --contact` and `docs` in sequence: what CI runs |
+| `mise run check` | `lint`, `lint:commits`, `test`, `test:sanitize`, `example`, `sym:short`, `sym:long`, `sym:hybrid --contact`, `mis:short`, `mis:long`, `mis:hybrid --contact` and `docs` in sequence: what CI runs |
 
 ### Documentation and releases
 

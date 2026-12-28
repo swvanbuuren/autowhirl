@@ -17,7 +17,16 @@ reference, because its load is at most about 30% too large.
     ```
 
     Takes about 3 seconds each. Prints the speed at the Hopf point of each load. The
-    diagrams are on the pages of the bearings.
+    diagrams are `plots/equilibria.png` in `build/sym-short/`, `build/sym-long/` and
+    `build/sym-hybrid/`.
+
+![Equilibria of the short bearing: eccentricity ratio against speed for nine loads, with a Hopf point on each curve](figures/short-equilibria.png)
+
+![Equilibria of the long bearing: the curves fall more steeply, and the Hopf points lie at lower speeds](figures/long-equilibria.png)
+
+![Equilibria of the hybrid bearing: the eccentricity ratio is larger than for both other bearings](figures/hybrid-equilibria.png)
+
+These are the equilibria of the short, the long and the hybrid bearing, from top to bottom.
 
 The table gives the speed \(\Omega^*\), and the eccentricity ratio in parentheses:
 
@@ -49,7 +58,17 @@ The table gives the speed \(\Omega^*\), and the eccentricity ratio in parenthese
 
     Takes about 1 minute for each bearing. Prints the range of speed and unbalance of
     each curve. The speeds for \(a^* = 0.1\) and 0.2 are those of the points `PD` and
-    `LP` with `--load 2 --contact --unbalance`.
+    `LP` with `--load 2 --contact --unbalance`. The diagrams are
+    `map_load=2_kappa=0.5/plots/map.png` in `build/sym-short-contact/`,
+    `build/sym-long-contact/` and `build/sym-hybrid-contact/`.
+
+![Stability map of the short bearing: a region of period doubling up to unbalance 0.39, and a wedge of two folds of period 1 above it](figures/short-map.png)
+
+![Stability map of the long bearing: a small region of period doubling up to unbalance 0.34, and no wedge](figures/long-map.png)
+
+![Stability map of the hybrid bearing: the same structure as for the short bearing, with a region of period doubling up to unbalance 0.48](figures/hybrid-map.png)
+
+These are the maps of the short, the long and the hybrid bearing, from top to bottom.
 
 The table lists the main features of the [stability maps](../index.md#reading-the-diagrams)
 for \(F_0^* = 2\), with contact:

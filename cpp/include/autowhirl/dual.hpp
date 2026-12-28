@@ -53,6 +53,12 @@ template <std::size_t N> struct Dual {
     const double value = std::exp(a.value);
     return combine(value, value, a, 0.0, a);
   }
+  friend Dual sin(const Dual &a) {
+    return combine(std::sin(a.value), std::cos(a.value), a, 0.0, a);
+  }
+  friend Dual cos(const Dual &a) {
+    return combine(std::cos(a.value), -std::sin(a.value), a, 0.0, a);
+  }
   friend Dual atan2(const Dual &y, const Dual &x) {
     const double square = x.value * x.value + y.value * y.value;
     return combine(std::atan2(y.value, x.value), x.value / square, y,

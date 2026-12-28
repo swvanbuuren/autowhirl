@@ -58,7 +58,7 @@ _SMALLEST_STEP = 1e-5
 # within 0.1 % (docs/numerics/accuracy.md).
 _INTERVALS = 40
 _CURVE = Constants(
-    parnames=dict(PARAMETER_NAMES), NDIM=6, IPS=2, ISW=2, ILP=0, ISP=0,
+    parnames=dict(PARAMETER_NAMES), IPS=2, ISW=2, ILP=0, ISP=0,
     ICP=[SPEED, UNBALANCE, PERIOD], NCOL=4, NMX=800, ITNW=7,
     EPSL=1e-6, EPSU=1e-6, EPSS=1e-4, DS=1e-3, DSMIN=1e-7, DSMAX=0.05,
 )  # fmt: skip
@@ -130,6 +130,7 @@ def calculate_map(
     study = study.updated(
         loads=(load,),
         unbalances=(_NEAR_HOPF, *(a for a in study.unbalances if a > 0)),
+        phases=study.phases[:1],
         doublings=1,
     )
     directory.mkdir(parents=True, exist_ok=True)
@@ -226,7 +227,7 @@ def _bifurcations(motion: Result, directory: Path) -> list[_Start]:
     return [
         _Start(
             type=point.type,
-            period=1 if run.name == 'rotation' else 2,
+            period=1 if run.name.startswith('rotation') else 2,
             label=point.label,
             solutions=directory / run.name / 'fort.8',
             place=(
@@ -253,7 +254,7 @@ def _change_unbalance(
     rotation = motion.runs[0]
     result = run(
         MODELS[study.model].executable(contact=study.contact is not None),
-        DEFAULT_SETTINGS.constants().updated(
+        DEFAULT_SETTINGS.constants(MODELS[study.model]).updated(
             ICP=[UNBALANCE, PERIOD, ECCENTRICITY],
             IRS=rotation.branch.special_points()[-1].label,
             DS=-1e-3,
@@ -291,8 +292,11 @@ def _follow(
     orbit passes a state without pure squeeze velocity
     (docs/numerics/accuracy.md#stability-maps).
     """
-    model = MODELS[study.model].executable(contact=study.contact is not None)
-    constants = _CURVE.updated(NTST=_INTERVALS * start.period)
+    model = MODELS[study.model]
+    executable = model.executable(contact=study.contact is not None)
+    constants = _CURVE.updated(
+        NDIM=model.states + 2, NTST=_INTERVALS * start.period
+    )
     if start.type == 'LP':
         # Fold curves can cross states without pure squeeze velocity. Large
         # steps pass them.
@@ -300,7 +304,7 @@ def _follow(
     # AUTO first extends the solution, and only then follows the curve.
     with warnings.catch_warnings(action='ignore'):
         first = run(
-            model,
+            executable,
             constants.updated(IRS=start.label),
             directory / 'start',
             start=start.solutions,
@@ -322,7 +326,7 @@ def _follow(
     for name, step in (('forward', 1e-3), ('backward', -1e-3)):
         with warnings.catch_warnings(action='ignore'):
             result = run(
-                model,
+                executable,
                 constants.updated(IRS=end.label, DS=step, UZSTOP=limits),
                 directory / name,
                 start=first.solutions_file,

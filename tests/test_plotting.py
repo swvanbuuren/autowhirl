@@ -21,7 +21,7 @@ def lines_and_texts(figure):
 
 def diagram(branches):
     return bifurcation_diagram(
-        branches, 'eccentricity', xlabel='Speed', ylabel='Eccentricity'
+        branches, {'eccentricity': 'Eccentricity'}, xlabel='Speed'
     )
 
 
@@ -81,9 +81,8 @@ def test_show_without_a_display_warns_instead_of_waiting(monkeypatch):
 def test_legend_names_the_branches_in_their_colors():
     figure = bifurcation_diagram(
         load_case(2.0, 0.2),
-        'eccentricity',
+        {'eccentricity': 'Eccentricity'},
         xlabel='Speed',
-        ylabel='Eccentricity',
         names=['Rotation', 'Doubled'],
     )
     *_, names = figure.ci.items

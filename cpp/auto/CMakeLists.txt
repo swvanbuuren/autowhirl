@@ -3,9 +3,11 @@
 
 # The names in cpp/include/autowhirl/models.hpp.
 set(_models ab)
-foreach(bearing short long hybrid)
-  foreach(variant "" -balanced -contact -contact-balanced)
-    list(APPEND _models sym-${bearing}${variant})
+foreach(rotor sym mis)
+  foreach(bearing short long hybrid)
+    foreach(variant "" -balanced -contact -contact-balanced)
+      list(APPEND _models ${rotor}-${bearing}${variant})
+    endforeach()
   endforeach()
 endforeach()
 

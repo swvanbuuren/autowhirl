@@ -1,23 +1,27 @@
 """Preconfigured plots with mlpyqtgraph: saved to file or shown on screen.
 
-`case_figures` and `overview` make the plots of stored results; the other
+`case_figures` and `overviews` make the plots of stored results; the other
 functions draw any branch.
 """
 
+import dataclasses
 import itertools
 import math
 import os
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 lazy import pyqtgraph as pg
 lazy from mlpyqtgraph.axes import Axis2D
 lazy from pyqtgraph.Qt import QtWidgets
 
 from autowhirl.branch import Branch, SpecialPoint
 from autowhirl.curves import StabilityMap
+from autowhirl.models import MODELS
+from autowhirl.modes import mode_name
 from autowhirl.study import Result, Run, same_place
 
 # Marker and legend text per type of special point; other types get none. The
@@ -43,21 +47,36 @@ _LINES = frozendict(
 _SIZE = (1000, 600)
 _LEGEND_HEIGHT = 30
 _SPEED = 'Speed Ω*'
-_ECCENTRICITY = 'Eccentricity ratio ε'
 _COLUMNS = 4  # panels next to each other
 _STABLE_COLOR = (215, 215, 215)
 _PANEL = 300  # size of a panel in pixels
+# Colors for the conical share, from cylindrical to conical, with the upper
+# limit of each: a diverging scale, as both ends are a pure mode.
+_SHARES = (
+    (0.05, '#1a5fa8', 'Cylindrical: share 0 to 0.05'),
+    (0.35, '#7db1dc', '0.05 to 0.35'),
+    (0.65, '#9a9a9a', '0.35 to 0.65'),
+    (0.95, '#eda268', '0.65 to 0.95'),
+    (math.inf, '#c04a00', '0.95 to 1: conical'),
+)
+# The drawing of the rotor in the plots of the orbits: bearing 2 lies behind
+# bearing 1, both without distortion. Lines join the centers of the journals.
+_BEHIND = (3.2, 1.0)
+_AXES = 16  # positions of the rotor in one period
+_GLYPH = (420, 300)
 
 
 def bifurcation_diagram(
     branches: Sequence[Branch],
-    y: str,
+    panels: Mapping[str, str],
     *,
     xlabel: str,
-    ylabel: str,
     names: Sequence[str] = (),
 ) -> pg.GraphicsLayoutWidget:
     """Draw branches against their continuation parameter.
+
+    Several quantities get a panel each, one below the other with the same
+    horizontal axis. A branch looks the same in all of them.
 
     Stable parts are solid, unstable parts dashed and parts of unknown
     stability dotted. Each branch has its own color, and each type of
@@ -66,20 +85,28 @@ def bifurcation_diagram(
 
     Args:
         branches: the branches; the parameter is their first column.
-        y: the column on the vertical axis. For a state such as `U(1)`,
-            periodic orbits are drawn with their maximum, `MAX U(1)`.
+        panels: the column on the vertical axis of each panel, and the text
+            beside it. For a state such as `U(1)`, periodic orbits are drawn
+            with their maximum, `MAX U(1)`. A branch without the column is left
+            out.
         xlabel: name and symbol of the parameter.
-        ylabel: name and symbol of `y`.
         names: legend text of each branch; without it the legend explains only
             the markers and line styles.
     """
-    figure = _new_figure(*_SIZE)
-    axis = _new_axis(xlabel, ylabel)
+    figure = _new_figure(_SIZE[0], _SIZE[1] + 150 * (len(panels) - 1))
     # One row of legend entries above the axis, where they cover no curve.
     legend = _add_legend(figure, row=0)
-    figure.ci.addItem(axis, row=2, col=0)
-    _draw_branches(axis, branches, y)
-    _explain(legend, axis, branches, y)
+    axes = [_new_axis(ylabel=ylabel) for ylabel in panels.values()]
+    axes[-1].xlabel = xlabel
+    for row, (axis, y) in enumerate(zip(axes, panels, strict=True), start=2):
+        figure.ci.addItem(axis, row=row, col=0)
+        _draw_branches(axis, branches, y)
+        if len(axes) > 1:
+            axis.y_axis.setWidth(60)  # equal, so that the panels are aligned
+            axis.x_axis.setStyle(showValues=axis is axes[-1])
+            axis.getViewBox().setXLink(axes[0])
+    axis = axes[0]
+    _explain(legend, axis, branches, next(iter(panels)))
     if names:
         colors = _add_legend(figure, row=1)
         for i, name in enumerate(names):
@@ -91,64 +118,125 @@ def bifurcation_diagram(
 def case_figures(result: Result) -> dict[str, pg.GraphicsLayoutWidget]:
     """Return the default plots of a case, by name.
 
-    These are the bifurcation diagram and, for periodic orbits, the path of the
-    journal at the special points and the Floquet multipliers.
+    These are the bifurcation diagram and, for periodic orbits, the motion of
+    the rotor at the special points and the Floquet multipliers.
     """
+    model = MODELS[result.study.model]
     diagram = bifurcation_diagram(
         result.branches,
-        'eccentricity',
+        model.panels,
         xlabel=_SPEED,
-        ylabel=_ECCENTRICITY,
         names=[_title(run) for run in result.runs],
     )
-    axis = diagram.ci.getItem(2, 0)
-    axis.getViewBox().setXRange(*(result.study.plots.speeds or _speeds(result)))
+    diagram.ci.getItem(2, 0).getViewBox().setXRange(
+        *(result.study.plots.speeds or _speeds(result))
+    )
+    if model.journals > 1:
+        for row in range(len(model.panels)):
+            diagram.ci.getItem(2 + row, 0).getViewBox().setYRange(-0.03, 1.03)
     figures = {'diagram': diagram}
-    runs = [run for run in result.runs if run.branch.periodic]
+    # The number of a run gives it the color that it has in the diagram.
+    runs = {i: r for i, r in enumerate(result.runs) if r.branch.periodic}
     if runs:
-        figures['orbits'] = _orbits(runs)
+        draw = _draw_journal if model.journals == 1 else _draw_rotor
+        figures['orbits'] = _orbits(runs, draw)
         figures['multipliers'] = _multipliers(runs)
     return figures
 
 
 def equilibria(results: Sequence[Result]) -> pg.GraphicsLayoutWidget:
-    """Draw the equilibria of several loads in one diagram."""
-    return bifurcation_diagram(
+    """Draw the equilibria of several loads in one diagram.
+
+    For a rotor that tilts, filled markers are Hopf points of the conical mode.
+    """
+    figure = bifurcation_diagram(
         [result.branches[0] for result in results],
-        'eccentricity',
+        {'eccentricity': 'Eccentricity ratio ε'},
         xlabel=_SPEED,
-        ylabel=_ECCENTRICITY,
         names=[f'F₀* = {result.case.load:g}' for result in results],
     )
+    if MODELS[results[0].study.model].journals == 1:
+        return figure
+    conical = _scatter(
+        'HB',
+        [
+            {
+                'pos': (point.values['speed'], point.values['eccentricity']),
+                'data': 'of the conical mode',
+            }
+            for result in results
+            for point in result.runs[0].points('HB')
+            if result.hopf_mode(point) == 'conical'
+        ],
+        13,
+    )
+    conical.setBrush('k')
+    figure.ci.getItem(2, 0).addItem(conical)
+    figure.ci.getItem(0, 0).addItem(conical, 'The same, conical mode')
+    return figure
 
 
-def overview(results: Sequence[Result]) -> pg.GraphicsLayoutWidget:
-    """Draw the diagrams of many cases in a grid.
+def overviews(results: Sequence[Result]) -> dict[str, pg.GraphicsLayoutWidget]:
+    """Return the diagrams of many cases in grids, by name.
 
-    Each row has one load and each column one unbalance.
+    Each column has one unbalance. For a symmetric rotor there is one grid with
+    a load in each row. A rotor that tilts gets a grid for each load, with a
+    phase of the unbalance in each row; the color then shows the mode.
     """
     loads = sorted({result.case.load for result in results})
+    if MODELS[results[0].study.model].journals == 1:
+        return {
+            'overview': _grid(results, [r.case.load for r in results], 'F₀* =')
+        }
+    return {
+        f'overview_load={load:g}': _grid(
+            chosen := [r for r in results if r.case.load == load],
+            [r.case.phase for r in chosen],
+            'Phase',
+        )
+        for load in loads
+    }
+
+
+def _grid(
+    results: Sequence[Result], rows: Sequence[float], symbol: str
+) -> pg.GraphicsLayoutWidget:
+    """Draw the diagram of each result in its row and the column of a*."""
+    order = sorted(set(rows))
     unbalances = sorted({result.case.unbalance for result in results})
+    tilting = MODELS[results[0].study.model].journals > 1
+    width = 300 if tilting else 230
     figure = _new_figure(
-        230 * len(unbalances), 170 * len(loads) + _LEGEND_HEIGHT
+        width * len(unbalances), 170 * len(order) + 2 * _LEGEND_HEIGHT
     )
     legend = _add_legend(figure, row=0, colspan=len(unbalances))
     axis = None
-    for result in results:
+    for result, value in zip(results, rows, strict=True):
         case = result.case
         axis = _new_axis()
-        axis.setTitle(f'F₀* = {case.load:g}, a* = {case.unbalance:g}')
+        axis.setTitle(
+            f'a* = 0, F₀* = {case.load:g}'
+            if tilting and not case.unbalance
+            else f'{symbol} {value:g}{"°" * tilting}, a* = {case.unbalance:g}'
+        )
         figure.ci.addItem(
             axis,
-            row=1 + loads.index(case.load),
+            row=2 + order.index(value),
             col=unbalances.index(case.unbalance),
         )
-        _draw_branches(axis, result.branches, 'eccentricity', size=8)
+        _draw_branches(
+            axis, result.branches, 'eccentricity', size=8, by_share=tilting
+        )
         axis.getViewBox().setXRange(*result.study.plots.overview_speeds)
         axis.getViewBox().setYRange(0, 1)
     if axis:
         branches = [branch for r in results for branch in r.branches]
         _explain(legend, axis, branches, 'eccentricity')
+        if tilting:
+            colors = _add_legend(figure, row=1, colspan=len(unbalances))
+            for _, color, text in _SHARES:
+                axis.add(np.empty(0), np.empty(0), color=color)
+                colors.addItem(axis.listDataItems()[-1], text)
     return figure
 
 
@@ -159,7 +247,7 @@ def map_figures(result: StabilityMap) -> dict[str, pg.GraphicsLayoutWidget]:
     """
     onset = stability_map(result)
     if result.hopf_speeds:
-        axis = onset.ci.getItem(1, 0)
+        axis = onset.ci.getItem(2, 0)
         axis.getViewBox().setXRange(0, 2 * max(result.hopf_speeds))
     return {'map': stability_map(result), 'onset': onset}
 
@@ -173,8 +261,9 @@ def stability_map(result: StabilityMap) -> pg.GraphicsLayoutWidget:
     """
     figure = _new_figure(*_SIZE)
     axis = _new_axis(_SPEED, 'Unbalance a*')
-    legend = _add_legend(figure, row=0)
-    figure.ci.addItem(axis, row=1, col=0)
+    kinds_legend = _add_legend(figure, row=0)
+    legend = _add_legend(figure, row=1)
+    figure.ci.addItem(axis, row=2, col=0)
     for motion in result.motions:
         rotation = motion.branches[0]
         for stable, (speed, _) in _lines(rotation, 'eccentricity'):
@@ -194,7 +283,7 @@ def stability_map(result: StabilityMap) -> pg.GraphicsLayoutWidget:
                 axis.add(
                     curve.speed, curve.unbalance, color=axis.get_line_color(i)
                 )
-        legend.addItem(
+        kinds_legend.addItem(
             axis.listDataItems()[-1], f'{_MARKERS[kind][1]}, period {period}'
         )
     hopf = _scatter(
@@ -205,38 +294,78 @@ def stability_map(result: StabilityMap) -> pg.GraphicsLayoutWidget:
     return figure
 
 
-def _orbits(runs: Sequence[Run]) -> pg.GraphicsLayoutWidget:
-    """Draw the path of the journal at each special point of the runs."""
+def _orbits(
+    runs: Mapping[int, Run],
+    draw: Callable[[Axis2D, npt.NDArray[np.float64], int], None],
+) -> pg.GraphicsLayoutWidget:
+    """Draw the motion of the rotor at each special point of the runs."""
     shown: list[SpecialPoint] = []
     panels = []
-    for i, run in enumerate(runs):
-        for point in run.points('PD', 'TR', 'LP', 'UZ'):
+    for i, run in runs.items():
+        for point in run.points('PD', 'TR', 'LP', 'BP', 'UZ'):
             # A doubled branch begins and ends at a point of its parent.
             if not any(same_place(point, other) for other in shown):
                 shown.append(point)
-                kind = _MARKERS.get(point.type, ('', 'End'))[1]
-                speed = point.values['speed']
-                panels.append((i, run, point, f'{kind}, Ω* = {speed:.4f}'))
-    angle = np.linspace(0, 2 * math.pi, 181)
-    figure = _panels(len(panels))
-    for number, (i, run, point, title) in enumerate(panels):
+                panels.append((i, run, point))
+    tilting = draw is _draw_rotor
+    figure = _panels(len(panels), _GLYPH if tilting else (_PANEL, _PANEL))
+    for number, (i, run, point) in enumerate(panels):
+        kind = _MARKERS.get(point.type, ('', 'End'))[1]
+        title = f'{kind}, Ω* = {point.values["speed"]:.4f}'
+        if tilting:
+            title += f', conical {point.values["conical_share"]:.2f}'
         axis = _add_panel(
             figure, number, 'ε<sub>x</sub>', 'ε<sub>y</sub>', title
         )
-        axis.add(np.cos(angle), np.sin(angle), color='k', width=1)
-        states = run.solution(point).states
-        axis.add(states[:, 0], states[:, 2], color=axis.get_line_color(i))
+        draw(axis, run.solution(point).states, i)
     return figure
 
 
-def _multipliers(runs: Sequence[Run]) -> pg.GraphicsLayoutWidget:
-    """Draw the Floquet multipliers of each run with the unit circle."""
+def _draw_journal(
+    axis: Axis2D, states: npt.NDArray[np.float64], color: int
+) -> None:
+    """Draw the path of the journal in the bearing."""
+    axis.add(*_circle(), color='k', width=1)
+    axis.add(states[:, 0], states[:, 2], color=axis.get_line_color(color))
+
+
+def _draw_rotor(
+    axis: Axis2D, states: npt.NDArray[np.float64], color: int
+) -> None:
+    """Draw the paths of both journals and the axis of the rotor between them.
+
+    The thin lines are the axis at equal parts of the period: parallel lines
+    are a cylindrical motion, crossing lines a conical one. The dots mark one
+    position.
+    """
+    first = states[:, [0, 2]]
+    second = states[:, [4, 6]] + _BEHIND
+    circle = np.column_stack(_circle())
+    for i in np.linspace(0, len(states) - 1, _AXES + 1).astype(int)[1:]:
+        axis.add(*np.stack((first[i], second[i])).T, color='#b0b0b0', width=1)
+    for bearing, path in ((circle, first), (circle + _BEHIND, second)):
+        axis.add(*bearing.T, color='k', width=1)
+        axis.add(*path.T, color=axis.get_line_color(color))
+    ends = np.stack((first[0], second[0]))
+    axis.add(*ends.T, color='k', width=2)
+    axis.addItem(pg.ScatterPlotItem(*ends.T, size=7, brush='k', pen=None))
+    for side in ('left', 'bottom', 'right', 'top'):
+        axis.hideAxis(side)
+    axis.showGrid(x=False, y=False)
+
+
+def _circle() -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     angle = np.linspace(0, 2 * math.pi, 181)
+    return np.cos(angle), np.sin(angle)
+
+
+def _multipliers(runs: Mapping[int, Run]) -> pg.GraphicsLayoutWidget:
+    """Draw the Floquet multipliers of each run with the unit circle."""
     figure = _panels(len(runs))
-    for number, run in enumerate(runs):
+    for number, (i, run) in enumerate(runs.items()):
         axis = _add_panel(figure, number, 'Re μ', 'Im μ', _title(run))
-        axis.add(np.cos(angle), np.sin(angle), color='k', width=1)
-        color = axis.get_line_color(number)
+        axis.add(*_circle(), color='k', width=1)
+        color = axis.get_line_color(i)
         special = {p.index: p.type for p in run.branch.special_points()}
         values = np.concatenate([s.values for s in run.spectra])
         axis.addItem(
@@ -262,9 +391,11 @@ def _multipliers(runs: Sequence[Run]) -> pg.GraphicsLayoutWidget:
 
 def _title(run: Run) -> str:
     """Return the name of a run for a plot: `period-2-no2` is `Period 2 (2)`."""
-    if run.name == 'rotation':
-        return 'Period 1'
-    name, _, number = run.name.partition('-no')
+    if run.name.startswith('whirl') and 'conical_share' in run.branch.columns:
+        # The first point is the equilibrium, which has no share.
+        share = run.branch['conical_share'][1]
+        return f'{mode_name(share)} whirl'.capitalize()
+    name, _, number = run.name.replace('rotation', 'period-1').partition('-no')
     title = name.replace('-', ' ').capitalize()
     return f'{title} ({number})' if number else title
 
@@ -286,6 +417,7 @@ def _new_axis(xlabel: str = '', ylabel: str = '') -> Axis2D:
     axis = Axis2D(index=0)
     if xlabel:
         axis.xlabel = xlabel
+    if ylabel:
         axis.ylabel = ylabel
     axis.x_axis.enableAutoSIPrefix(enable=False)
     axis.y_axis.enableAutoSIPrefix(enable=False)
@@ -293,10 +425,12 @@ def _new_axis(xlabel: str = '', ylabel: str = '') -> Axis2D:
     return axis
 
 
-def _panels(count: int) -> pg.GraphicsLayoutWidget:
-    """Return a figure for a number of square panels."""
+def _panels(
+    count: int, size: tuple[int, int] = (_PANEL, _PANEL)
+) -> pg.GraphicsLayoutWidget:
+    """Return a figure for a number of panels of equal size."""
     return _new_figure(
-        _PANEL * min(count, _COLUMNS), _PANEL * math.ceil(count / _COLUMNS)
+        size[0] * min(count, _COLUMNS), size[1] * math.ceil(count / _COLUMNS)
     )
 
 
@@ -341,13 +475,26 @@ def _scatter(
 
 
 def _draw_branches(
-    axis: Axis2D, branches: Sequence[Branch], y: str, *, size: int = 13
+    axis: Axis2D,
+    branches: Sequence[Branch],
+    y: str,
+    *,
+    size: int = 13,
+    by_share: bool = False,
 ) -> None:
+    """Draw the branches that have a column `y`, each in its own color.
+
+    With `by_share` the color shows the conical share, and equilibria are black.
+    """
     for i, branch in enumerate(branches):
-        for stable, line in _lines(branch, y):
-            axis.add(
-                *line, style=_LINES[stable][0], color=axis.get_line_color(i)
-            )
+        if by_share:
+            share = 'conical_share' in branch.columns
+            parts = _split(branch) if share else [(branch, 'k')]
+        else:
+            parts = [(branch, axis.get_line_color(i))]
+        for part, color in parts:
+            for stable, line in _lines(part, y):
+                axis.add(*line, style=_LINES[stable][0], color=color)
     # Markers come after all lines, to lie on top of them.
     for kind in _MARKERS:
         points = [
@@ -359,6 +506,7 @@ def _draw_branches(
                 'data': p.label,
             }
             for branch in branches
+            if _column(branch, y) in branch.columns
             for p in branch.special_points()
             if p.type == kind
         ]
@@ -436,16 +584,44 @@ def _lines(
     """Split a branch into lines of equal stability that join up.
 
     A step has the stability of the point where it ends: AUTO does not know
-    that of the first point on a branch that starts at a Hopf point.
+    that of the first point on a branch that starts at a Hopf point. A branch
+    without the column has no lines.
     """
+    if _column(branch, y) not in branch.columns:
+        return []
     curve = (branch[branch.columns[0]], branch[_column(branch, y)])
     if branch.stable is None:
         return [(None, curve)]
+    # Whirl begins in an equilibrium, which has no conical share.
+    first = 1 if y == 'conical_share' else 0
     stable = branch.stable[1:]
     changes = np.flatnonzero(np.diff(stable)) + 1
-    bounds = [0, *changes.tolist(), len(stable)]
+    bounds = [first, *changes[changes > first].tolist(), len(stable)]
     return [
         (bool(stable[a]), (curve[0][a : b + 1], curve[1][a : b + 1]))
+        for a, b in itertools.pairwise(bounds)
+        if b > a
+    ]
+
+
+def _split(branch: Branch) -> list[tuple[Branch, str]]:
+    """Split a branch into parts with the same color for the conical share."""
+    limits = [limit for limit, *_ in _SHARES[:-1]]
+    level = np.digitize(branch['conical_share'], limits)
+    level[0] = level[1]  # a branch can start in an equilibrium, without share
+    bounds = [0, *(np.flatnonzero(np.diff(level)) + 1), len(level)]
+    return [
+        (
+            dataclasses.replace(
+                branch,
+                # One point more, so that the parts join up.
+                data=branch.data[a : b + 1],
+                stable=None
+                if branch.stable is None
+                else branch.stable[a : b + 1],
+            ),
+            _SHARES[level[a]][1],
+        )
         for a, b in itertools.pairwise(bounds)
         if b > a
     ]
