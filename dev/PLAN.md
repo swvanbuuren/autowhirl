@@ -1,7 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 18, 2026-12-27. Phase 0 is done, released as v0.1.0; phase 1 is
-implemented and its theory pages are reviewed (section 9).
+Draft 20, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 and 2 are
+implemented (section 9).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -19,7 +19,8 @@ material only: nothing from it is copied in, wrapped or called.
   equations are in the documentation (section 7). Code and tests cite those
   equations by label.
 - **One command per task.** mise bootstraps the toolchain and runs every task:
-  build, test, lint, docs and examples (section 6).
+  build, test, lint, docs, the example and one task per rotor-bearing model
+  (section 6).
 - **Every analysis ends in plots.** Each study and example shows preconfigured
   plots, such as its bifurcation diagram, without any plotting code from the
   user (section 8).
@@ -230,6 +231,8 @@ force **and** derivatives, not only the assembly of the equations.
   not ask for derivatives (`ijac = 0`).
 - **Compiler settings are part of the design.** Measure `-O2`, `-O3`, FMA and
   vectorization (`-march=x86-64-v3`, which needs a CPU check or a fallback).
+  For the short bearing only FMA helps, and only in the series (30%), so the
+  build keeps plain `-O3` ([notes](notes/short-bearing-kernel.md)).
   Do not use `-ffast-math`: it may reorder operations that were ordered for
   accuracy, and it breaks the handling of singular states.
 
@@ -263,13 +266,13 @@ accuracy comes from the formulas, so each theory page states:
 
 **Checks for every kernel**
 
-- Derivatives agree with dual numbers to near rounding error, and with
-  central differences as a second check. The short bearing is also compared
-  with the legacy Jacobian.
+- Derivatives agree with dual numbers to near rounding error. The high-precision
+  reference below is the second, independent check. The short bearing is also
+  compared with the legacy Jacobian.
 - Force and derivatives agree with a high-precision reference over the whole
   range, including close to the singular states and to the wall.
-- A CTest inspects the compiled kernel: no backward jumps, and no calls
-  except the allowed elementary functions.
+- A test inspects the compiled kernel (`tests/test_kernels.py`): no loops, and no
+  calls except the allowed elementary functions.
 - Benchmarks record the time for the force alone and for force plus
   derivatives, compared with a plain loop version of the same equations.
   They also record compile time and code size, because full unrolling can
@@ -403,8 +406,8 @@ until a bifurcation speed shifts by more than 0.1 %.
 
 ## 6. Toolchain and project bootstrap
 
-[Setup and tasks](../docs/development/setup.md) describes the installation, the
-[tasks](../docs/development/setup.md#tasks), the
+[Setup](../docs/development/setup.md) describes the installation, the
+[tasks](../docs/tasks.md), the
 [git hooks](../docs/development/setup.md#commits-and-git-hooks),
 [releases](../docs/development/setup.md#releases) and
 [CI](../docs/development/setup.md#continuous-integration). This section holds
@@ -505,13 +508,43 @@ Consequences and limits:
 
 ### Tasks, hooks and releases
 
-- **Examples** save their plots and open them only with `--show`, so they run
-  in CI. Every later task or command that makes plots gets the same option.
-- **Rebuild only what changed.** `examples` builds the models and the Python
-  module, not the C++ tests with Catch2. `configure` runs CMake in the real path
-  of the checkout, because another path through a symbolic link would rebuild
-  everything. No compiler cache: ccache does not support Fortran, and with the
-  above only a first build or a compiler upgrade would gain from it.
+People type these tasks, so their names are short and follow one pattern. The
+published overview is [Tasks](../docs/tasks.md): a new task or option is finished
+only when it is listed there. A test checks this for the tasks.
+
+- **`example`** runs only the AUTO demo `ab`.
+- **One task per rotor-bearing model,** named `<rotor>:<bearing>`:
+
+  | Bearing | Symmetric rotor `sym` | Misaligned rotor `mis` |
+  |---|---|---|
+  | Short | `sym:short` (phase 2) | `mis:short` (phase 5) |
+  | Long | `sym:long` (phase 4) | `mis:long` (phase 5) |
+  | Hybrid | `sym:hybrid` (phase 4) | `mis:hybrid` (phase 5) |
+  | Galerkin | `sym:galerkin` (phase 6) | `mis:galerkin` (phase 6) |
+
+- **Options instead of more tasks.** All model tasks share the same options,
+  each added in the phase that needs it. Without options a task runs the Hopf
+  study of its model, which is quick enough for `check` and CI.
+
+  | Option | Effect | Phase |
+  |---|---|---|
+  | `--show` | Open the plots in a window | 2 |
+  | `--load`, `--kappa` | Choose the load and the slenderness | 2 |
+  | `--unbalance` | Run the case with this unbalance | 3 |
+  | `--sweep` | Run all cases of the model and plot the overview grid | 3 |
+  | `--contact` | Add asperity contact | 4 |
+  | `--tilt` | Choose the misalignment (`mis` only) | 5 |
+
+- **`bench`** runs the kernel benchmarks (section 5). It is not part of `check`,
+  because timings on a shared CI machine are not reliable.
+- **Plots** are always saved and opened only with `--show`, so every task that
+  makes them runs in CI.
+- **Rebuild only what changed.** `example` and the model tasks build the models
+  and the Python module, not the C++ tests with Catch2. `configure` runs CMake
+  in the real path of the checkout, because another path through a symbolic
+  link would rebuild everything. No compiler cache: ccache does not support
+  Fortran, and with the above only a first build or a compiler upgrade would
+  gain from it.
 - **Git hooks** run only quick checks, with the linter versions of
   `mise run lint`. Tests are too slow for a hook; they run in CI on pull
   requests. The commit message check is there because the release tooling
@@ -529,7 +562,8 @@ documentation; planning material lives in `dev/` (section 8), so it never ends
 up on the site.
 
     docs/
-      index.md               overview, quick start (mise install, mise run examples)
+      index.md               overview, quick start (mise install, mise run example)
+      tasks.md               all tasks with their options, output and results
       theory/
         scaling.md           dimensionless quantities, the single convention
         reynolds.md          Reynolds equation, film thickness, cavitation (Gümbel)
@@ -575,13 +609,14 @@ procedure and the list of sources are in the `documentation` skill.
 
 ## 8. Repository layout
 
-[Setup and tasks](../docs/development/setup.md#layout) lists the published
+[Setup](../docs/development/setup.md#layout) lists the published
 directories. In addition, or still planned:
 
     cpp/include/autowhirl/  bearings/, contact/, rotors/,
                             linalg/ (compile-time solvers), dual.hpp
     tests/reference/        compact 2014 data
-    studies/                TOML study files
+    studies/                one Python script per model task; TOML study files
+                            replace them in phase 3
     .github/                CI workflow and its mise setup action
     tools/                  doctor.sh, release and commit checks,
                             reference-data extraction
@@ -605,7 +640,7 @@ directories. In addition, or still planned:
 | `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade, two-parameter curves) from a TOML study file; each recipe names its default plots |
 | `branch.py` | `Branch` and `Point` objects: data, stability, bifurcation labels, multipliers |
 | `plotting.py` | The preconfigured plots (below) with mlpyqtgraph: on screen or saved to file |
-| `cli.py` | `autowhirl run studies/x.toml` runs and plots; `autowhirl plot <result>` plots a stored result again |
+| `cli.py` | `autowhirl run studies/x.toml` runs and plots, also behind the model tasks (section 6); `autowhirl plot <result>` plots a stored result again |
 
 Every result directory stores the study file, the exact constants, the model
 build hash and the git revision, plus its plots.
@@ -659,8 +694,8 @@ MATLAB behavior to match:
 | Phase | Work | Done when |
 |---|---|---|
 | **0. Skeleton and toolchain** | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, git hooks, release tooling, AUTO's `ab` demo as a C++ model run from Python | Done: v0.1.0 |
-| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run examples` saves the diagram of the AUTO demo, also in CI. Done: pages reviewed 2026-12-27 |
-| **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass |
+| **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run example` saves the diagram of the AUTO demo, also in CI. Done: pages reviewed 2026-12-27 |
+| **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module. Hopf study in AUTO (below). Tasks `example`, `sym:short` and `bench` | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass; the Hopf study matches the theory page and is documented. Done: implemented 2026-12-28 |
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study |
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results; derivatives match dual numbers; default plots show both bearings |
@@ -670,6 +705,20 @@ MATLAB behavior to match:
 A phase is done only when its results are in the documentation (section 7), its
 known problems (below) are solved and the references to `archive/` that it no
 longer needs are gone (section 3).
+
+Hopf study for phase 2, run by `mise run sym:short`: the first use of the
+analytical derivatives inside AUTO, before the 2014 cases of phase 3.
+
+- Balanced rotor (4 states, a = 0) on short bearings with κ = 1/2 and
+  `JAC = 1`, for F0 = 0.5, 1, 2, 3, 4, 5, 6, 7 and 8.
+- AUTO follows the equilibria from speed 0.01 to 20 and detects the Hopf points.
+  The start is the closed-form equilibrium of the short bearing; the general
+  start solutions remain in phase 3.
+- The Hopf speeds match the table on the
+  [rotor page](../docs/theory/rotor-symmetric.md#equilibrium-and-its-stability),
+  which was calculated without AUTO, to all its digits.
+- Its plot, eccentricity against speed with stability and Hopf points, and a
+  discussion go on that page.
 
 Trial cases for phase 3:
 
@@ -696,7 +745,6 @@ it in `docs/numerics/auto/`.
 
 | Problem | Consequence | Solution | Phase |
 |---|---|---|---|
-| The C++ interface ignores `ijac` and supplies no derivatives, so runs need `JAC = 0` | Inaccurate finite differences (section 5) | Fill `dfdu` and `dfdp` in the interface as `ijac` asks; make `JAC = 1` the default for models with derivatives | 2 |
 | `run` returns normally when AUTO stops with `MX` | A branch that ended too early looks complete | Report it in `RunResult` with a warning; keep the branch, do not raise | 3 |
 | `NMX` has no limit by default, and `fort.9` is not limited either | A run can continue until the timeout; one wrote 669 MB in 20 s | Make `NMX` required | 3 |
 | With `ITNW` below 3 AUTO enlarges a failed step and can retry forever | The run hangs until the timeout | Require `ITNW >= 3` in `Constants` | 3 |
@@ -714,6 +762,7 @@ it in `docs/numerics/auto/`.
 | Greenwood-Williamson contact with optional Coulomb friction | Section 5 |
 | Platform | Section 1 |
 | Tools, compilers, newest versions, C++ tests and checks, git hooks, releases | Section 6 |
+| Short task names: `example`, and one task `<rotor>:<bearing>` per model | Section 6 |
 | Preconfigured plots for every study recipe and example | Section 8 |
 
 Not recorded elsewhere:

@@ -80,8 +80,8 @@ The period of the orbits explains why their branch ends:
 
 ## Running the demo
 
-`mise run examples` repeats both runs and saves the diagrams in
-`build/examples/plots/`. With `mise run examples --show` they also open in a
+`mise run example` repeats both runs and saves the diagrams in
+`build/example/plots/`. With `mise run example --show` they also open in a
 window:
 
 | Action | Effect |

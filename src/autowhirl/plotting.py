@@ -38,7 +38,12 @@ _LEGEND_HEIGHT = 30
 
 
 def bifurcation_diagram(
-    branches: Sequence[Branch], y: str, *, xlabel: str, ylabel: str
+    branches: Sequence[Branch],
+    y: str,
+    *,
+    xlabel: str,
+    ylabel: str,
+    names: Sequence[str] = (),
 ) -> pg.GraphicsLayoutWidget:
     """Draw branches against their continuation parameter.
 
@@ -53,6 +58,8 @@ def bifurcation_diagram(
             periodic orbits are drawn with their maximum, `MAX U(1)`.
         xlabel: name and symbol of the parameter.
         ylabel: name and symbol of `y`.
+        names: legend text of each branch; without it the legend explains only
+            the markers and line styles.
     """
     _start_qt()
     axis = Axis2D(index=0)  # first: loads mlpyqtgraph, which sets the colors
@@ -66,7 +73,7 @@ def bifurcation_diagram(
     legend = pg.LegendItem(colCount=len(_MARKERS) + len(_LINES))
     legend.setMaximumHeight(_LEGEND_HEIGHT)
     figure.ci.addItem(legend, row=0, col=0)
-    figure.ci.addItem(axis, row=1, col=0)
+    figure.ci.addItem(axis, row=2, col=0)
 
     for i, branch in enumerate(branches):
         for stable, line in _lines(branch, y):
@@ -107,6 +114,13 @@ def bifurcation_diagram(
             # An empty line gives the legend a neutral color.
             axis.add(np.empty(0), np.empty(0), style=style, color='k')
             legend.addItem(axis.listDataItems()[-1], text)
+    if names:
+        colors = pg.LegendItem(colCount=len(names))
+        colors.setMaximumHeight(_LEGEND_HEIGHT)
+        figure.ci.addItem(colors, row=1, col=0)
+        for i, name in enumerate(names):
+            axis.add(np.empty(0), np.empty(0), color=axis.get_line_color(i))
+            colors.addItem(axis.listDataItems()[-1], name)
     return figure
 
 

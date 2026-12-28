@@ -15,7 +15,7 @@ Supported platform: Debian-based Linux on x86-64.
 git clone https://github.com/swvanbuuren/autowhirl.git
 cd autowhirl
 mise trust && mise install   # compilers and build tools
-mise run examples            # build everything and run the example
+mise run example             # build everything and run the example
 ```
 
 This runs [`examples/ab_demo.py`](examples/ab_demo.py): a continuation of
@@ -33,17 +33,24 @@ It prints the special points AUTO found on the branch of equilibria:
 
 Two folds (LP) and a Hopf bifurcation (HB). A second run follows the periodic
 orbits that begin at the Hopf point. The bifurcation diagrams are saved in
-`build/examples/plots`; `mise run examples --show` also opens them in a window to
-zoom in. AUTO's files for the runs are in `build/examples/ab` and
-`build/examples/ab-orbits`.
+`build/example/plots`; `mise run example --show` also opens them in a window to
+zoom in. AUTO's files for the runs are in `build/example/ab` and
+`build/example/ab-orbits`.
 
-Run `mise tasks` for an overview of all available tasks.
+The analyses have one task per rotor and bearing type:
+
+```sh
+mise run sym:short           # symmetric rotor on short bearings
+```
+
+[Tasks](https://swvanbuuren.github.io/autowhirl/tasks/) describes all tasks with
+their options and results; `mise tasks` lists them in the terminal.
 
 ## Documentation
 
 The full documentation is at <https://swvanbuuren.github.io/autowhirl/>. To
 work on autowhirl itself, see
-[Setup and tasks](https://swvanbuuren.github.io/autowhirl/development/setup/).
+[Setup](https://swvanbuuren.github.io/autowhirl/development/setup/).
 
 ## License
 

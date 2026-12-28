@@ -121,16 +121,36 @@ description = 'Serve the documentation with live reload'
 depends = ['sync']
 run = 'uv run --no-sync zensical serve'
 
-[tasks.examples]
-description = 'Run the example studies'
+[tasks.example]
+description = 'Run the AUTO demo "ab" and plot it'
 depends = ['build:auto', 'sync']
 usage = 'flag "--show" help="Open the plots in a window, to zoom and inspect"'
 run = 'uv run --no-sync python examples/ab_demo.py ${usage_show:+--show}'
 
+# One task per rotor-bearing model, <rotor>:<bearing>, all with the same
+# options (dev/PLAN.md section 6).
+[tasks."sym:short"]
+description = 'Symmetric rotor on short bearings: Hopf points for a range of loads'
+depends = ['build:auto', 'sync']
+usage = '''
+flag "--load <load>" help="Only this load F0* (default: 0.5 to 8)"
+flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
+flag "--show" help="Open the plots in a window, to zoom and inspect"
+'''
+run = 'uv run --no-sync python studies/sym_short.py ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_show:+--show}'
+
+[tasks.bench]
+description = 'Time the kernels, and report their compile time and code size'
+depends = ['build']
+run = 'bash tools/bench.sh'
+
 [tasks."docs:figures"]
-description = 'Run the examples and update their diagrams in the documentation'
-depends = ['examples']
-run = 'cp build/examples/plots/ab*.png docs/numerics/auto/figures/'
+description = 'Run the example and the models, and update their diagrams in the documentation'
+depends = ['example', 'sym:short']
+run = [
+  'cp build/example/plots/ab*.png docs/numerics/auto/figures/',
+  'cp build/sym-short/plots/equilibria.png docs/theory/figures/sym-short-equilibria.png',
+]
 
 [tasks.release]
 description = 'Show the next version and its release notes'
@@ -141,7 +161,7 @@ description = 'Create the GitHub release if one is due (CI on main only)'
 run = 'bash tools/release.sh --publish'
 
 [tasks.check]
-description = 'Everything CI runs: lint, build, tests, examples and docs'
+description = 'Everything CI runs: lint, build, tests, example, models and docs'
 # In sequence, so parallel tasks never rebuild the Python module at once.
 # CI (.github/workflows/ci.yml) runs the same tasks, one job each.
 run = [
@@ -149,6 +169,7 @@ run = [
   'mise run lint:commits',
   'mise run test',
   'mise run test:sanitize',
-  'mise run examples',
+  'mise run example',
+  'mise run sym:short',
   'mise run docs',
 ]

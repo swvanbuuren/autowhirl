@@ -1,4 +1,4 @@
-# Setup and tasks
+# Setup
 
 Supported platform: Debian-based Linux (Debian 12+, Ubuntu 22.04+) on
 x86-64.
@@ -51,29 +51,10 @@ existing build directory, so after a compiler upgrade, remove `build/release` an
 
 ## Tasks
 
-| Task | Does |
-|---|---|
-| `mise run doctor` | Check the platform, the pinned tools and the host packages |
-| `mise run setup` | `doctor`, `build`, then `hooks` |
-| `mise run hooks` | Install the git hooks |
-| `mise run sync` | Install Python, the Python tools and the package with its module (uv) |
-| `mise run build` | Build AUTO, the model executables and C++ tests (CMake, `build/release`), then the Python environment and module (uv) |
-| `mise run build:auto` | Build only AUTO and the model executables, without the C++ tests |
-| `mise run test` | CTest and pytest |
-| `mise run test:sanitize` | The C++ tests with AddressSanitizer, UBSan and GCC's static analyzer |
-| `mise run lint` | ruff, ty, clang-format, shellcheck and arbitre checks |
-| `mise run lint:commits` | Check the commit messages that are not on `origin/main` yet |
-| `mise run format` | Format Python and C++ sources |
-| `mise run docs` | Build this site into `site/` |
-| `mise run docs:serve` | Serve this site with live reload |
-| `mise run docs:figures` | Run the examples and copy their diagrams into `docs/`; run it when results change and commit the images |
-| `mise run examples` | Run the examples in `examples/` and save their plots in `build/examples/plots/`; `--show` also opens them in a window |
-| `mise run release` | Show the next version and its release notes |
-| `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |
-| `mise run check` | lint, lint:commits, test, test:sanitize, examples and docs in sequence: what CI runs |
+[Tasks](../tasks.md) lists all tasks and their options.
 
 Tasks build only what changed. AUTO and Catch2 take more than a minute, but only
-the first time. After that, `mise run examples` takes about a second if only
+the first time. After that, `mise run example` takes about a second if only
 Python changed, and about 12 seconds after a change in `cpp/include/`, most of
 it for the Python module. If the checkout can be reached by several paths, for
 example through a symbolic link, open its real path in the editor: the tasks use
@@ -137,10 +118,11 @@ in `pyproject.toml` is a placeholder that packaging requires.
 
 GitHub Actions (`.github/workflows/ci.yml`) installs mise and the tools from
 `mise.lock`, then runs the same tasks in parallel jobs: `lint`;
-`lint:commits` (pull requests); `setup`, `test`, `test:sanitize` and `examples`; `docs`. Pushes
-to `main` also publish the site to GitHub Pages and create a release if one is
-due. Apart from installing the Qt libraries, CI has no commands of its own: to
-change what it does, change the task in `mise.toml`.
+`lint:commits` (pull requests); `setup`, `test`, `test:sanitize`, `example` and
+the [analyses](../tasks.md#analyses); `docs`. Pushes to `main` also publish the
+site to GitHub Pages and create a release if one is due. Apart from installing
+the Qt libraries, CI has no commands of its own: to change what it does, change
+the task in `mise.toml`.
 
 ## Layout
 
@@ -153,7 +135,8 @@ change what it does, change the task in `mise.toml`.
 | `cmake/` | AUTO-07p and Catch2 builds |
 | `src/autowhirl/` | Python package |
 | `tests/` | Python tests |
-| `tests/reference/` | Results of the 2014 analysis that the tests compare with |
-| `examples/` | Example scripts |
+| `tests/reference/` | Data that the tests compare with: results of the 2014 analysis and forces in extended precision |
+| `examples/` | The AUTO demo |
+| `studies/` | One script per analysis, behind its [task](../tasks.md#analyses) |
 | `tools/` | Scripts behind the mise tasks |
 | `docs/` | This documentation |
