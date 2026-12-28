@@ -1,0 +1,3 @@
+# autowhirl.cli
+
+::: autowhirl.cli

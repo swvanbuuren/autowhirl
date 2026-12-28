@@ -1,6 +1,6 @@
 ---
 name: documentation
-description: Write, update, fix, check or verify the published documentation in docs/ (theory, numerics, API and development pages, zensical.toml navigation). Use for any change to docs/, when a code change makes a page outdated, when a theory page is needed before a model is implemented, and when asked whether the documentation is correct, complete, readable or renders properly.
+description: Write, update, fix, check or verify the published documentation in docs/ (theory, results, numerics, API and development pages, zensical.toml navigation). Use for any change to docs/, when a code change makes a page outdated, when a theory page is needed before a model is implemented, and when asked whether the documentation is correct, complete, readable or renders properly.
 argument-hint: "[write|update|fix|check] [page or topic]"
 ---
 
@@ -54,17 +54,24 @@ the page. `docs/` holds published material only; notes go in `dev/`.
 A theory page contains the assumptions, the governing equations with their
 scaling and boundary conditions, the solution, its limits, the source of each
 main result (thesis equation number or literature), and the checks that will
-validate the implementation. Once the model runs, it also gets a "Results"
-section (below). Leave out long algebra, but keep each step that a
-reader needs to reproduce the result.
+validate the implementation. Leave out long algebra, but keep each step that a
+reader needs to reproduce the result. It treats one rotor or one bearing, and
+holds only what follows from the equations without AUTO.
 
-**Results.** Every example, study or model that produces results shows them on
-the page of its theory, or on the page of the demo, as in
-`docs/numerics/auto/demo.md`:
+**Results** belong to a combination of rotor and bearing, never to a theory page.
+Each task `<rotor>:<bearing>` has its page `docs/results/<rotor>/<bearing>.md`,
+linked from the table in `docs/results/index.md` and from both theory pages;
+`docs/results/symmetric/short.md` is the example. Asperity contact is a section
+on that page. Results about the method (settings, the AUTO demo) stay in
+`docs/numerics/`. A results page shows:
 
 - the diagrams, each introduced by a sentence and with alternative text that
   states what it shows;
-- the parameter values, and the command that reproduces the results;
+- the parameter values;
+- **for every result, how to reproduce it:** a box `!!! example "Reproduce this
+  result"` with the `mise run` command, its duration, and where the reader finds
+  the numbers (printed points) and the diagram (file). Run each command and
+  compare its output with the page. If no task gives a number, say so;
 - a discussion: observation, explanation from the theory, consequence;
 - the comparison with theory or reference data, and the known limitations.
 

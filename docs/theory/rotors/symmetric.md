@@ -3,7 +3,8 @@
 The symmetric rotor is the simplest rotor-bearing system: a rigid rotor on two
 identical journal bearings, with load and unbalance in the middle. This
 page states its equations of motion, the autonomous form that AUTO-07p
-needs, and the derivatives of that form.
+needs, and the derivatives of that form. The motion that follows from them is shown
+in the [results](../../results/index.md), per type of bearing.
 
 ## Assumptions
 
@@ -21,7 +22,7 @@ needs, and the derivatives of that form.
 ## Equations of motion
 
 Each bearing exerts the force \(\boldsymbol F\) on the rotor. With the
-[scaling](scaling.md#reference-frequency-and-load) for which the load becomes one,
+[scaling](../scaling.md#reference-frequency-and-load) for which the load becomes one,
 the equations of motion read (thesis eq. 6.1)
 
 \begin{equation}
@@ -35,7 +36,7 @@ the equations of motion read (thesis eq. 6.1)
 \end{equation}
 
 where \(F^*_x\) and \(F^*_y\) are the force components of one bearing, for example
-of the [short bearing](short-bearing.md#force). They depend on
+of the [short bearing](../bearings/short.md#force). They depend on
 \(\boldsymbol\varepsilon\), \(\boldsymbol\varepsilon'\) and \(\Omega^*\).
 
 ## AUTO form
@@ -108,7 +109,7 @@ J_{yx} & J_{yx'} & J_{yy} & J_{yy'} & \Omega^{*2}a^* & 0 \\
 \end{equation}
 
 with \(J_{55} = 1 - 3u_5^2 - u_6^2\), \(J_{66} = 1 - u_5^2 - 3u_6^2\) and, from the
-[derivatives of the bearing force](short-bearing.md#derivatives),
+[derivatives of the bearing force](../bearings/short.md#derivatives),
 
 \[
 J_{ij} = \frac{2}{F_0^*}\frac{\partial F^*_i}{\partial\varepsilon_j}, \qquad
@@ -140,7 +141,7 @@ f_6 & -u_5 & 0 & 0 & 0
 Without unbalance the rotor can rest in an equilibrium, in which each bearing
 carries half the load: \(F^*_x = 0\) and \(F^*_y = \tfrac12 F_0^*\). On short
 bearings its eccentricity ratio and attitude angle follow from the
-[steady-state load](short-bearing.md#steady-state) with
+[steady-state load](../bearings/short.md#steady-state) with
 \(W^* = \tfrac12 F_0^*\).
 
 The equilibrium is stable as long as all eigenvalues of the first four rows and
@@ -195,43 +196,12 @@ For other slenderness the limit is \(F_0^*\kappa^2 = 0.316\), because load and
 slenderness occur only in this combination when \(a^* = 0\).
 
 The type of the bifurcation is more sensitive to the model than its speed. With
-[pressure boundaries that stay at \(0\) and \(\pi\)](reynolds.md#cavitation) for a
+[pressure boundaries that stay at \(0\) and \(\pi\)](../reynolds.md#cavitation) for a
 moving journal, all Hopf points remain the same, but the limit moves to
 \(F_0^* = 3.4\). This value agrees with van Breemen (2016, fig. 4.2), who uses
 that model. For a finite bearing with \(L/D = 1\) and \(F_0^* = 1\), the thesis
 (sec. 6.1.2) finds a subcritical bifurcation as well, at \(\Omega^* = 2.526\)
 instead of 2.735.
-
-## Results
-
-The equilibria and Hopf points of the balanced rotor were calculated with
-AUTO-07p, for short bearings with \(\kappa = \tfrac12\) and loads from
-\(F_0^* = 0.5\) to 8. AUTO follows each equilibrium from \(\Omega^* = 0.01\) to 20,
-with the first four equations of \(\eqref{eq:symmetric-rotor-auto}\) and the
-derivatives \(\eqref{eq:symmetric-rotor-dfdu}\) and
-\(\eqref{eq:symmetric-rotor-dfdp}\). `mise run sym:short` repeats the calculation
-([options](../tasks.md#options)).
-
-![Eccentricity ratio against speed for nine loads: each curve falls with increasing speed and becomes unstable at a Hopf point, at a speed between 2.5 and 2.8](figures/sym-short-equilibria.png)
-
-- **Equilibrium.** The journal rests near the wall at low speed and approaches the
-  bearing center with increasing speed, because the load capacity
-  is proportional to the speed. A heavier load needs a larger eccentricity ratio.
-- **Loss of stability.** Every equilibrium becomes unstable at one Hopf point and
-  remains unstable up to the highest speed. Above
-  \(\Omega^* \approx 2.76\) a rotor with any of these loads therefore whirls.
-- **Small influence of the load.** The load increases by a factor 16, but the
-  Hopf speed varies only between 2.53 and 2.76, with the minimum near
-  \(F_0^* = 6\).
-- **Comparison.** Speed, eccentricity ratio and whirl frequency at the Hopf points
-  agree in all digits with the
-  [table above](#equilibrium-and-its-stability), which was calculated
-  without AUTO.
-
-The calculation shows where whirl begins, but not its amplitude, nor whether it
-already exists below the Hopf point ([onset of whirl](#onset-of-whirl)). At
-\(L/D = 1\) the short bearing overestimates the load capacity, so the values are
-[qualitative](short-bearing.md#validity).
 
 ## Checks
 
@@ -240,7 +210,11 @@ The implementation is validated with:
 - dual numbers for
   \(\eqref{eq:symmetric-rotor-dfdu}\) and \(\eqref{eq:symmetric-rotor-dfdp}\);
 - the equilibrium from the steady-state load;
-- the Hopf points and the type of the bifurcation given above.
+- the Hopf points and the type of the bifurcation given above;
+- an [earlier calculation](../../results/symmetric/short.md#comparison-with-an-earlier-calculation)
+  of the periodic orbits and their bifurcations;
+- Floquet multipliers from a
+  [time integration](../../numerics/accuracy.md#independent-check-of-the-stability).
 
 ## References
 

@@ -4,6 +4,7 @@ Every run gets a fresh directory with:
 
 - `fort.2`: the constants, written from a `Constants` object;
 - `fort.3`: the start solution, if the run restarts from one;
+- `start.dat`: the start orbit, if the run begins with one;
 - `fort.7`, `fort.8`, `fort.9`: branch, solutions and diagnostics (AUTO);
 - `auto.log`: AUTO's terminal output.
 """
@@ -11,9 +12,12 @@ Every run gets a fresh directory with:
 import os
 import shutil
 import subprocess
-import tempfile
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
+
+import numpy as np
+import numpy.typing as npt
 
 from autowhirl.auto.constants import Constants
 from autowhirl.auto.files import read_branches
@@ -68,33 +72,42 @@ def find_executable(model: str) -> Path:
 def run(
     model: str,
     constants: Constants,
-    workdir: Path | None = None,
-    start: Path | None = None,
+    workdir: Path,
+    *,
+    start: Path | npt.NDArray[np.float64] | None = None,
     timeout: float = 600.0,
 ) -> RunResult:
     """Run AUTO for a model and read the branches it computed.
 
+    Gives a warning if AUTO stopped because it did not converge; the branches
+    then end too early.
+
     Args:
         model: model name; the executable is `auto-<model>`.
-        constants: AUTO constants, written to `fort.2`. Without `JAC`, AUTO
-            uses the derivatives that the model supplies (`JAC = 1`).
-        workdir: new or empty directory for the run; a temporary directory
-            is created when omitted.
-        start: solution file to restart from, copied to `fort.3`.
+        constants: AUTO constants, written to `fort.2`. They must limit the
+            number of steps (`NMX`). Without `JAC`, AUTO uses the derivatives
+            that the model supplies (`JAC = 1`).
+        workdir: new or empty directory for the run.
+        start: solution file to restart from, copied to `fort.3`; or a
+            periodic orbit to start from (`IRS = 0`), with one row per time
+            over exactly one period: the time and the states.
         timeout: seconds before the run is stopped.
     """
     executable = find_executable(model)
-    if workdir is None:
-        workdir = Path(tempfile.mkdtemp(prefix=f'autowhirl-{model}-'))
+    if constants.NMX is None:
+        raise ValueError('set NMX: without it AUTO has no step limit')
     workdir.mkdir(parents=True, exist_ok=True)
     if any(workdir.iterdir()):
         raise AutoError(f'work directory {workdir} is not empty')
 
     if constants.JAC is None:
         constants = constants.updated(JAC=1)
-    constants.write(workdir / 'fort.2')
-    if start is not None:
+    if isinstance(start, Path):
         shutil.copyfile(start, workdir / 'fort.3')
+    elif start is not None:
+        np.savetxt(workdir / 'start.dat', start, fmt='%.17e')
+        constants = constants.updated(dat='start.dat')
+    constants.write(workdir / 'fort.2')
 
     try:
         completed = subprocess.run(
@@ -117,6 +130,10 @@ def run(
             f'{model} failed with exit code {completed.returncode} '
             f'in {workdir}:\n{tail}'
         )
-    return RunResult(
-        workdir=workdir, branches=tuple(read_branches(branch_file)), log=log
-    )
+    branches = tuple(read_branches(branch_file))
+    if any(p.type == 'MX' for b in branches for p in b.special_points()):
+        warnings.warn(
+            f'{model}: AUTO did not converge and stopped early, see {workdir}',
+            stacklevel=2,
+        )
+    return RunResult(workdir=workdir, branches=branches, log=log)

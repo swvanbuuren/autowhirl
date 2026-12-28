@@ -39,4 +39,5 @@ files. `autowhirl.auto.run` keeps the `fort.*` names in the work directory.
   point where it ends.
 - **Not every state gets a column.** States are left out as soon as they and
   the parameters in `ICP` would together take more than seven columns.
-  `fort.8` always holds all states.
+  `fort.8` always holds all states. The rotor models therefore calculate their
+  eccentricity ratio inside AUTO, as [`PAR(13)`](constants.md).

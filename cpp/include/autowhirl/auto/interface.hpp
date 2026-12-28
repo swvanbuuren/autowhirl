@@ -48,6 +48,9 @@ struct user_function_list {
 
 extern const user_function_list user;
 
+// AUTO's GETP: properties of the solution that pvls receives.
+double getp_c(const char *code, int index, const double *u);
+
 } // extern "C"
 
 namespace autowhirl::auto07p {
@@ -73,6 +76,15 @@ concept AutoModel =
       M::derivatives(u, par, out, dfdu, dfdp);
       M::start(out, par_out);
     };
+
+// A model can define a measure of a state. Its maximum over the solution is
+// then available as this parameter, AUTO's PAR(13).
+inline constexpr std::size_t measure_index = 12;
+
+template <class M>
+concept Measurable = requires(std::span<const double, M::ndim> u) {
+  { M::measure(u) } -> std::same_as<double>;
+};
 
 template <AutoModel M> struct Adapter {
   // View of one of AUTO's state arrays. The program stops if NDIM in the
@@ -123,7 +135,24 @@ template <AutoModel M> struct Adapter {
     return 0;
   }
 
-  static int pvls(int, const double *, double *) { return 0; }
+  // u is one state for an equilibrium, and otherwise the states at all
+  // points of the mesh, as in GETP in AUTO's src/support.f90.
+  static int pvls(int, const double *u, double *par) {
+    if constexpr (Measurable<M>) {
+      const auto get = [u](const char *code, int index = 0) {
+        return static_cast<std::size_t>(getp_c(code, index, u));
+      };
+      const bool orbit = getp_c("DTM", 1, u) > 0.0; // length of an interval
+      const std::size_t points = orbit ? get("NTST") * get("NCOL") + 1 : 1;
+      const std::size_t stride = get("NDX");
+      double maximum = 0.0;
+      for (std::size_t i = 0; i < points; ++i)
+        maximum = std::max(maximum, M::measure(std::span<const double, M::ndim>(
+                                        u + i * stride, M::ndim)));
+      par[measure_index] = maximum;
+    }
+    return 0;
+  }
 };
 
 template <AutoModel M> constexpr user_function_list make_user_function_list() {

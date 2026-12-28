@@ -1,6 +1,11 @@
-"""Preconfigured plots with mlpyqtgraph: saved to file or shown on screen."""
+"""Preconfigured plots with mlpyqtgraph: saved to file or shown on screen.
+
+`case_figures` and `overview` make the plots of stored results; the other
+functions draw any branch.
+"""
 
 import itertools
+import math
 import os
 import warnings
 from collections.abc import Mapping, Sequence
@@ -11,7 +16,8 @@ lazy import pyqtgraph as pg
 lazy from mlpyqtgraph.axes import Axis2D
 lazy from pyqtgraph.Qt import QtWidgets
 
-from autowhirl.branch import Branch
+from autowhirl.branch import Branch, SpecialPoint
+from autowhirl.study import Result, Run, same_place
 
 # Marker and legend text per type of special point; other types get none. The
 # last one lies on top: AUTO often also reports a branch point or a fold where
@@ -35,6 +41,10 @@ _LINES = frozendict(
 )
 _SIZE = (1000, 600)
 _LEGEND_HEIGHT = 30
+_SPEED = 'Speed Ω*'
+_ECCENTRICITY = 'Eccentricity ratio ε'
+_COLUMNS = 4  # panels next to each other
+_PANEL = 300  # size of a panel in pixels
 
 
 def bifurcation_diagram(
@@ -61,67 +71,260 @@ def bifurcation_diagram(
         names: legend text of each branch; without it the legend explains only
             the markers and line styles.
     """
-    _start_qt()
-    axis = Axis2D(index=0)  # first: loads mlpyqtgraph, which sets the colors
-    figure = pg.GraphicsLayoutWidget(size=_SIZE)
-    axis.xlabel = xlabel
-    axis.ylabel = ylabel
+    figure = _new_figure(*_SIZE)
+    axis = _new_axis(xlabel, ylabel)
+    # One row of legend entries above the axis, where they cover no curve.
+    legend = _add_legend(figure, row=0)
+    figure.ci.addItem(axis, row=2, col=0)
+    _draw_branches(axis, branches, y)
+    _explain(legend, axis, branches, y)
+    if names:
+        colors = _add_legend(figure, row=1)
+        for i, name in enumerate(names):
+            axis.add(np.empty(0), np.empty(0), color=axis.get_line_color(i))
+            colors.addItem(axis.listDataItems()[-1], name)
+    return figure
+
+
+def case_figures(result: Result) -> dict[str, pg.GraphicsLayoutWidget]:
+    """Return the default plots of a case, by name.
+
+    These are the bifurcation diagram and, for periodic orbits, the path of the
+    journal at the special points and the Floquet multipliers.
+    """
+    diagram = bifurcation_diagram(
+        result.branches,
+        'eccentricity',
+        xlabel=_SPEED,
+        ylabel=_ECCENTRICITY,
+        names=[_title(run) for run in result.runs],
+    )
+    axis = diagram.ci.getItem(2, 0)
+    axis.getViewBox().setXRange(*(result.study.plots.speeds or _speeds(result)))
+    figures = {'diagram': diagram}
+    runs = [run for run in result.runs if run.branch.periodic]
+    if runs:
+        figures['orbits'] = _orbits(runs)
+        figures['multipliers'] = _multipliers(runs)
+    return figures
+
+
+def equilibria(results: Sequence[Result]) -> pg.GraphicsLayoutWidget:
+    """Draw the equilibria of several loads in one diagram."""
+    return bifurcation_diagram(
+        [result.branches[0] for result in results],
+        'eccentricity',
+        xlabel=_SPEED,
+        ylabel=_ECCENTRICITY,
+        names=[f'F₀* = {result.case.load:g}' for result in results],
+    )
+
+
+def overview(results: Sequence[Result]) -> pg.GraphicsLayoutWidget:
+    """Draw the diagrams of many cases in a grid.
+
+    Each row has one load and each column one unbalance.
+    """
+    loads = sorted({result.case.load for result in results})
+    unbalances = sorted({result.case.unbalance for result in results})
+    figure = _new_figure(
+        230 * len(unbalances), 170 * len(loads) + _LEGEND_HEIGHT
+    )
+    legend = _add_legend(figure, row=0, colspan=len(unbalances))
+    axis = None
+    for result in results:
+        case = result.case
+        axis = _new_axis()
+        axis.setTitle(f'F₀* = {case.load:g}, a* = {case.unbalance:g}')
+        figure.ci.addItem(
+            axis,
+            row=1 + loads.index(case.load),
+            col=unbalances.index(case.unbalance),
+        )
+        _draw_branches(axis, result.branches, 'eccentricity', size=8)
+        axis.getViewBox().setXRange(*result.study.plots.overview_speeds)
+        axis.getViewBox().setYRange(0, 1)
+    if axis:
+        branches = [branch for r in results for branch in r.branches]
+        _explain(legend, axis, branches, 'eccentricity')
+    return figure
+
+
+def _orbits(runs: Sequence[Run]) -> pg.GraphicsLayoutWidget:
+    """Draw the path of the journal at each special point of the runs."""
+    shown: list[SpecialPoint] = []
+    panels = []
+    for i, run in enumerate(runs):
+        for point in run.points('PD', 'TR', 'LP', 'UZ'):
+            # A doubled branch begins and ends at a point of its parent.
+            if not any(same_place(point, other) for other in shown):
+                shown.append(point)
+                kind = _MARKERS.get(point.type, ('', 'End'))[1]
+                speed = point.values['speed']
+                panels.append((i, run, point, f'{kind}, Ω* = {speed:.4f}'))
+    angle = np.linspace(0, 2 * math.pi, 181)
+    figure = _panels(len(panels))
+    for number, (i, run, point, title) in enumerate(panels):
+        axis = _add_panel(
+            figure, number, 'ε<sub>x</sub>', 'ε<sub>y</sub>', title
+        )
+        axis.add(np.cos(angle), np.sin(angle), color='k', width=1)
+        states = run.solution(point).states
+        axis.add(states[:, 0], states[:, 2], color=axis.get_line_color(i))
+    return figure
+
+
+def _multipliers(runs: Sequence[Run]) -> pg.GraphicsLayoutWidget:
+    """Draw the Floquet multipliers of each run with the unit circle."""
+    angle = np.linspace(0, 2 * math.pi, 181)
+    figure = _panels(len(runs))
+    for number, run in enumerate(runs):
+        axis = _add_panel(figure, number, 'Re μ', 'Im μ', _title(run))
+        axis.add(np.cos(angle), np.sin(angle), color='k', width=1)
+        color = axis.get_line_color(number)
+        special = {p.index: p.type for p in run.branch.special_points()}
+        values = np.concatenate([s.values for s in run.spectra])
+        axis.addItem(
+            pg.ScatterPlotItem(
+                values.real, values.imag, size=3, pen=None, brush=color
+            )
+        )
+        for spectrum in run.spectra:
+            if (kind := special.get(spectrum.index, '')) in _MARKERS:
+                axis.addItem(
+                    _scatter(
+                        kind,
+                        [
+                            {'pos': (v.real, v.imag), 'data': kind}
+                            for v in spectrum.values
+                        ],
+                        size=9,
+                    )
+                )
+        axis.getViewBox().setRange(xRange=(-1.5, 1.5), yRange=(-1.5, 1.5))
+    return figure
+
+
+def _title(run: Run) -> str:
+    """Return the name of a run for a plot: `period-2-no2` is `Period 2 (2)`."""
+    if run.name == 'rotation':
+        return 'Period 1'
+    name, _, number = run.name.partition('-no')
+    title = name.replace('-', ' ').capitalize()
+    return f'{title} ({number})' if number else title
+
+
+def _speeds(result: Result) -> tuple[float, float]:
+    """Return a speed range with all bifurcations and some room."""
+    last = max(
+        (
+            point.values['speed']
+            for run in result.runs
+            for point in run.points('HB', 'PD', 'TR', 'LP')
+        ),
+        default=result.study.last_speed,
+    )
+    return 0, min(1.2 * last, result.study.last_speed)
+
+
+def _new_axis(xlabel: str = '', ylabel: str = '') -> Axis2D:
+    axis = Axis2D(index=0)
+    if xlabel:
+        axis.xlabel = xlabel
+        axis.ylabel = ylabel
     axis.x_axis.enableAutoSIPrefix(enable=False)
     axis.y_axis.enableAutoSIPrefix(enable=False)
     axis.showGrid(x=True, y=True, alpha=0.15)
-    # One row of legend entries above the axis, where they cover no curve.
-    legend = pg.LegendItem(colCount=len(_MARKERS) + len(_LINES))
-    legend.setMaximumHeight(_LEGEND_HEIGHT)
-    figure.ci.addItem(legend, row=0, col=0)
-    figure.ci.addItem(axis, row=2, col=0)
+    return axis
 
+
+def _panels(count: int) -> pg.GraphicsLayoutWidget:
+    """Return a figure for a number of square panels."""
+    return _new_figure(
+        _PANEL * min(count, _COLUMNS), _PANEL * math.ceil(count / _COLUMNS)
+    )
+
+
+def _add_panel(
+    figure: pg.GraphicsLayoutWidget,
+    number: int,
+    xlabel: str,
+    ylabel: str,
+    title: str,
+) -> Axis2D:
+    axis = _new_axis(xlabel, ylabel)
+    axis.setTitle(title)
+    axis.getViewBox().setAspectLocked()
+    row, column = divmod(number, _COLUMNS)
+    figure.ci.addItem(axis, row=row, col=column)
+    return axis
+
+
+def _add_legend(
+    figure: pg.GraphicsLayoutWidget, *, row: int, colspan: int = 1
+) -> pg.LegendItem:
+    legend = pg.LegendItem(colCount=20)  # all entries in one row
+    legend.setMaximumHeight(_LEGEND_HEIGHT)
+    figure.ci.addItem(legend, row=row, col=0, colspan=colspan)
+    return legend
+
+
+def _scatter(
+    kind: str, points: Sequence[Mapping[str, object]], size: int
+) -> pg.ScatterPlotItem:
+    symbol, text = _MARKERS[kind]
+    markers = pg.ScatterPlotItem(
+        symbol=symbol,
+        size=size,
+        brush='k' if kind == 'LP' else 'w',
+        pen='k',
+        hoverable=True,
+        tip=f'{text} {{data}}: ({{x:.6g}}, {{y:.6g}})'.format,
+    )
+    markers.addPoints(list(points))
+    return markers
+
+
+def _draw_branches(
+    axis: Axis2D, branches: Sequence[Branch], y: str, *, size: int = 13
+) -> None:
     for i, branch in enumerate(branches):
         for stable, line in _lines(branch, y):
             axis.add(
                 *line, style=_LINES[stable][0], color=axis.get_line_color(i)
             )
     # Markers come after all lines, to lie on top of them.
+    for kind in _MARKERS:
+        points = [
+            {
+                'pos': (
+                    p.values[branch.columns[0]],
+                    p.values[_column(branch, y)],
+                ),
+                'data': p.label,
+            }
+            for branch in branches
+            for p in branch.special_points()
+            if p.type == kind
+        ]
+        if points:
+            axis.addItem(_scatter(kind, points, size))
+
+
+def _explain(
+    legend: pg.LegendItem, axis: Axis2D, branches: Sequence[Branch], y: str
+) -> None:
+    """Add the markers and line styles that occur to a legend."""
     present = {p.type for b in branches for p in b.special_points()}
-    for kind, (symbol, text) in _MARKERS.items():
+    for kind, (_, text) in _MARKERS.items():
         if kind in present:
-            markers = pg.ScatterPlotItem(
-                symbol=symbol,
-                size=13,
-                brush='k' if kind == 'LP' else 'w',
-                pen='k',
-                hoverable=True,
-                tip=f'{text} {{data}}: ({{x:.6g}}, {{y:.6g}})'.format,
-            )
-            markers.addPoints(
-                [
-                    {
-                        'pos': (
-                            p.values[branch.columns[0]],
-                            p.values[_column(branch, y)],
-                        ),
-                        'data': p.label,
-                    }
-                    for branch in branches
-                    for p in branch.special_points()
-                    if p.type == kind
-                ]
-            )
-            axis.addItem(markers)
-            legend.addItem(markers, text)
+            legend.addItem(_scatter(kind, [], 13), text)
     styles = {stable for b in branches for stable, _ in _lines(b, y)}
     for stable, (style, text) in _LINES.items():
         if stable in styles:
             # An empty line gives the legend a neutral color.
             axis.add(np.empty(0), np.empty(0), style=style, color='k')
             legend.addItem(axis.listDataItems()[-1], text)
-    if names:
-        colors = pg.LegendItem(colCount=len(names))
-        colors.setMaximumHeight(_LEGEND_HEIGHT)
-        figure.ci.addItem(colors, row=1, col=0)
-        for i, name in enumerate(names):
-            axis.add(np.empty(0), np.empty(0), color=axis.get_line_color(i))
-            colors.addItem(axis.listDataItems()[-1], name)
-    return figure
 
 
 def save(figure: pg.GraphicsLayoutWidget, path: Path) -> None:
@@ -157,11 +360,13 @@ def _has_display() -> bool:
     return bool(os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY'))
 
 
-def _start_qt() -> None:
-    """Create the Qt application that every figure needs."""
+def _new_figure(width: int, height: int) -> pg.GraphicsLayoutWidget:
+    """Return an empty figure, with the Qt application that it needs."""
     if not _has_display():
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
     pg.mkQApp()
+    Axis2D(index=0)  # loads mlpyqtgraph, which sets the background color
+    return pg.GraphicsLayoutWidget(size=(width, height))
 
 
 def _column(branch: Branch, y: str) -> str:

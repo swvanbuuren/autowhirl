@@ -18,6 +18,9 @@ dependencies = [
   "pyqtgraph>=0.14",
 ]
 
+[project.scripts]
+autowhirl = "autowhirl.cli:main"
+
 [dependency-groups]
 dev = [
   "pytest>=9.2",
@@ -26,6 +29,7 @@ dev = [
   "clang-format>=23.1.8",
   "pre-commit>=4.7",
   "pre-commit-uv>=4.4.7",
+  "scipy>=1.18.1",
 ]
 docs = [
   "zensical>=0.1.7",
@@ -59,7 +63,8 @@ AUTOWHIRL_BUILD_TESTS = "OFF"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra --strict-markers -m 'not sweep'"
+markers = ["sweep: calculates all cases of 2014 (mise run test:sweep)"]
 
 [tool.ty.src]
 include = ["src", "tests", "examples", "studies"]
@@ -103,7 +108,7 @@ select = [
   "SLF",  # flake8-self: no private access across modules
   "ARG",  # flake8-unused-arguments
   "PTH",  # flake8-use-pathlib
-  "T20",  # flake8-print: no print outside examples and studies
+  "T20",  # flake8-print: no print outside examples, studies and the CLI
   "ERA",  # eradicate: no commented-out code
   "PGH",  # pygrep-hooks: no blanket noqa / type: ignore
   "FLY",  # flynt: f-strings over joins
@@ -212,6 +217,7 @@ mark-parentheses = false
 "tests/**" = ["D", "ANN", "SLF", "magic-value-comparison"]
 "examples/**" = ["T20"]
 "studies/**" = ["T20"]
+"src/autowhirl/cli.py" = ["T20"]
 "src/autowhirl/*.pyi" = ["D"]
 
 [tool.ruff.format]

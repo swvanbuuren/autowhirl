@@ -42,8 +42,8 @@ flowchart TB
 ```
 
 1. **Start.** With `IRS = 0` AUTO starts from the values in the model's
-   `stpnt`, overridden by `U` and `PAR`. With any other `IRS` it starts from a
-   solution in `fort.3`.
+   `stpnt`, overridden by `U` and `PAR`, or from a periodic orbit in a file
+   (`dat`). With any other `IRS` it starts from a solution in `fort.3`.
 2. **Continuation.** AUTO writes one line to `fort.7` for every step. Special
    points and requested points also get a *label*, and their full solution goes
    to `fort.8`.
@@ -69,14 +69,17 @@ flowchart TB
 
 ## Running
 
-`autowhirl.auto.run` runs a model with a set of constants in a fresh work
-directory and reads back the branches.
+The tasks of the [models](../../tasks.md#analyses) run complete studies. For
+anything else, `autowhirl.auto.run` runs a model with a set of constants in an
+empty work directory and reads back the branches.
 
 ```python
+from pathlib import Path
+
 from autowhirl.auto import Constants, run
 
 constants = Constants(NDIM=2, IPS=1, ICP=[1], NMX=400, UZSTOP={1: 0.25})
-result = run('ab', constants)
+result = run('ab', constants, Path('build/ab'))
 for point in result.branches[0].special_points():
     print(point.type, point.values['PAR(1)'])
 ```

@@ -6,14 +6,15 @@ AUTO version.
 
 Parameters are numbered from 1: `PAR(1)` in AUTO is `par[0]` in the C++ model.
 AUTO keeps some for itself in the runs used here: `PAR(11)` holds the period
-and `PAR(12)` the angle at a torus bifurcation. Models should not use these
-two for anything else.
+and `PAR(12)` the angle at a torus bifurcation. `PAR(13)` holds the measure of the
+solution that a model defines, for the rotor models the eccentricity ratio, and
+for a periodic orbit its largest value on the mesh. Models should not use these
+three for anything else.
 
 !!! note "Set these in every run"
     `NDIM`, `IPS`, `ICP`, `NMX` and a suitable step size (`DS`, `DSMIN`,
-    `DSMAX`). With the default `NMX = 0` there is no step limit, so a run
-    without another stop condition continues until the `timeout` of
-    `autowhirl.auto.run`.
+    `DSMAX`). With AUTO's default `NMX = 0` there is no step limit, so
+    `autowhirl.auto.run` refuses to run without a value for it.
 
 ## Names and start values
 
@@ -78,7 +79,7 @@ What `ISP` detects:
 | Constant | Default | Meaning |
 |---|---|---|
 | `ITMX` | 9 | Maximum iterations to locate a special point |
-| `ITNW` | 5 | Maximum Newton iterations per step; after that the step is halved and tried again. Use 5 to 7. Do not go below 3: AUTO then makes a failed step larger instead of smaller and can retry forever |
+| `ITNW` | 5 | Maximum Newton iterations per step; after that the step is halved and tried again. Use 5 to 7. `Constants` rejects values below 3: AUTO then makes a failed step larger instead of smaller and can retry forever |
 | `NWTN` | 3 | Periodic orbits only: iterations with a fresh Jacobian; later ones reuse it |
 | `JAC` | 0; `run` sets 1 | 0: AUTO computes derivatives by finite differences. 1: the model supplies them. -1: the model supplies only those for the states. Keep at 1: every C++ model supplies its analytical derivatives, which are more accurate |
 
@@ -129,6 +130,7 @@ within the bounds.
 | `LAB` | 0 | First label; 0 lets AUTO choose |
 | `IIS` | 3 | Where `fort.8` includes the branch direction, which switching branches needs. 3: at all points. 2: only at special points. 1: only where switching is possible. 0: never |
 
-`Constants` leaves out AUTO's file name constants (`e`, `s`, `dat`, `sv`),
-because every run uses the fixed `fort.*` names. It also leaves out `TY` and
-the constants for homoclinic orbits.
+`Constants` leaves out AUTO's file name constants `e`, `s` and `sv`, because
+every run uses the fixed `fort.*` names. `dat` names the file with a periodic
+orbit to start from; `autowhirl.auto.run` sets it when it gets such an orbit. It
+also leaves out `TY` and the constants for homoclinic orbits.

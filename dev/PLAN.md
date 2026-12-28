@@ -1,6 +1,6 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 20, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 and 2 are
+Draft 22, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 to 3 are
 implemented (section 9).
 Section 10 lists where each decision is recorded.
 
@@ -29,9 +29,9 @@ material only: nothing from it is copied in, wrapped or called.
 
 Done means: one command reproduces and plots the 2014 cases; the analytical
 bearing models (short, long, hybrid) with asperity contact are available for
-any rotor model; and a new model only needs a theory page, a C++ model file
-and a registry entry that names its states, parameters and default plot
-quantities.
+any rotor model; and a new model only needs a theory page, a C++ model file,
+a registry entry that names its states, parameters and default plot
+quantities, and a results page.
 
 ## 2. Model scope
 
@@ -62,11 +62,8 @@ on it at run time; tests use compact data extracted from it (section 9).
 
 | What | Where in `archive/` | Use | Needed until |
 |---|---|---|---|
-| Symmetric rigid rotor, short bearing, AUTO equations | `impedance/align/impedance.c`, `impedance/align/include/impedance.h` | Test oracle for force and Jacobian; 2014 results | Phase 3 |
-| 61 result cases (F0 = 0.5 to 8, a = 0 to 0.6) | `impedance/align/results/` | Regression data | Phase 3 |
 | Misaligned rotor, 10 states, with derivation | `impedance/misalign/`, `impedance/misalign/doc/documentation.tex` | Equations for phase 5, regression data | Phase 5 |
 | Short, long and hybrid force (MEX) | `legacy_matlab/bifurcation_calculations/03_rigid_rotor2/analytical/impedance.c` | Cross-check for long and hybrid forces | Phase 4 |
-| Result reading and plotting | `legacy_matlab/functions/auto_*.m` | Behavior to match in Python | Phase 3 |
 | Numerical pressure integration | `legacy_matlab/integrate_simpson/` | Independent force check | Phase 6 |
 
 The primary source for the theory pages, the thesis, is published and
@@ -83,8 +80,7 @@ it. Everywhere else:
   references to it. What must remain (equations, reference data) then lives in
   `docs/theory/` and `tests/reference/`.
 - After phase 6, remove what is left: this section, the lines on `archive/` in
-  `CLAUDE.md`, the project skills, `.gitignore` and `pyproject.toml`, and
-  the extraction script. `git grep -n -e archive -e legacy` finds them.
+  `CLAUDE.md`, the project skills, `.gitignore` and `pyproject.toml`. `git grep -n -e archive -e legacy` finds them.
 
 ### Findings to design around
 
@@ -151,7 +147,7 @@ Instead:
    the C++ force through the pybind11 module.
 2. **Exact periodic start.** At zero unbalance, that equilibrium together with
    the oscillator's unit circle is an exact periodic orbit with period 2π/ω.
-   Python writes it to `fort.3`.
+   Python writes it to a file that AUTO reads (`dat`, `IRS = 0`).
 3. **Reach the target.** Continue in unbalance up to the target value at
    fixed speed, then continue in speed.
 
@@ -174,7 +170,7 @@ Header-only C++26 under `cpp/include/autowhirl/`.
   A small forward-mode dual-number type checks the analytical derivatives
   independently in the tests; it is not used in production runs.
 - **Short-bearing kernel.** Implement the form on the
-  [theory page](../docs/theory/short-bearing.md): a frame along the pure
+  [theory page](../docs/theory/bearings/short.md): a frame along the pure
   squeeze velocity and one function I(ε_n, ε_t), whose derivatives give the
   force and its Jacobian. It has no sign branch and no singularity at zero
   eccentricity; the page gives the value at zero squeeze velocity and the
@@ -302,7 +298,7 @@ before the wall, depending on the surface roughness:
   points is a template parameter, chosen by measurement against a
   high-accuracy reference, because the integrand narrows as σ_e/c gets small.
 - **Stop condition.** An eccentricity limit via a `pvls` measure and `UZSTOP`
-  is only a safety stop (default 0.999); the contact force is what keeps the
+  is only a safety stop (0.99 in the study files); the contact force is what keeps the
   solution physical.
 - **Friction along the bearing surface (optional, configurable).** Coulomb
   friction μ·p_e* acts tangentially wherever asperities touch, opposite to the
@@ -535,6 +531,9 @@ only when it is listed there. A test checks this for the tasks.
   | `--contact` | Add asperity contact | 4 |
   | `--tilt` | Choose the misalignment (`mis` only) | 5 |
 
+- **`accuracy`** runs the settings study, and **`test:sweep`** compares all 61
+  cases with 2014. Both take about two minutes and are not part of `check`; its
+  tests cover the trial cases.
 - **`bench`** runs the kernel benchmarks (section 5). It is not part of `check`,
   because timings on a shared CI machine are not reliable.
 - **Plots** are always saved and opened only with `--show`, so every task that
@@ -567,14 +566,23 @@ up on the site.
       theory/
         scaling.md           dimensionless quantities, the single convention
         reynolds.md          Reynolds equation, film thickness, cavitation (Gümbel)
-        short-bearing.md     Ocvirk solution, impedance form, singular limits
-        long-bearing.md      Sommerfeld solution with Gross boundary condition
-        hybrid-bearing.md    van de Vrande combination
-        contact.md           Greenwood-Williamson, erf approximation, contact force,
-                             optional Coulomb friction
-        rotor-symmetric.md   equations of motion, unbalance forcing, AUTO form
-        rotor-misaligned.md  phase 5
-        galerkin-bearing.md  phase 6: ansatz, weighted residual, eq. 4.31 system
+        bearings/
+          short.md           Ocvirk solution, impedance form, singular limits
+          long.md            phase 4: Sommerfeld solution, Gross boundary condition
+          hybrid.md          phase 4: finite bearing, van de Vrande combination
+          contact.md         phase 4: Greenwood-Williamson, erf approximation,
+                             contact force, optional Coulomb friction
+          galerkin.md        phase 6: finite bearing; ansatz, weighted residual,
+                             eq. 4.31 system
+        rotors/
+          symmetric.md       equations of motion, unbalance forcing, AUTO form
+          misaligned.md      phase 5
+      results/
+        index.md             table of rotor and bearing, how to reproduce a result
+                             and read the diagrams
+        symmetric/           one page per bearing: short.md, long.md, hybrid.md,
+                             galerkin.md; comparison.md (phase 4) compares them
+        misaligned/          phase 5: the same
       numerics/
         auto/                AUTO-07p integration:
           index.md           flow of a run, terms, build
@@ -587,11 +595,21 @@ up on the site.
       api/                   generated from docstrings by mkdocstrings
       development/           contributor guide: conventions, adding a model
 
-**Rule for results:** whatever produces results (example, study, model) shows
-and discusses them in `docs/`, in a "Results" section on its theory page or on
-the page of the demo. `mise run docs:figures` updates the diagrams from the code;
-they are committed, because studies will take too long to run in every docs
-build. The `documentation` skill lists what such a section contains.
+**Theory and results are separate.** Theory belongs to one rotor or one bearing and
+is valid in every combination, whereas a result always needs both. Theory pages
+therefore hold only what follows from the equations without AUTO, and each
+combination `<rotor>:<bearing>` has its own results page. Pages exist only once
+they have content. In the navigation, the hybrid and Galerkin bearings are grouped
+as finite bearings. Contact is an option of a study and thus a section on each
+results page.
+
+**Rule for results:** whatever produces results shows and discusses them in
+`docs/results/`; results about the method, such as the settings study and the AUTO
+demo, stay in `docs/numerics/`. Every result states the `mise run` command that
+reproduces it, and where to find its numbers and diagram. `mise run docs:figures`
+updates the diagrams from the code; they are committed, because studies will take
+too long to run in every docs build. The `documentation` skill lists what a
+results page contains.
 
 **Rule for every model:** its theory page states the equations, their
 analytical derivatives, scaling, assumptions, limits (for example ε → 0, zero
@@ -615,11 +633,10 @@ directories. In addition, or still planned:
     cpp/include/autowhirl/  bearings/, contact/, rotors/,
                             linalg/ (compile-time solvers), dual.hpp
     tests/reference/        compact 2014 data
-    studies/                one Python script per model task; TOML study files
-                            replace them in phase 3
+    studies/                one TOML study file per model task, and the
+                            settings study
     .github/                CI workflow and its mise setup action
-    tools/                  doctor.sh, release and commit checks,
-                            reference-data extraction
+    tools/                  doctor.sh, benchmarks, release and commit checks
     dev/                    internal planning, not published: this plan,
                             specs/ (design specs), notes/ (investigations,
                             benchmarks, decisions)
@@ -635,9 +652,9 @@ directories. In addition, or still planned:
 | `auto/constants.py` | AUTO constants as a validated pydantic model; writes `fort.2` |
 | `auto/files.py` | Read and write AUTO solution and branch files (`fort.3`, `fort.7`, `fort.8`, `fort.9`, and the legacy `b.*`, `s.*`, `d.*`) |
 | `auto/runner.py` | Work directory, executable, timeout, logs, parallel runs |
-| `models.py` | Model registry: executable name, state and parameter names, default plot quantities and axis labels, pybind11 handle |
+| `models.py` | Model registry: executable name, title, parameter names and equilibrium. More, such as plot quantities, when a second rotor needs it (phase 5) |
 | `start.py` | Static equilibrium and exact periodic start |
-| `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade, two-parameter curves) from a TOML study file; each recipe names its default plots |
+| `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade, two-parameter curves) from a TOML study file; the settings are chosen in `docs/numerics/accuracy.md` |
 | `branch.py` | `Branch` and `Point` objects: data, stability, bifurcation labels, multipliers |
 | `plotting.py` | The preconfigured plots (below) with mlpyqtgraph: on screen or saved to file |
 | `cli.py` | `autowhirl run studies/x.toml` runs and plots, also behind the model tasks (section 6); `autowhirl plot <result>` plots a stored result again |
@@ -665,8 +682,8 @@ settings:
   the result directory. With `--show` it also opens them, all in one window with
   a tab per diagram, to zoom and to identify special points by pointing at
   them. Without a display `--show` only gives a warning.
-- **Adjustable.** An optional `[plots]` table in the study file changes the
-  quantities, the axis limits or the selection of plots.
+- **Adjustable.** An optional `[plots]` table in the study file changes the speed
+  ranges. Other quantities follow when a model has them (phase 5).
 - **Separate from the computation.** Plots are made from the stored result
   only, so a failed or incomplete run still shows the branches it reached, and
   replotting never runs AUTO.
@@ -678,17 +695,6 @@ image exporter distorts the layout. `plotting.py` therefore puts mlpyqtgraph's
 2D axis in a pyqtgraph layout and saves what Qt draws (`QWidget.grab`). This
 needs no window and, with Qt's offscreen platform, no display.
 
-MATLAB behavior to match:
-
-| Legacy | New |
-|---|---|
-| `calc_initial_sol`, `write_initial_sol`, `initial/ode_impedance.c` | `start.py` |
-| `*.auto`, `runall.sh` | `study.py` and the CLI |
-| `auto_interpreter` | `auto/files.py` and `branch.py`. Stability comes from the sign of the point number in branch files. In the 2014 data this matches the multiplier count for the unbalanced cases only: in the balanced ones the oscillator rests in its unstable origin, so AUTO marks every point unstable. The reference data use the multiplier count there |
-| `auto_plotter`, `auto_bif_plotter`, `post_process_*` | `plotting.py` |
-| Multiplier movie | Linked views: pick a point, see its orbit and multipliers |
-| `output_overview.tex` | Generated overview figure grid |
-
 ## 9. Phases and validation
 
 | Phase | Work | Done when |
@@ -696,7 +702,7 @@ MATLAB behavior to match:
 | **0. Skeleton and toolchain** | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, git hooks, release tooling, AUTO's `ab` demo as a C++ model run from Python | Done: v0.1.0 |
 | **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run example` saves the diagram of the AUTO demo, also in CI. Done: pages reviewed 2026-12-27 |
 | **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module. Hopf study in AUTO (below). Tasks `example`, `sym:short` and `bench` | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass; the Hopf study matches the theory page and is documented. Done: implemented 2026-12-28 |
-| **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid |
+| **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid. Done: implemented 2026-12-28; all 61 cases match within 0.002 % |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study |
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results; derivatives match dual numbers; default plots show both bearings |
 | **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured |
@@ -715,10 +721,10 @@ analytical derivatives inside AUTO, before the 2014 cases of phase 3.
   The start is the closed-form equilibrium of the short bearing; the general
   start solutions remain in phase 3.
 - The Hopf speeds match the table on the
-  [rotor page](../docs/theory/rotor-symmetric.md#equilibrium-and-its-stability),
+  [rotor page](../docs/theory/rotors/symmetric.md#equilibrium-and-its-stability),
   which was calculated without AUTO, to all its digits.
 - Its plot, eccentricity against speed with stability and Hopf points, and a
-  discussion go on that page.
+  discussion go on the [results page](../docs/results/symmetric/short.md).
 
 Trial cases for phase 3:
 
@@ -739,17 +745,9 @@ Validation throughout:
 
 ### Known problems
 
-Found while documenting AUTO (2026-12-26), confirmed with test runs or in
-AUTO's source. Remove a row when it is solved, together with any warning about
-it in `docs/numerics/auto/`.
-
-| Problem | Consequence | Solution | Phase |
-|---|---|---|---|
-| `run` returns normally when AUTO stops with `MX` | A branch that ended too early looks complete | Report it in `RunResult` with a warning; keep the branch, do not raise | 3 |
-| `NMX` has no limit by default, and `fort.9` is not limited either | A run can continue until the timeout; one wrote 669 MB in 20 s | Make `NMX` required | 3 |
-| With `ITNW` below 3 AUTO enlarges a failed step and can retry forever | The run hangs until the timeout | Require `ITNW >= 3` in `Constants` | 3 |
-| Without a `workdir`, `run` leaves its directory in `/tmp` | Failed or repeated runs fill the disk | Studies use their result directory; decide when to clean up temporary ones | 3 |
-| `fort.7` leaves out states when these and the parameters in `ICP` exceed seven columns | The unbalanced symmetric rotor (6 states) already loses some, as in the 2014 files; the misaligned rotor (10 states) more | Compute plot quantities such as the maximum eccentricity in `pvls`, or read them from `fort.8` | 3 |
+None at the moment. Points that AUTO misses, and how the studies recognize them,
+are described in
+[Accuracy](../docs/numerics/accuracy.md#points-that-auto-misses).
 
 ## 10. Decisions taken
 
@@ -761,6 +759,7 @@ it in `docs/numerics/auto/`.
 | Analytical derivatives; dual numbers and finite differences only check them | Section 5 |
 | Greenwood-Williamson contact with optional Coulomb friction | Section 5 |
 | Platform | Section 1 |
+| Documentation separates theory (per component), results (per combination) and numerics | Section 7 |
 | Tools, compilers, newest versions, C++ tests and checks, git hooks, releases | Section 6 |
 | Short task names: `example`, and one task `<rotor>:<bearing>` per model | Section 6 |
 | Preconfigured plots for every study recipe and example | Section 8 |

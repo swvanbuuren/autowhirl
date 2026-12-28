@@ -40,7 +40,8 @@ zoom in. AUTO's files for the runs are in `build/example/ab` and
 The analyses have one task per rotor and bearing type:
 
 ```sh
-mise run sym:short           # symmetric rotor on short bearings
+mise run sym:short           # symmetric rotor on short bearings: Hopf points
+mise run sym:short --load 6 --unbalance 0.4 --show   # orbits of one case
 ```
 
 [Tasks](https://swvanbuuren.github.io/autowhirl/tasks/) describes all tasks with
