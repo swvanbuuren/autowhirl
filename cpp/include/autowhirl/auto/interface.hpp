@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <span>
@@ -97,20 +98,40 @@ template <AutoModel M> struct Adapter {
     return std::span<T, M::npar>(par, M::npar);
   }
 
+  // A step of AUTO's Newton method can lead to a state where the model has no
+  // value, such as a journal outside the bearing. AUTO takes a result that is
+  // not a number for converged. A huge rate makes it repeat the step with half
+  // the size.
+  static constexpr double huge = 1e50;
+
+  template <std::size_t N>
+  static void replace_not_finite(std::span<double, N> values, double by) {
+    std::ranges::replace_if(
+        values, [](double value) { return !std::isfinite(value); }, by);
+  }
+
   // ijac = 0: only f. 1: also dfdu; dfdp may then be a dummy. 2: both.
   static int func(int ndim, const double *u, const int *, const double *par,
                   int ijac, double *f, double *dfdu, double *dfdp) {
+    const auto rate = state(f, ndim);
     if (ijac == 0) {
-      M::template rhs<double>(state(u, ndim), parameters(par), state(f, ndim));
+      M::template rhs<double>(state(u, ndim), parameters(par), rate);
+      replace_not_finite(rate, huge);
       return 0;
     }
     std::array<double, M::ndim * M::npar> unused{};
     double *const by_parameters = ijac == 1 ? unused.data() : dfdp;
     std::ranges::fill_n(dfdu, M::ndim * M::ndim, 0.0);
     std::ranges::fill_n(by_parameters, M::ndim * M::npar, 0.0);
-    M::derivatives(state(u, ndim), parameters(par), state(f, ndim),
+    M::derivatives(state(u, ndim), parameters(par), rate,
                    Columns<M::ndim, M::ndim>(dfdu),
                    Columns<M::ndim, M::npar>(by_parameters));
+    replace_not_finite(rate, huge);
+    replace_not_finite(
+        std::span<double, M::ndim * M::ndim>(dfdu, M::ndim * M::ndim), 0.0);
+    replace_not_finite(
+        std::span<double, M::ndim * M::npar>(by_parameters, M::ndim * M::npar),
+        0.0);
     return 0;
   }
 

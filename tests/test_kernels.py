@@ -71,4 +71,4 @@ def test_kernels_call_only_elementary_functions(functions):
         for m in map(RELOCATION.search, lines)
         if m
     }
-    assert called - set(functions) == {'atan2', 'sqrt'}
+    assert called - set(functions) == {'atan2', 'exp', 'sqrt'}

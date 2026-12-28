@@ -129,7 +129,7 @@ the task in `mise.toml`.
 | Path | Content |
 |---|---|
 | `cpp/include/autowhirl/` | Header-only model core |
-| `cpp/auto/` | One AUTO executable per model |
+| `cpp/auto/` | Source of the AUTO executables, one per model |
 | `cpp/python/` | pybind11 module `autowhirl._core` |
 | `cpp/tests/` | C++ tests (Catch2, run by CTest) |
 | `cmake/` | AUTO-07p and Catch2 builds |

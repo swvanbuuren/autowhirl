@@ -9,27 +9,33 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <autowhirl/auto/interface.hpp>
 #include <autowhirl/dual.hpp>
-#include <autowhirl/models/ab.hpp>
-#include <autowhirl/rotors/symmetric.hpp>
+#include <autowhirl/models.hpp>
 
 #include "reference.hpp"
 
 using autowhirl::Columns;
 using autowhirl::Dual;
-using autowhirl::models::AB;
-using autowhirl::rotors::SymmetricShort;
-using autowhirl::rotors::SymmetricShortBalanced;
+using autowhirl::bearings::HybridBearing;
+using autowhirl::bearings::LongBearing;
+using autowhirl::bearings::ShortBearing;
 using Catch::Matchers::WithinAbs;
+namespace models = autowhirl::models;
 
 // Every model passes its derivatives to AUTO (JAC = 1).
-TEMPLATE_TEST_CASE("models: derivatives match dual numbers", "", AB,
-                   SymmetricShort, SymmetricShortBalanced) {
+TEMPLATE_TEST_CASE("models: derivatives match dual numbers", "", models::AB,
+                   models::Symmetric<ShortBearing>,
+                   models::SymmetricBalanced<ShortBearing>,
+                   models::Symmetric<LongBearing>,
+                   models::SymmetricContact<HybridBearing>,
+                   models::SymmetricContactBalanced<HybridBearing>) {
   constexpr std::size_t ndim = TestType::ndim;
   constexpr std::size_t npar = TestType::npar;
   using D = Dual<ndim + npar>;
   constexpr std::array state{0.3, -0.2, -0.5, 0.4, 0.8, 0.5};
-  constexpr std::array parameters{2.7, 1.8, 0.2, 0.6};
+  // A rough surface, so that the contact force is large at this position.
+  constexpr std::array parameters{2.7, 1.8, 0.2, 0.6, 30.0, 4.0, 0.3};
   std::array<double, ndim> u{};
   std::array<double, npar> par{};
   std::copy_n(state.begin(), ndim, u.begin());
@@ -73,9 +79,9 @@ TEST_CASE("symmetric rotor: equations match those of 2014") {
     std::array<double, 36> dfdu{};
     std::array<double, 24> dfdp{};
 
-    SymmetricShort::derivatives(all.first<6>(), all.subspan<6, 4>(), f,
-                                Columns<6, 6>(dfdu.data()),
-                                Columns<6, 4>(dfdp.data()));
+    models::Symmetric<ShortBearing>::derivatives(
+        all.first<6>(), all.subspan<6, 4>(), f, Columns<6, 6>(dfdu.data()),
+        Columns<6, 4>(dfdp.data()));
 
     const auto largest = std::ranges::max(
         reference, {}, [](double value) { return std::abs(value); });
@@ -88,4 +94,24 @@ TEST_CASE("symmetric rotor: equations match those of 2014") {
       CHECK_THAT(dfdp[i], WithinAbs(reference[42 + i], tolerance));
     }
   }
+}
+
+// AUTO would accept a step to a state without a value.
+TEST_CASE("AUTO interface: a journal outside the bearing has a huge rate") {
+  using Adapter =
+      autowhirl::auto07p::Adapter<models::SymmetricBalanced<ShortBearing>>;
+  constexpr std::array u{1.01, 0.1, 0.0, 0.0};
+  constexpr std::array par{2.0, 1.0, 0.0, 0.5};
+  std::array<double, 4> f{};
+  std::array<double, 16> dfdu{};
+  std::array<double, 16> dfdp{};
+
+  Adapter::func(4, u.data(), nullptr, par.data(), 2, f.data(), dfdu.data(),
+                dfdp.data());
+
+  CHECK(std::ranges::max(f) > 1e20);
+  const auto is_finite = [](double value) { return std::isfinite(value); };
+  CHECK(std::ranges::all_of(f, is_finite));
+  CHECK(std::ranges::all_of(dfdu, is_finite));
+  CHECK(std::ranges::all_of(dfdp, is_finite));
 }

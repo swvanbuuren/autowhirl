@@ -36,8 +36,11 @@ the equations of motion read (thesis eq. 6.1)
 \end{equation}
 
 where \(F^*_x\) and \(F^*_y\) are the force components of one bearing, for example
-of the [short bearing](../bearings/short.md#force). They depend on
+of the [short](../bearings/short.md#force), the [long](../bearings/long.md#force)
+or the [hybrid bearing](../bearings/hybrid.md#force). They depend on
 \(\boldsymbol\varepsilon\), \(\boldsymbol\varepsilon'\) and \(\Omega^*\).
+[Asperity contact](../bearings/contact.md#force) adds its force to that of the
+lubricant film.
 
 ## AUTO form
 
@@ -70,6 +73,9 @@ The parameters are:
 | `PAR(2)` | \(F_0^*\) | Load |
 | `PAR(3)` | \(a^*\) | Unbalance |
 | `PAR(4)` | \(\kappa\) | Slenderness \(R_i/L\) |
+| `PAR(5)` | \(c_\mathrm{GW}\) | Contact coefficient, only with contact |
+| `PAR(6)` | \(\Lambda\) | Clearance divided by roughness, only with contact |
+| `PAR(7)` | \(\mu_c\) | Friction coefficient, only with contact |
 
 ### Effect of the oscillator on stability
 
@@ -136,6 +142,10 @@ f_6 & -u_5 & 0 & 0 & 0
 \label{eq:symmetric-rotor-dfdp}
 \end{equation}
 
+The columns of the contact parameters contain only the
+[derivatives of the contact force](../bearings/contact.md#derivatives) in the rows
+\(f_2\) and \(f_4\), multiplied by \(2/F_0^*\).
+
 ## Equilibrium and its stability
 
 Without unbalance the rotor can rest in an equilibrium, in which each bearing
@@ -176,6 +186,30 @@ eccentricity at the Hopf point then approaches 0.756. Above this value the
 equilibrium is stable at any speed; San Andrés (2010) gives 0.75. Since the
 eccentricity decreases with increasing speed, every load has a Hopf point.
 
+### Long and hybrid bearings
+
+The next table gives the Hopf points for the
+[long](../bearings/long.md) and the [hybrid bearing](../bearings/hybrid.md),
+calculated in the same way. Those of the long bearing do not depend on
+\(\kappa\); the hybrid bearing has \(\kappa = \tfrac12\).
+
+| Load \(F_0^*\) | Long: \(\Omega^*_\mathrm{H}\) | \(\omega^*/\Omega^*_\mathrm{H}\) | Hybrid: \(\Omega^*_\mathrm{H}\) | \(\omega^*/\Omega^*_\mathrm{H}\) |
+|---|---|---|---|---|
+| 0.5 | 1.95566 | 0.4998 | 2.53725 | 0.5014 |
+| 1 | 1.95940 | 0.4991 | 2.50794 | 0.5051 |
+| 2 | 1.97398 | 0.4966 | 2.42902 | 0.5144 |
+| 4 | 2.02730 | 0.4877 | 2.33237 | 0.5214 |
+| 8 | 2.18819 | 0.4637 | 2.36888 | 0.4991 |
+| 20 | 2.70910 | 0.4026 | 2.92091 | 0.3981 |
+| 100 | 7.22241 | 0.1623 | 8.79658 | 0.1324 |
+
+For \(F_0^* = 1\) the hybrid bearing agrees within 1% with the Hopf point at
+2.526 that the thesis (sec. 6.1.2) gives for a finite bearing, whereas the short
+bearing is 8% too high. For the long bearing and \(F_0^* = 2\), van de Vrande
+(2001, p. 63) reads 1.97 from the bifurcation diagram, as in the table, but
+states 1.9594 for the linearized system. The latter is the value for
+\(F_0^* = 1\).
+
 ### Onset of whirl
 
 The Hopf point is not always the lowest speed at which the rotor can whirl. The
@@ -207,7 +241,7 @@ instead of 2.735.
 
 The implementation is validated with:
 
-- dual numbers for
+- [dual numbers](../../numerics/derivatives.md#dual-numbers) for
   \(\eqref{eq:symmetric-rotor-dfdu}\) and \(\eqref{eq:symmetric-rotor-dfdp}\);
 - the equilibrium from the steady-state load;
 - the Hopf points and the type of the bifurcation given above;

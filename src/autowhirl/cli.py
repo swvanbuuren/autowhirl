@@ -16,10 +16,19 @@ from pathlib import Path
 lazy import pyqtgraph as pg
 
 from autowhirl.auto import AutoError, find_executable
+from autowhirl.curves import calculate_map, read_map
 from autowhirl.models import MODELS
-from autowhirl.plotting import case_figures, equilibria, overview, save, show
+from autowhirl.plotting import (
+    case_figures,
+    equilibria,
+    map_figures,
+    overview,
+    save,
+    show,
+)
 from autowhirl.study import (
     Case,
+    Contact,
     Result,
     Study,
     calculate,
@@ -43,7 +52,8 @@ def _parser() -> argparse.ArgumentParser:
     run = commands.add_parser(
         'run',
         help='run a study',
-        description='Without --unbalance or --sweep: only the Hopf points.',
+        description='Without --unbalance, --sweep or --map: only the Hopf '
+        'points.',
     )
     run.add_argument('study', type=Path, help='study file (TOML)')
     run.add_argument('--load', type=float, help='only this load F0*')
@@ -54,6 +64,20 @@ def _parser() -> argparse.ArgumentParser:
     )
     cases.add_argument(
         '--sweep', action='store_true', help='follow the orbits of all cases'
+    )
+    cases.add_argument(
+        '--map',
+        type=float,
+        metavar='LOAD',
+        help='follow the bifurcations in speed and unbalance for this load',
+    )
+    run.add_argument(
+        '--contact', action='store_true', help='add asperity contact'
+    )
+    run.add_argument(
+        '--friction',
+        type=float,
+        help='add asperity contact with this friction coefficient',
     )
     run.set_defaults(command=_run)
 
@@ -76,12 +100,26 @@ def _run(args: argparse.Namespace) -> None:
         'kappa': args.kappa,
         'unbalances': None if args.unbalance is None else (args.unbalance,),
     }
-    study = Study.read(args.study).updated(
+    study = Study.read(args.study)
+    if args.contact or args.friction is not None:
+        changes['contact'] = (study.contact or Contact()).model_dump()
+        if args.friction is not None:
+            changes['contact']['friction'] = args.friction
+    study = study.updated(
         **{key: value for key, value in changes.items() if value is not None}
     )
-    output = OUTPUT / study.model
-    print(f'{MODELS[study.model].title}, kappa = {study.kappa:g}')
-    if args.sweep or args.unbalance is not None:
+    contact = study.contact
+    model = MODELS[study.model]
+    output = OUTPUT / model.executable(contact=contact is not None)
+    print(f'{model.title}, kappa = {study.kappa:g}')
+    if contact:
+        print(
+            f'Contact: coefficient {contact.coefficient:g}, '
+            f'clearance {contact.clearance:g}, friction {contact.friction:g}'
+        )
+    if args.map is not None:
+        _run_map(study, args.map, output, show_figures=args.show)
+    elif args.sweep or args.unbalance is not None:
         _run_cases(study, output, show_figures=args.show)
     else:
         _run_hopf(study, output, show_figures=args.show)
@@ -115,7 +153,7 @@ def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
 
     A single case shows the progress of AUTO.
     """
-    find_executable(study.model)  # fails here if the models are not built
+    find_executable('ab')  # fails here if the models are not built
     cases = study.cases()
     directories = [output / case.name for case in cases]
     failed = []
@@ -150,6 +188,26 @@ def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
         sys.exit(f'{len(failed)} of {len(cases)} cases failed: {failed}')
 
 
+def _run_map(
+    study: Study, load: float, output: Path, *, show_figures: bool
+) -> None:
+    directory = output / f'map_load={load:g}_kappa={study.kappa:g}'
+    if study.contact and study.contact.friction:
+        directory = directory.with_name(
+            f'{directory.name}_friction={study.contact.friction:g}'
+        )
+    with ProcessPoolExecutor(os.process_cpu_count()) as pool:
+        result = calculate_map(study, load, directory, pool)
+    print('type  period  speed          unbalance')
+    for curve in result.curves:
+        print(
+            f'{curve.type:>4} {curve.period:7}  '
+            f'{curve.speed.min():6.3f} - {curve.speed.max():6.3f}  '
+            f'{curve.unbalance.min():.4f} - {curve.unbalance.max():.4f}'
+        )
+    _finish(map_figures(result), directory, show_figures=show_figures)
+
+
 def _run_case(study: Study, case: Case, directory: Path) -> str | None:
     """Calculate and plot one case; return the message if AUTO failed."""
     error = None
@@ -173,7 +231,9 @@ def _report(result: Result) -> None:
 
 
 def _plot(args: argparse.Namespace) -> None:
-    if (args.result / 'result.json').is_file():
+    if (args.result / 'map.json').is_file():
+        figures = map_figures(read_map(args.result))
+    elif (args.result / 'result.json').is_file():
         figures = case_figures(read_result(args.result))
     else:
         files = sorted(args.result.glob('*/result.json'))

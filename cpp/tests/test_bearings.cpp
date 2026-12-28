@@ -1,26 +1,32 @@
-// The short bearing (docs/theory/bearings/short.md).
+// The lubricant films (docs/theory/bearings/).
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
 
+#include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <autowhirl/bearings/hybrid.hpp>
+#include <autowhirl/bearings/long.hpp>
 #include <autowhirl/bearings/short.hpp>
 #include <autowhirl/dual.hpp>
 
 #include "reference.hpp"
 
 using autowhirl::Dual;
-using autowhirl::bearings::ForceDerivatives;
+using autowhirl::bearings::HybridBearing;
+using autowhirl::bearings::LongBearing;
 using autowhirl::bearings::ShortBearing;
 using autowhirl::bearings::Vector;
 using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
 
 namespace {
+
+using std::numbers::pi;
 
 // The largest difference between two groups of values, relative to the
 // largest reference value: single elements can be zero.
@@ -40,21 +46,39 @@ std::array<double, 4> flat(const autowhirl::bearings::Matrix<double> &m) {
   return {m[0][0], m[0][1], m[1][0], m[1][1]};
 }
 
+// What differs between the bearings. The impedances are those for
+// 4 kappa^2 = 1.
+struct Expected {
+  const char *reference;
+  double center; // eq:short-bearing-center and the like
+  double wall;   // when leaving the wall: 8/15 from I_nn, 3 4/3 from H_nn
+};
+
+template <class Bearing> constexpr Expected expected{};
+template <>
+constexpr Expected expected<ShortBearing>{"short_bearing.csv", pi, 8.0 / 15.0};
+template <>
+constexpr Expected expected<LongBearing>{"long_bearing.csv", 3.0 * pi, 4.0};
+template <>
+constexpr Expected expected<HybridBearing>{"hybrid_bearing.csv", 0.75 * pi,
+                                           1.0 / (15.0 / 8.0 + 1.0 / 4.0)};
+
 } // namespace
 
 // 40-digit numerical integration, up to an eccentricity of 0.9999 and in all
 // directions of the squeeze velocity (tools/make_reference_force.py).
-TEST_CASE("short bearing: force and derivatives match the integrals") {
-  for (const auto &row : read_reference<20>("short_bearing.csv")) {
+TEMPLATE_TEST_CASE("bearings: force and derivatives match the integrals", "",
+                   ShortBearing, LongBearing, HybridBearing) {
+  for (const auto &row : read_reference<20>(expected<TestType>.reference)) {
     const auto &[x, y, vx, vy, speed, kappa, fx, fy, e00, e01, e10, e11, v00,
                  v01, v10, v11, s0, s1, k0, k1] = row;
     CAPTURE(x, y, vx, vy, speed, kappa);
     const Vector<double> position{x, y};
     const Vector<double> velocity{vx, vy};
 
-    const auto force = ShortBearing::force(position, velocity, speed, kappa);
+    const auto force = TestType::force(position, velocity, speed, kappa);
     const auto all =
-        ShortBearing::force_derivatives(position, velocity, speed, kappa);
+        TestType::force_derivatives(position, velocity, speed, kappa);
 
     // The accuracy that the page states for the functions.
     const double limit = std::hypot(x, y) < 0.995 ? 1e-11 : 3e-10;
@@ -69,7 +93,8 @@ TEST_CASE("short bearing: force and derivatives match the integrals") {
 
 // Derivatives of the implemented force, on both sides of the switch to the
 // series at s = 0.1.
-TEST_CASE("short bearing: derivatives match dual numbers") {
+TEMPLATE_TEST_CASE("bearings: derivatives match dual numbers", "", ShortBearing,
+                   LongBearing, HybridBearing) {
   const double s = GENERATE(0.05, 0.0999, 0.1001, 0.5);
   const double angle = GENERATE(0.0, 0.4, 2.0, 4.0);
   // Squeeze velocity along the angle, eps_n = 0.9 against it.
@@ -84,12 +109,12 @@ TEST_CASE("short bearing: derivatives match dual numbers") {
                                 0.3 * d + 0.5 * speed * position[0]};
 
   using D = Dual<6>;
-  const auto dual = ShortBearing::force<D>(
+  const auto dual = TestType::template force<D>(
       {D::variable(position[0], 0), D::variable(position[1], 1)},
       {D::variable(velocity[0], 2), D::variable(velocity[1], 3)},
       D::variable(speed, 4), D::variable(kappa, 5));
   const auto all =
-      ShortBearing::force_derivatives(position, velocity, speed, kappa);
+      TestType::force_derivatives(position, velocity, speed, kappa);
 
   for (const std::size_t i : {0uz, 1uz}) {
     const std::array<double, 6> derivatives{
@@ -100,21 +125,22 @@ TEST_CASE("short bearing: derivatives match dual numbers") {
   }
 }
 
-// eq:short-bearing-zero-velocity is the mean of the limits from opposite
-// directions.
-TEST_CASE("short bearing: derivatives without squeeze velocity") {
+// eq:short-bearing-zero-velocity and eq:long-bearing-zero-velocity are the mean
+// of the limits from opposite directions.
+TEMPLATE_TEST_CASE("bearings: derivatives without squeeze velocity", "",
+                   ShortBearing, LongBearing) {
   const Vector<double> position{0.3, -0.5};
   const double speed = 2.0;
   const double kappa = 0.5;
   // Whirl with half the speed.
   const Vector<double> velocity{-position[1], position[0]};
   const auto approach = [&](double step) {
-    return ShortBearing::force_derivatives(
+    return TestType::force_derivatives(
         position, {velocity[0] + step, velocity[1] + 2 * step}, speed, kappa);
   };
 
   const auto result =
-      ShortBearing::force_derivatives(position, velocity, speed, kappa);
+      TestType::force_derivatives(position, velocity, speed, kappa);
   const auto before = flat(approach(-1e-9).velocity);
   const auto after = flat(approach(1e-9).velocity);
 
@@ -126,26 +152,62 @@ TEST_CASE("short bearing: derivatives without squeeze velocity") {
   CHECK(error(flat(result.velocity), mean) < 1e-6);
 }
 
-TEST_CASE("short bearing: a centered journal at rest is damped") {
-  const auto result =
-      ShortBearing::force_derivatives<double>({0, 0}, {0, 0}, 3.0, 0.5);
+// eq:hybrid-bearing-zero-velocity, along and across the eccentricity.
+TEST_CASE("hybrid bearing: damping without squeeze velocity is combined") {
+  const double kappa = GENERATE(0.5, 2.0);
+  const double e = GENERATE(0.4, 0.95);
+  const auto damping = [&]<class Bearing>() {
+    return flat(
+        Bearing::template force_derivatives<double>({e, 0}, {0, 0}, 0, kappa)
+            .velocity);
+  };
 
-  // eq:short-bearing-center with 4 kappa^2 = 1, and v = eps' - speed/2 S eps.
-  constexpr double pi = std::numbers::pi;
-  CHECK(error(flat(result.velocity), {-pi, 0, 0, -pi}) < 1e-15);
-  CHECK(error(flat(result.position), {0, -1.5 * pi, 1.5 * pi, 0}) < 1e-15);
+  const auto s = damping.template operator()<ShortBearing>();
+  const auto l = damping.template operator()<LongBearing>();
+  const auto hybrid = damping.template operator()<HybridBearing>();
+
+  CHECK(error(hybrid, {1 / (1 / s[0] + 1 / l[0]), 0, 0,
+                       1 / (1 / s[3] + 1 / l[3])}) < 1e-14);
 }
 
-TEST_CASE("short bearing: the force is finite when leaving the wall") {
-  // eps_n = 1 at eps = 1, the limits 8/15 and 0 of I_nn and I_nt.
-  const auto force = ShortBearing::force<double>({1, 0}, {-0.5, 0}, 0.0, 0.5);
-  CHECK_THAT(force[0], WithinRel(0.5 * 8.0 / 15.0, 1e-14));
+TEMPLATE_TEST_CASE("bearings: a centered journal at rest is damped", "",
+                   ShortBearing, LongBearing, HybridBearing) {
+  const auto result =
+      TestType::template force_derivatives<double>({0, 0}, {0, 0}, 3.0, 0.5);
+
+  // v = eps' - speed/2 S eps
+  constexpr double c = expected<TestType>.center;
+  CHECK(error(flat(result.velocity), {-c, 0, 0, -c}) < 1e-15);
+  CHECK(error(flat(result.position), {0, -1.5 * c, 1.5 * c, 0}) < 1e-15);
+}
+
+// The short bearing for L/D -> 0 and the long one for L/D -> infinity.
+TEST_CASE("hybrid bearing: contains the short and the long bearing") {
+  const Vector<double> position{0.3, -0.5};
+  const Vector<double> velocity{0.4, 0.2};
+  const auto force = [&]<class Bearing>(double kappa) {
+    return Bearing::template force<double>(position, velocity, 2.0, kappa);
+  };
+
+  // The ratio of both impedances is of the order kappa^2.
+  CHECK(error(force.template operator()<HybridBearing>(1e4),
+              force.template operator()<ShortBearing>(1e4)) < 1e-7);
+  CHECK(error(force.template operator()<HybridBearing>(1e-4),
+              force.template operator()<LongBearing>(1e-4)) < 1e-7);
+}
+
+TEMPLATE_TEST_CASE("bearings: the force is finite when leaving the wall", "",
+                   ShortBearing, LongBearing, HybridBearing) {
+  const auto force =
+      TestType::template force<double>({1, 0}, {-0.5, 0}, 0.0, 0.5);
+  CHECK_THAT(force[0], WithinRel(0.5 * expected<TestType>.wall, 1e-14));
   CHECK_THAT(force[1], WithinAbs(0.0, 1e-15));
 }
 
-TEST_CASE("short bearing: outside the bearing the force is not a number") {
+TEMPLATE_TEST_CASE("bearings: outside the bearing the force is not a number",
+                   "", ShortBearing, LongBearing, HybridBearing) {
   const Vector<double> velocity =
       GENERATE(Vector<double>{0.5, 0.0}, Vector<double>{-0.5, 0.0});
-  const auto force = ShortBearing::force({1.01, 0.0}, velocity, 0.0, 0.5);
+  const auto force = TestType::force({1.01, 0.0}, velocity, 0.0, 0.5);
   CHECK(std::isnan(force[0]));
 }

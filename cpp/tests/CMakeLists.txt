@@ -2,9 +2,10 @@ include(${PROJECT_SOURCE_DIR}/cmake/Catch2.cmake)
 
 set(AUTOWHIRL_TEST_SOURCES
   test_ab.cpp
-  test_short_bearing.cpp
+  test_bearings.cpp
+  test_contact.cpp
   test_symmetric_rotor.cpp
-  bench_short_bearing.cpp  # hidden, run by `mise run bench`
+  bench_kernels.cpp  # hidden, run by `mise run bench`
 )
 set_source_files_properties(${AUTOWHIRL_TEST_SOURCES} PROPERTIES
   COMPILE_DEFINITIONS

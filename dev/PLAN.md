@@ -1,7 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 22, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 to 3 are
-implemented (section 9).
+Draft 24, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 to 3 are
+implemented, and so is phase 4, except for the user's review (section 9).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -39,7 +39,7 @@ quantities, and a results page.
 |---|---|---|
 | Short bearing (Ocvirk) | Thesis eq. 4.22, corrected (see the errata, section 7); impedance form after van de Vrande | 2 |
 | Long bearing (Sommerfeld, Gross boundary condition) | Thesis eq. 4.23, corrected (see the errata, section 7) | 4 |
-| Hybrid short + long bearing | van de Vrande (2001), eq. 4.17 on p. 37 (thesis ref. [152]) | 4 |
+| Hybrid short + long bearing | van de Vrande (2001), eq. 4.17 on p. 37 (thesis ref. [152]), applied in the frame of the squeeze velocity (section 10) | 4 |
 | Asperity contact (Greenwood-Williamson) | Thesis eqs. 2.13 to 2.16, 4.11, 4.12 | 4 |
 | Contact friction (Coulomb, optional) | Derived on the contact theory page | 4 |
 | Symmetric rigid rotor, unbalance, gravity | Thesis ch. 6.1, 2014 equations | 2 |
@@ -63,7 +63,6 @@ on it at run time; tests use compact data extracted from it (section 9).
 | What | Where in `archive/` | Use | Needed until |
 |---|---|---|---|
 | Misaligned rotor, 10 states, with derivation | `impedance/misalign/`, `impedance/misalign/doc/documentation.tex` | Equations for phase 5, regression data | Phase 5 |
-| Short, long and hybrid force (MEX) | `legacy_matlab/bifurcation_calculations/03_rigid_rotor2/analytical/impedance.c` | Cross-check for long and hybrid forces | Phase 4 |
 | Numerical pressure integration | `legacy_matlab/integrate_simpson/` | Independent force check | Phase 6 |
 
 The primary source for the theory pages, the thesis, is published and
@@ -119,10 +118,11 @@ package is not needed; the new setup uses AUTO's file interface directly:
 
 1. **Build.** CMake downloads AUTO at a pinned commit (checksum verified)
    and compiles its Fortran sources into a static library
-   (`cmake/Auto07p.cmake`), without AUTO's configure script. Each model is a
-   C++ file in `cpp/auto/` that defines AUTO's table of user functions
-   (`func`, `stpnt`, `bcnd`, `icnd`, `fopt`, `pvls`) with
-   `AUTOWHIRL_AUTO_MODEL(Model)` (`cpp/include/autowhirl/auto/interface.hpp`).
+   (`cmake/Auto07p.cmake`), without AUTO's configure script. All models are listed
+   in `cpp/include/autowhirl/models.hpp`. `cpp/auto/model.cpp` is compiled once
+   per model and defines AUTO's table of user functions (`func`, `stpnt`, `bcnd`,
+   `icnd`, `fopt`, `pvls`) with `AUTOWHIRL_AUTO_MODEL(Model)`
+   (`cpp/include/autowhirl/auto/interface.hpp`).
    The result is one executable per model, `build/release/bin/auto-<model>`.
 2. **Run.** Python creates a fresh work directory per run, writes the constants
    (`fort.2`) and the start or restart solution (`fort.3`), starts the
@@ -228,7 +228,7 @@ force **and** derivatives, not only the assembly of the equations.
 - **Compiler settings are part of the design.** Measure `-O2`, `-O3`, FMA and
   vectorization (`-march=x86-64-v3`, which needs a CPU check or a fallback).
   For the short bearing only FMA helps, and only in the series (30%), so the
-  build keeps plain `-O3` ([notes](notes/short-bearing-kernel.md)).
+  build keeps plain `-O3` ([notes](notes/kernels.md)).
   Do not use `-ffast-math`: it may reorder operations that were ordered for
   accuracy, and it breaks the handling of singular states.
 
@@ -282,7 +282,7 @@ before the wall, depending on the surface roughness:
 - **Contact pressure** in thesis scaling: p_e* = c_GW F_n(h(θ) c/σ_e), with
   h(θ) = 1 + ε cos θ, n = 3/2 for smooth-rough and n = 5/2 for rough-rough
   contact, and c_GW from eq. 4.12 (asperity density, radius and height
-  spread, composite modulus).
+  spread, composite modulus). The models use n = 3/2.
 - **Smooth everywhere.** F_n uses the erf approximation of eq. 2.16, which is
   valid for any film thickness. The force has continuous derivatives, so AUTO
   can continue straight through the onset of contact, without a switch or a
@@ -295,22 +295,19 @@ before the wall, depending on the surface roughness:
   It is a one-dimensional integral over θ (eq. 4.11) without a closed form,
   computed with a fixed quadrature rule that is unrolled at compile time. Its
   derivatives are calculated analytically at the same nodes. The number of
-  points is a template parameter, chosen by measurement against a
-  high-accuracy reference, because the integrand narrows as σ_e/c gets small.
+  points was chosen by measurement against a high-accuracy reference, because the
+  integrand narrows as σ_e/c gets small.
 - **Stop condition.** An eccentricity limit via a `pvls` measure and `UZSTOP`
-  is only a safety stop (0.99 in the study files); the contact force is what keeps the
-  solution physical.
+  is only a safety stop (0.99 in the study files, 0.999 with contact); the contact
+  force is what keeps the solution physical.
 - **Friction along the bearing surface (optional, configurable).** Coulomb
-  friction μ·p_e* acts tangentially wherever asperities touch, opposite to the
-  sliding velocity of the journal surface: spin R·Ω plus the whirl velocity
-  at that point. It can drive backward whirl when the journal rubs.
-  - Integrated over θ together with the contact pressure, so it adds both a
-    radial and a tangential force component.
-  - The sign of the sliding velocity is smoothed (for example with tanh over a
-    small regularization velocity), so the model stays smooth for AUTO.
-  - Configuration: on or off as a template parameter (off costs nothing);
-    friction coefficient μ and regularization velocity as AUTO parameters, so
-    μ can also be a continuation parameter.
+  friction μ·p_e* acts tangentially wherever asperities touch, against the
+  rotation. It can drive backward whirl when the journal rubs.
+  - The whirl velocity is left out of the sliding velocity (section 10). The
+    friction force is then the contact force, turned by a quarter and multiplied
+    by μ, and needs no regularization.
+  - Configuration: the friction coefficient μ is an AUTO parameter, so it can
+    also be a continuation parameter; μ = 0 switches friction off.
   - The friction moment on the rotor is not used, because the speed is
     prescribed.
 
@@ -528,7 +525,8 @@ only when it is listed there. A test checks this for the tasks.
   | `--load`, `--kappa` | Choose the load and the slenderness | 2 |
   | `--unbalance` | Run the case with this unbalance | 3 |
   | `--sweep` | Run all cases of the model and plot the overview grid | 3 |
-  | `--contact` | Add asperity contact | 4 |
+  | `--contact`, `--friction` | Add asperity contact, without or with friction | 4 |
+  | `--map` | Follow the bifurcations of one load in speed and unbalance, for the stability map | 4 |
   | `--tilt` | Choose the misalignment (`mis` only) | 5 |
 
 - **`accuracy`** runs the settings study, and **`test:sweep`** compares all 61
@@ -571,10 +569,10 @@ up on the site.
         reynolds.md          Reynolds equation, film thickness, cavitation (Gümbel)
         bearings/
           short.md           Ocvirk solution, impedance form, singular limits
-          long.md            phase 4: Sommerfeld solution, Gross boundary condition
-          hybrid.md          phase 4: finite bearing, van de Vrande combination
-          contact.md         phase 4: Greenwood-Williamson, erf approximation,
-                             contact force, optional Coulomb friction
+          long.md            Sommerfeld solution, Gross boundary condition
+          hybrid.md          finite bearing, van de Vrande combination
+          contact.md         Greenwood-Williamson, erf approximation, contact
+                             force, optional Coulomb friction
           galerkin.md        phase 6: finite bearing; ansatz, weighted residual,
                              eq. 4.31 system
         rotors/
@@ -584,7 +582,7 @@ up on the site.
         index.md             table of rotor and bearing, how to reproduce a result
                              and read the diagrams
         symmetric/           one page per bearing: short.md, long.md, hybrid.md,
-                             galerkin.md; comparison.md (phase 4) compares them
+                             galerkin.md (phase 6); comparison.md compares them
         misaligned/          phase 5: the same
       numerics/
         auto/                AUTO-07p integration:
@@ -595,6 +593,7 @@ up on the site.
           checking.md        judging a result
           demo.md            the "ab" toolchain check
         accuracy.md          settings study results
+        derivatives.md       dual numbers and how they check the derivatives
       api/                   generated from docstrings by mkdocstrings
       development/           contributor guide: conventions, adding a model
 
@@ -657,7 +656,8 @@ directories. In addition, or still planned:
 | `auto/runner.py` | Work directory, executable, timeout, logs, and a function to watch the branch during the run |
 | `models.py` | Model registry: executable name, title, parameter names and equilibrium. More, such as plot quantities, when a second rotor needs it (phase 5) |
 | `start.py` | Static equilibrium and exact periodic start |
-| `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade, two-parameter curves) from a TOML study file; the settings are chosen in `docs/numerics/accuracy.md` |
+| `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade) from a TOML study file; the settings are chosen in `docs/numerics/accuracy.md` |
+| `curves.py` | Two-parameter curves and stability maps |
 | `branch.py` | `Branch` and `Point` objects: data, stability, bifurcation labels, multipliers |
 | `plotting.py` | The preconfigured plots (below) with mlpyqtgraph: on screen or saved to file |
 | `cli.py` | `autowhirl run studies/x.toml` runs and plots, also behind the model tasks (section 6); `autowhirl plot <result>` plots a stored result again |
@@ -706,7 +706,7 @@ needs no window and, with Qt's offscreen platform, no display.
 | **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run example` saves the diagram of the AUTO demo, also in CI. Done: pages reviewed 2026-12-27 |
 | **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module. Hopf study in AUTO (below). Tasks `example`, `sym:short` and `bench` | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass; the Hopf study matches the theory page and is documented. Done: implemented 2026-12-28 |
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid. Done: implemented 2026-12-28; all 61 cases match within 0.002 % |
-| **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study |
+| **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study. Done: theory pages reviewed and models implemented 2026-12-28 |
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results; derivatives match dual numbers; default plots show both bearings |
 | **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured |
 | **7. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
@@ -769,8 +769,16 @@ are described in
 
 Not recorded elsewhere:
 
-- **Hybrid bearing:** the theory page cites van de Vrande directly; the legacy
-  MEX code is only a numerical cross-check.
+- **Hybrid bearing:** short and long
+  bearing are combined along and across the squeeze velocity, not along and
+  across the eccentricity as in van de Vrande's eq. 4.17 and the legacy MEX code.
+  Those have poles for a moving journal. For a journal at rest both agree. The C++
+  models were compared with the 2014 code in 4000 random states: the hybrid
+  bearing agrees within 5e-14 at rest, and the long bearing within 3e-13 in every
+  state.
+- **Contact friction:** the whirl
+  velocity is left out of the sliding velocity, because it is smaller by a factor
+  c/R. The sliding direction is then fixed, and no regularization is needed.
 - **Coding standards** live in the project skills `python-standards`,
   `cpp-standards` and `testing` (`.claude/skills/`), enforced where possible by
   the tools. No custom agents: they start without the context of the session.

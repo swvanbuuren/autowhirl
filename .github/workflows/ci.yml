@@ -68,6 +68,10 @@ jobs:
         run: mise run example
       - name: Symmetric rotor on short bearings
         run: mise run sym:short
+      - name: Symmetric rotor on long bearings
+        run: mise run sym:long
+      - name: Symmetric rotor on hybrid bearings, with contact
+        run: mise run sym:hybrid --contact
 
   docs:
     name: Build docs

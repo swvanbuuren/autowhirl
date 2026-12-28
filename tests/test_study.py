@@ -11,8 +11,9 @@ from scipy.integrate import solve_ivp
 
 from autowhirl import _core
 from autowhirl.auto import Constants, read_solutions, read_spectra, run
-from autowhirl.plotting import case_figures, overview
-from autowhirl.study import Case, Study, calculate, read_result
+from autowhirl.curves import calculate_map, read_map
+from autowhirl.plotting import case_figures, map_figures, overview
+from autowhirl.study import Case, Study, calculate, read_result, same_place
 
 STUDY = Study.read(Path(__file__).parents[1] / 'studies' / 'sym-short.toml')
 # Whirl, one pair of period doublings, and a cascade. AUTO misses a period
@@ -98,9 +99,9 @@ def test_multipliers_match_time_integration(
     def with_variations(_, state):
         """The motion, and how it changes with its six initial values."""
         u, variation = state[:6], state[6:].reshape(6, 6)
-        dfdu, _ = _core.sym_short_derivatives(u, parameters)
+        dfdu, _ = _core.derivatives('sym-short', u, parameters)
         return np.concatenate(
-            (_core.sym_short_rhs(u, parameters), (dfdu @ variation).ravel())
+            (_core.rhs('sym-short', u, parameters), (dfdu @ variation).ravel())
         )
 
     start = np.concatenate((orbit.states[0], np.eye(6).ravel()))
@@ -138,6 +139,58 @@ def test_stored_results_give_the_default_plots(results, directory):
             'multipliers',
         }
     assert overview(stored).ci.items
+
+
+# Without contact this motion ended near the wall at speed 3.2, in 2014 too.
+def test_contact_lets_the_branch_of_period_2_return(tmp_path):
+    study = STUDY.updated(
+        loads=(2,), unbalances=(0.1,), doublings=1, contact={}
+    )
+    (case,) = study.cases()
+    result = calculate(study, case, tmp_path / case.name)
+    (doubled,) = [r for r in result.runs if r.name == 'period-2']
+    (end,) = doubled.points('BP')
+    assert same_place(end, result.runs[0].points('PD')[-1])
+
+
+@pytest.fixture(scope='module')
+def map_directory(tmp_path_factory):
+    directory = tmp_path_factory.mktemp('map')
+    study = STUDY.updated(unbalances=(0.3, 0.6), last_speed=10)
+    with ProcessPoolExecutor(4) as pool:
+        calculate_map(study, 2.0, directory, pool)
+    return directory
+
+
+def test_map_joins_the_period_doublings_of_other_unbalances(map_directory):
+    curves = read_map(map_directory).curves
+    (curve,) = [c for c in curves if c.type == 'PD']
+    speed, unbalance = curve.speed, curve.unbalance
+    i = np.flatnonzero(np.diff(unbalance > 0.2))
+    speeds = speed[i] + (0.2 - unbalance[i]) * (
+        np.diff(speed)[i] / np.diff(unbalance)[i]
+    )
+    expected = [
+        speed
+        for kind, speed, *_ in bifurcations(load_case(2.0, 0.2))
+        if kind == 'PD'
+    ]
+    # The accuracy that the studies require.
+    assert sorted(speeds) == pytest.approx(expected, rel=1e-3)
+
+
+def test_stored_map_gives_the_default_plots(map_directory):
+    figures = map_figures(read_map(map_directory))
+    assert set(figures) == {'map', 'onset'}
+    legend, _ = figures['map'].ci.items
+    assert [label.text for _, label in legend.items] == [
+        'Period 1 stable',
+        'Fold, period 1',
+        'Period doubling, period 1',
+        'Torus bifurcation, period 1',
+        'Fold, period 2',
+        'Hopf bifurcation',
+    ]
 
 
 def test_unknown_model_is_rejected():

@@ -17,6 +17,7 @@ lazy from mlpyqtgraph.axes import Axis2D
 lazy from pyqtgraph.Qt import QtWidgets
 
 from autowhirl.branch import Branch, SpecialPoint
+from autowhirl.curves import StabilityMap
 from autowhirl.study import Result, Run, same_place
 
 # Marker and legend text per type of special point; other types get none. The
@@ -44,6 +45,7 @@ _LEGEND_HEIGHT = 30
 _SPEED = 'Speed Ω*'
 _ECCENTRICITY = 'Eccentricity ratio ε'
 _COLUMNS = 4  # panels next to each other
+_STABLE_COLOR = (215, 215, 215)
 _PANEL = 300  # size of a panel in pixels
 
 
@@ -147,6 +149,59 @@ def overview(results: Sequence[Result]) -> pg.GraphicsLayoutWidget:
     if axis:
         branches = [branch for r in results for branch in r.branches]
         _explain(legend, axis, branches, 'eccentricity')
+    return figure
+
+
+def map_figures(result: StabilityMap) -> dict[str, pg.GraphicsLayoutWidget]:
+    """Return the default plots of a stability map, by name.
+
+    These are the whole map and its part around the Hopf points.
+    """
+    onset = stability_map(result)
+    if result.hopf_speeds:
+        axis = onset.ci.getItem(1, 0)
+        axis.getViewBox().setXRange(0, 2 * max(result.hopf_speeds))
+    return {'map': stability_map(result), 'onset': onset}
+
+
+def stability_map(result: StabilityMap) -> pg.GraphicsLayoutWidget:
+    """Draw the curves of bifurcations against speed and unbalance.
+
+    Curves of the same type and period have the same color. Gray lines show
+    where the motion of period 1 is stable, for the unbalances with which the
+    map was calculated.
+    """
+    figure = _new_figure(*_SIZE)
+    axis = _new_axis(_SPEED, 'Unbalance a*')
+    legend = _add_legend(figure, row=0)
+    figure.ci.addItem(axis, row=1, col=0)
+    for motion in result.motions:
+        rotation = motion.branches[0]
+        for stable, (speed, _) in _lines(rotation, 'eccentricity'):
+            if stable:
+                axis.add(
+                    speed,
+                    np.full_like(speed, motion.case.unbalance),
+                    color=_STABLE_COLOR,
+                    width=6,
+                )
+    if result.motions:
+        legend.addItem(axis.listDataItems()[-1], 'Period 1 stable')
+    kinds = sorted({(curve.period, curve.type) for curve in result.curves})
+    for i, (period, kind) in enumerate(kinds):
+        for curve in result.curves:
+            if (curve.period, curve.type) == (period, kind):
+                axis.add(
+                    curve.speed, curve.unbalance, color=axis.get_line_color(i)
+                )
+        legend.addItem(
+            axis.listDataItems()[-1], f'{_MARKERS[kind][1]}, period {period}'
+        )
+    hopf = _scatter(
+        'HB', [{'pos': (v, 0), 'data': 'HB'} for v in result.hopf_speeds], 13
+    )
+    axis.addItem(hopf)
+    legend.addItem(hopf, _MARKERS['HB'][1])
     return figure
 
 

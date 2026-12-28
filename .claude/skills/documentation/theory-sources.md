@@ -9,11 +9,15 @@ skips every DOI that occurs here.
 | Source | DOI or link | Follow | Used for |
 |---|---|---|---|
 | van Buuren (2013), thesis | 10.5445/ksp/1000036099 | yes | Everything; errors in [thesis-errata.md](thesis-errata.md) |
-| van de Vrande (2001), thesis | 10.6100/ir550147 | yes | Short, long and hybrid bearing (ch. 4); symmetric rotor on short bearings with our scaling and κ = 1/2 (sec. 5.2): Hopf speeds 2.7563, 2.7353, 2.6712, period doublings, folds |
-| Childs, Moes, van Leeuwen (1977) | 10.1115/1.3453021 | no: over 100, search by subject | Pure squeeze velocity, impedance (eqs. 3 to 19), limits of the Ocvirk solution (p. 199) |
+| van de Vrande (2001), thesis | 10.6100/ir550147 | yes | Short, long and hybrid bearing (ch. 4); symmetric rotor on short bearings with our scaling and κ = 1/2 (sec. 5.2): Hopf speeds 2.7563, 2.7353, 2.6712, period doublings, folds. Two problems: eq. 4.17 (hybrid) has poles for a moving journal; the Hopf speed 1.9594 on p. 63 belongs to F₀* = 1, not 2 |
+| Childs, Moes, van Leeuwen (1977) | 10.1115/1.3453021 | no: over 100, search by subject | Pure squeeze velocity, impedance (eqs. 3 to 19), limits of the Ocvirk solution (p. 199); long bearing (eqs. 10 to 12, 20 to 22). Combines short and long bearing as mobility vectors (p. 202) |
 | Hollis, Taylor (1986) | 10.1115/1.3261158 | yes | Sub- and supercritical whirl on short bearings. Only the abstract was accessible |
 | van Breemen (2016), MSc thesis | https://repository.tudelft.nl/file/File_63f2b171-2a2d-4cb7-8132-f34787825b51 | no | Type of the Hopf bifurcation (fig. 4.2). Pressure boundaries fixed at 0 and π; its Γ is 2/F₀* for κ = 1/2 |
 | San Andrés (2010), Notes 5 | https://rotorlab.tamu.edu/me626/Notes_pdf/Notes05%20rigid%20rotor%20on%20JBs%2010.pdf | no | Steady-state force (eq. 5.5), always stable for ε > 0.75, whirl frequency ratio |
+| Moes, Bosma (1981) | 10.1115/1.3251711 | no | Origin of the hybrid bearing. Not accessible; known through van de Vrande (p. 37) |
+| Greenwood, Williamson (1966); Greenwood, Tripp (1970) | 10.1098/rspa.1966.0242, 10.1243/pime_proc_1970_185_069_02 | no | Origin of the contact model. Not accessible; checked with the two rows below and by deriving the prefactors |
+| Faraon (2005), thesis | https://ris.utwente.nl/ws/files/6070914/thesis_Faraon.pdf | no | Contact with one rough surface (eq. 3.15, equal to our \(\frac43\), because his E' is 2E, eq. 2.11) and with two (C.17) |
+| Mixed lubrication of a journal bearing (2015) | 10.1016/j.triboint.2015.12.024 | no | Prefactor for two rough surfaces (eq. 9), equal to thesis eq. 2.14 |
 | Ocvirk (1952), NACA TN 2808 | https://ntrs.nasa.gov/citations/19930083541 | no | Origin of the short-bearing solution |
 
 Open copies: van de Vrande https://pure.tue.nl/ws/files/2435915/200210035.pdf,
@@ -39,6 +43,18 @@ nothing that changes a page. "Not accessible" is to be tried again.
 | Rabinowitsch fluid, short bearings (2025) | 10.3390/lubricants13050194 | Hollis | Non-Newtonian; nothing |
 | Stability of rotors in semi-floating ring bearings (2014) | 10.1007/s11071-014-1759-5 | van de Vrande | Not accessible; short bearing, flexible rotor |
 | Analysis of compliant cylindrical journal bearings (2013) | 10.1016/j.mechmachtheory.2013.01.008 | van de Vrande | Not accessible; compliant bearings |
+| Huang et al. (2021), stability of long bearings (https://www.sciopen.com/local/article_pdf/10.1007/s40544-020-0448-2.pdf) | 10.1007/s40544-020-0448-2 | Hollis | Same steady state as ours; pressure boundaries fixed at 0 and π for a moving journal, a different model with other damping; nothing |
+| Continuation of quasi-periodic solutions (2024) | 10.1007/s11071-024-10616-9 | Hollis | Short bearing only; nothing |
+| Nonlinear stability of long bearings by continuation (2013) | 10.1016/j.mechmachtheory.2013.10.002 | Hollis | Not accessible; long bearing, so try again first |
+| Short and long bearings, laminar and turbulent (2017) | 10.1016/j.apm.2017.04.013 | Hollis | Not accessible; long bearing |
+| Flexible rotors on journal bearings, parts I and II (2017) | 10.1115/1.4037730, 10.1115/1.4037731 | Hollis | Abstract only; finite bearings, for phase 6 |
+| Hysteresis loop by continuation (2014) | 10.1177/0954406214538618 | Hollis | Abstract only; short bearing, folds of the whirl as on the results page |
+| Flexible rotors on journal bearings (2017), thesis | 10.14288/1.0344002 | Hollis | Abstract only; finite bearings, for phase 6 |
+| Limit cycle predictions of a journal-bearing system (1990) | 10.1115/1.2899561 | Hollis | Abstract only; nothing |
+| Dissertation, LSU (2005) | 10.31390/gradschool_dissertations.1243 | Hollis | Download failed |
+| Two papers in Nonlinear Dynamics (2023, 2024) | 10.1007/s11071-023-08788-x, 10.1007/s11071-024-10019-w | Hollis | Download failed |
+| Finite length, high eccentricity (2011) | 10.1007/s11071-010-9706-6 | Found by search | Download failed; finite bearing, for phase 6 |
+| Models for finite bearings | 10.1115/1.4000389, 10.1115/1.2834144, 10.1115/1.4031753, 10.1115/1.4025760 | Moes, Bosma | Not read; compare with the hybrid bearing in phase 6 |
 | Oil whirl in a hydrodynamic journal bearing (2019) | 10.1007/s40430-019-1724-9 | van Buuren | Not accessible; oil whirl, so try again first |
 | Mobility method with non-Newtonian fluid (2020) | 10.1007/s12239-020-0123-7 | van Buuren | Not accessible; engine bearings |
 | Dimples in porous journal bearings (2025) | 10.1177/13506501251345197 | van Buuren | Not accessible; outside our models |
@@ -47,3 +63,63 @@ nothing that changes a page. "Not accessible" is to be tried again.
 OpenAlex misses citations: the rows of 2013 and 2014 came from
 Semantic Scholar. For a new page, also use "cited by" in Google Scholar or
 Semantic Scholar.
+
+### Judged by title only
+
+They cite Hollis and Taylor, and their titles treat other rotors, other bearings or
+stability in general (2026-12-28):
+
+- 10.1016/j.jsv.2024.118907
+- 10.1115/1.4055533
+- 10.1007/s11071-022-07837-1
+- 10.1115/1.4050367
+- 10.1007/s11071-021-06234-4
+- 10.1007/978-981-15-8049-9_42
+- 10.1063/5.0001252
+- 10.1063/5.0001248
+- 10.1016/j.triboint.2019.106154
+- 10.1177/1350650119893896
+- 10.1115/1.4044822
+- 10.1115/1.4043971
+- 10.1115/1.4037995
+- 10.14288/1.0371617
+- 10.1002/9781118700280.ch8
+- 10.70675/79e2dfc7z857dz447fza522z53b0c19029d3
+- 10.1115/1.4034733
+- 10.1002/9780470059432.ch6
+- 10.1002/9780470059432.ch4
+- 10.1002/9780470059432.ch5
+- 10.1007/s00707-015-1541-x
+- 10.1007/978-3-319-06590-8_171
+- 10.1007/s10483-013-1706-9
+- 10.1533/9780857094537.9.647
+- 10.1177/0954406211413520
+- 10.1016/j.ijnonlinmec.2011.06.005
+- 10.1016/j.triboint.2010.08.009
+- 10.1016/j.cnsns.2010.06.004
+- 10.4028/www.scientific.net/amr.97-101.2634
+- 10.1007/978-3-540-69741-1_8
+- 10.1115/1.3007973
+- 10.1007/s11071-008-9403-x
+- 10.1515/ijnsns.2007.8.1.21
+- 10.1115/1.2197842
+- 10.1016/j.triboint.2005.07.031
+- 10.1115/1.2125927
+- 10.1115/1.2149394
+- 10.1115/1.2159035
+- 10.1243/135065005x33919
+- 10.1115/1.2181185
+- 10.1016/s0301-679x(01)00095-0
+- 10.1142/s0218127401001955
+- 10.1006/jsvi.1999.2388
+- 10.1007/978-94-011-5320-1_26
+- 10.1243/0959651981539550
+- 10.1115/1.2834593
+- 10.1023/a:1008256016459
+- 10.1109/acc.1998.688390
+- 10.12681/eadd/6777
+- 10.1177/107754639500100403
+- 10.1007/bf00430940
+- 10.1016/0041-624x(91)90039-b
+- 10.1007/bf01865277
+- 10.1016/0022-460x(89)90594-4

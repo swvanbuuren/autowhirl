@@ -1,6 +1,6 @@
 // Dual numbers: a value with its derivatives with respect to N variables
 // (forward-mode differentiation). Only the tests use them, to check the
-// analytical derivatives of the models.
+// analytical derivatives of the models: docs/numerics/derivatives.md.
 #pragma once
 
 #include <array>

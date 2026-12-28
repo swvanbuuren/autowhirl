@@ -19,7 +19,9 @@ There is one task per combination of rotor and bearing, named
 
 | Task | Rotor | Bearings | Calculates | Results |
 |---|---|---|---|---|
-| `mise run sym:short` | Symmetric | Short | Hopf points of the balanced rotor; with `--unbalance` or `--sweep` also periodic orbits, period doublings and stability | [Symmetric rotor on short bearings](results/symmetric/short.md) |
+| `mise run sym:short` | Symmetric | Short | Hopf points of the balanced rotor; with options also periodic orbits, period doublings, stability and stability maps | [Symmetric rotor on short bearings](results/symmetric/short.md) |
+| `mise run sym:long` | Symmetric | Long | The same | [Symmetric rotor on long bearings](results/symmetric/long.md) |
+| `mise run sym:hybrid` | Symmetric | Hybrid | The same | [Symmetric rotor on hybrid bearings](results/symmetric/hybrid.md) |
 | `mise run accuracy` | Symmetric | Short | Influence of AUTO's settings on the bifurcation speeds, in about 2 minutes | [Accuracy](numerics/accuracy.md) |
 | `mise run example` | None: AUTO's demo `ab` | None | Equilibria and periodic orbits of a chemical reactor, as a first example | [Demo model](numerics/auto/demo.md#results) |
 
@@ -27,11 +29,14 @@ There is one task per combination of rotor and bearing, named
 
 | Option | Tasks | Effect | Default |
 |---|---|---|---|
-| `--show` | `sym:short`, `example` | Open the plots in a window, to [zoom and inspect](numerics/auto/demo.md#running-the-demo) | Only save them |
-| `--load <F0*>` | `sym:short` | Run only this [load](theory/scaling.md#reference-frequency-and-load) | 0.5, 1, 2, 3, 4, 5, 6, 7 and 8 |
-| `--unbalance <a*>` | `sym:short` | Follow the periodic orbits for this [unbalance](theory/scaling.md#quantities); 0 gives the self-excited whirl | Only the Hopf points |
-| `--sweep` | `sym:short` | Follow the periodic orbits for all loads and the unbalances 0, 0.1, ..., 0.6, in 2 to 3 minutes. Combine it with `--load` for one load | Only the Hopf points |
-| `--kappa <R/L>` | `sym:short` | Set the [slenderness](theory/scaling.md#quantities) of the bearings | 0.5, which is \(L/D = 1\) |
+| `--show` | `sym:*`, `example` | Open the plots in a window, to [zoom and inspect](numerics/auto/demo.md#running-the-demo) | Only save them |
+| `--load <F0*>` | `sym:*` | Run only this [load](theory/scaling.md#reference-frequency-and-load) | 0.5, 1, 2, 3, 4, 5, 6, 7 and 8 |
+| `--unbalance <a*>` | `sym:*` | Follow the periodic orbits for this [unbalance](theory/scaling.md#quantities); 0 gives the self-excited whirl | Only the Hopf points |
+| `--sweep` | `sym:*` | Follow the periodic orbits for all loads and the unbalances 0, 0.1, ..., 0.6, in 2 to 3 minutes. Combine it with `--load` for one load | Only the Hopf points |
+| `--map <F0*>` | `sym:*` | For this load, follow the period doublings, folds and torus bifurcations with speed and unbalance as free parameters, in about a minute. Gives a [stability map](results/index.md#reading-the-diagrams) | Only the Hopf points |
+| `--contact` | `sym:*` | Add [asperity contact](theory/bearings/contact.md) with \(c_\mathrm{GW} = 30\) and \(\Lambda = 50\). A calculation then stops at \(\varepsilon = 0.999\) instead of 0.99 | No contact |
+| `--friction <mu_c>` | `sym:*` | Add asperity contact with this [friction coefficient](theory/bearings/contact.md#friction) | 0 |
+| `--kappa <R/L>` | `sym:*` | Set the [slenderness](theory/scaling.md#quantities) of the bearings; without influence on long bearings | 0.5, which is \(L/D = 1\) |
 
 For example:
 
@@ -42,12 +47,16 @@ mise run sym:short --load 3 --kappa 1      # the same for L/D = 1/2
 mise run sym:short --load 6 --unbalance 0.4 --show   # orbits of one case
 mise run sym:short --unbalance 0.2         # orbits for all nine loads
 mise run sym:short --sweep                 # all 63 cases
+mise run sym:hybrid --sweep --contact      # the same with another model
+mise run sym:short --map 2 --contact       # stability map for one load
 ```
 
-The loads, unbalances and speed range are in the study file
-`studies/sym-short.toml`. To use other values, copy the file, change it and run
+`--unbalance`, `--sweep` and `--map` exclude each other.
+
+The loads, unbalances and speed range are in the study file of each model, such
+as `studies/sym-short.toml`. To use other values, copy the file, change it and run
 it with `mise exec -- uv run autowhirl run <file>`, which has the same options.
-The `Study` and `Plots` classes describe [all its entries](api/study.md).
+The `Study`, `Contact` and `Plots` classes describe [all its entries](api/study.md).
 
 ### Output
 
@@ -67,23 +76,26 @@ starts again with smaller steps. A run of several cases calculates them in paral
 and lists each case when it is finished.
 
 At the end a run prints its special points. It replaces the results of the
-previous one:
+previous one. The table shows the directories for short bearings; those of the other
+models begin with `build/sym-long/` and `build/sym-hybrid/`, and with contact
+with `build/sym-short-contact/` and so on:
 
 | Task | Plots | Files of AUTO |
 |---|---|---|
 | `sym:short` | `build/sym-short/plots/equilibria.png` | `build/sym-short/hopf/<case>/` |
 | `sym:short --unbalance`, `--sweep` | `build/sym-short/<case>/plots/`, and for several cases `build/sym-short/plots/overview.png` | `build/sym-short/<case>/` |
+| `sym:short --map` | `build/sym-short/map_load=<F0*>_kappa=<R/L>/plots/` | `curves/` and one directory per unbalance next to the plots |
 | `accuracy` | None | `build/accuracy/` |
 | `example` | `build/example/plots/` | `build/example/ab/`, `build/example/ab-orbits/` |
 
 A case is named after its parameters, such as `load=6_unbalance=0.4_kappa=0.5`. Its
 plots are the bifurcation diagram, the orbits at the special points and the
 Floquet multipliers. `result.json` in its directory records the study, the
-versions of the programs and the finished runs. If AUTO fails in one case, the
+versions of the programs and the finished runs; for a map this is `map.json`. If AUTO fails in one case, the
 others continue, and the plots show the branches that were finished.
 
-Stored results can be plotted again without a new calculation, for one case or
-for all of them:
+Stored results can be plotted again without a new calculation, for one case, one
+map or all cases together:
 
 ```sh
 mise exec -- uv run autowhirl plot build/sym-short/load=6_unbalance=0.4_kappa=0.5 --show
@@ -117,11 +129,11 @@ hooks, releases and continuous integration.
 | `mise run test` | All C++ tests (CTest) and Python tests (pytest) |
 | `mise run test:sweep` | Compare all 61 cases with the results of 2014, in about 2 minutes; not part of `check` |
 | `mise run test:sanitize` | The C++ tests with AddressSanitizer, UBSan and GCC's static analyzer |
-| `mise run bench` | Time the bearing kernels, and report their code size and compile time. Use an idle computer; not part of `check` |
+| `mise run bench` | Time the bearing and contact kernels, and report their code size and compile time. Use an idle computer; not part of `check` |
 | `mise run lint` | ruff, ty, clang-format, shellcheck and arbitre checks |
 | `mise run lint:commits` | Check the commit messages that are not on `origin/main` yet |
 | `mise run format` | Format Python and C++ sources |
-| `mise run check` | `lint`, `lint:commits`, `test`, `test:sanitize`, `example`, `sym:short` and `docs` in sequence: what CI runs |
+| `mise run check` | `lint`, `lint:commits`, `test`, `test:sanitize`, `example`, `sym:short`, `sym:long`, `sym:hybrid --contact` and `docs` in sequence: what CI runs |
 
 ### Documentation and releases
 
@@ -129,6 +141,6 @@ hooks, releases and continuous integration.
 |---|---|
 | `mise run docs` | Build this site into `site/` |
 | `mise run docs:serve` | Serve this site with live reload |
-| `mise run docs:figures` | Run the example and the sweep, and copy their diagrams into `docs/`; run it when results change and commit the images |
+| `mise run docs:figures` | Run the example, the sweeps and the stability maps, and copy their diagrams into `docs/`; run it when results change and commit the images |
 | `mise run release` | Show the next version and its release notes |
 | `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |
