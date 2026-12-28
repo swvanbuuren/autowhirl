@@ -6,6 +6,7 @@
 
 import argparse
 import itertools
+import logging
 import os
 import sys
 from collections.abc import Sequence
@@ -110,20 +111,29 @@ def _run_hopf(study: Study, output: Path, *, show_figures: bool) -> None:
 
 
 def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
-    """Calculate the cases in parallel; the others go on if one fails."""
+    """Calculate the cases in parallel; the others go on if one fails.
+
+    A single case shows the progress of AUTO.
+    """
     find_executable(study.model)  # fails here if the models are not built
     cases = study.cases()
     directories = [output / case.name for case in cases]
     failed = []
     with ProcessPoolExecutor(os.process_cpu_count()) as pool:
-        errors = pool.map(
+        if len(cases) == 1:
+            logging.basicConfig(format='%(message)s', stream=sys.stdout)
+            logging.getLogger('autowhirl').setLevel(logging.INFO)
+            calculate_all = map
+        else:
+            calculate_all = pool.map
+        errors = calculate_all(
             _run_case, itertools.repeat(study), cases, directories
         )
-        for case, directory, error in zip(
-            cases, directories, errors, strict=True
+        for number, (case, directory, error) in enumerate(
+            zip(cases, directories, errors, strict=True), start=1
         ):
-            result = read_result(directory)
-            _report(result, directory)
+            print(f'\nCase {number} of {len(cases)}: {directory}')
+            _report(read_result(directory))
             if error:
                 failed.append(case.name)
                 print(f'  failed: {error}')
@@ -151,9 +161,8 @@ def _run_case(study: Study, case: Case, directory: Path) -> str | None:
     return error
 
 
-def _report(result: Result, directory: Path) -> None:
+def _report(result: Result) -> None:
     """Print the special points of a case."""
-    print(f'\n{directory}')
     for run in result.runs:
         for point in run.branch.special_points():
             print(

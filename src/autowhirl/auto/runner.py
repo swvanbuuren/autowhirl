@@ -12,7 +12,9 @@ Every run gets a fresh directory with:
 import os
 import shutil
 import subprocess
+import time
 import warnings
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,6 +27,7 @@ from autowhirl.branch import Branch
 
 BIN_DIR_VARIABLE = 'AUTOWHIRL_BIN_DIR'
 _DEFAULT_BIN_DIR = Path(__file__).parents[3] / 'build' / 'release' / 'bin'
+_TIMEOUT, _WATCH_INTERVAL = 600.0, 0.5  # seconds
 
 
 class AutoError(RuntimeError):
@@ -75,12 +78,12 @@ def run(
     workdir: Path,
     *,
     start: Path | npt.NDArray[np.float64] | None = None,
-    timeout: float = 600.0,
+    watch: Callable[[Branch], None] | None = None,
 ) -> RunResult:
     """Run AUTO for a model and read the branches it computed.
 
     Gives a warning if AUTO stopped because it did not converge; the branches
-    then end too early.
+    then end too early. A run is stopped after ten minutes.
 
     Args:
         model: model name; the executable is `auto-<model>`.
@@ -91,7 +94,8 @@ def run(
         start: solution file to restart from, copied to `fort.3`; or a
             periodic orbit to start from (`IRS = 0`), with one row per time
             over exactly one period: the time and the states.
-        timeout: seconds before the run is stopped.
+        watch: called twice per second during the run, with the part of the
+            branch that AUTO has computed so far.
     """
     executable = find_executable(model)
     if constants.NMX is None:
@@ -109,25 +113,26 @@ def run(
         constants = constants.updated(dat='start.dat')
     constants.write(workdir / 'fort.2')
 
-    try:
-        completed = subprocess.run(
-            [executable],
-            cwd=workdir,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise AutoError(f'{model}: no result after {timeout} s') from error
-
-    log = completed.stdout + completed.stderr
-    (workdir / 'auto.log').write_text(log, encoding='utf-8')
+    log_file = workdir / 'auto.log'
     branch_file = workdir / 'fort.7'
-    if completed.returncode != 0 or not branch_file.is_file():
+    with (
+        log_file.open('w', encoding='utf-8') as output,
+        subprocess.Popen(
+            [executable], cwd=workdir, stdout=output, stderr=subprocess.STDOUT
+        ) as process,
+    ):
+        try:
+            _wait(process, branch_file, watch)
+        except subprocess.TimeoutExpired as error:
+            raise AutoError(f'{model}: no result after {_TIMEOUT} s') from error
+        finally:
+            process.kill()  # no effect if AUTO has finished
+
+    log = log_file.read_text(encoding='utf-8')
+    if process.returncode != 0 or not branch_file.is_file():
         tail = '\n'.join(log.splitlines()[-20:])
         raise AutoError(
-            f'{model} failed with exit code {completed.returncode} '
+            f'{model} failed with exit code {process.returncode} '
             f'in {workdir}:\n{tail}'
         )
     branches = tuple(read_branches(branch_file))
@@ -137,3 +142,24 @@ def run(
             stacklevel=2,
         )
     return RunResult(workdir=workdir, branches=branches, log=log)
+
+
+def _wait(
+    process: subprocess.Popen[bytes],
+    branch_file: Path,
+    watch: Callable[[Branch], None] | None,
+) -> None:
+    """Wait until AUTO has finished, and show the growing branch meanwhile."""
+    end = time.monotonic() + _TIMEOUT
+    while True:
+        try:
+            process.wait(_WATCH_INTERVAL)
+        except subprocess.TimeoutExpired:
+            if time.monotonic() > end:
+                raise
+            # AUTO flushes the file after its header and after every point.
+            if watch and branch_file.is_file():
+                for branch in read_branches(branch_file):
+                    watch(branch)
+        else:
+            return

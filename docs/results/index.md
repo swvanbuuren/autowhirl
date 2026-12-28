@@ -25,7 +25,8 @@ mise run sym:short --load 2 --unbalance 0.2 --show
 
 - **On screen.** With `--show` the diagrams open in a window, to zoom in and to
   identify a special point by pointing at it. Without it they are only saved.
-- **Printed.** The command prints the special points, from which the speeds on the
+- **Printed.** While AUTO calculates, the command shows its
+  [progress](../tasks.md#output). At the end it prints the special points, from which the speeds on the
   page are taken. For a run with orbits each line gives the branch, the
   [type](../numerics/auto/point-types.md) of the point, the speed
   \(\Omega^*\) and the largest eccentricity ratio \(\varepsilon\):

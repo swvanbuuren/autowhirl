@@ -538,6 +538,9 @@ only when it is listed there. A test checks this for the tasks.
   because timings on a shared CI machine are not reliable.
 - **Plots** are always saved and opened only with `--show`, so every task that
   makes them runs in CI.
+- **Progress.** A single case shows its points while AUTO calculates, read from
+  `fort.7`. A sweep reports each finished case. `PYTHONUNBUFFERED` in `mise.toml`
+  is needed for this, because mise reads the output through a pipe.
 - **Rebuild only what changed.** `example` and the model tasks build the models
   and the Python module, not the C++ tests with Catch2. `configure` runs CMake
   in the real path of the checkout, because another path through a symbolic
@@ -651,7 +654,7 @@ directories. In addition, or still planned:
 |---|---|
 | `auto/constants.py` | AUTO constants as a validated pydantic model; writes `fort.2` |
 | `auto/files.py` | Read and write AUTO solution and branch files (`fort.3`, `fort.7`, `fort.8`, `fort.9`, and the legacy `b.*`, `s.*`, `d.*`) |
-| `auto/runner.py` | Work directory, executable, timeout, logs, parallel runs |
+| `auto/runner.py` | Work directory, executable, timeout, logs, and a function to watch the branch during the run |
 | `models.py` | Model registry: executable name, title, parameter names and equilibrium. More, such as plot quantities, when a second rotor needs it (phase 5) |
 | `start.py` | Static equilibrium and exact periodic start |
 | `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade, two-parameter curves) from a TOML study file; the settings are chosen in `docs/numerics/accuracy.md` |

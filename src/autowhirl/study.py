@@ -11,11 +11,12 @@ of load and unbalance is a case, with its own result directory:
 import hashlib
 import itertools
 import json
+import logging
 import shutil
 import subprocess
 import tomllib
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Self
@@ -47,6 +48,8 @@ from autowhirl.start import resting_orbit
 
 type Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 type NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+_LOG = logging.getLogger(__name__)
 
 _COMMON = Constants(
     parnames=dict(PARAMETER_NAMES), NMX=3000, ILP=1, ISP=2,
@@ -321,7 +324,8 @@ class _Recorder:
     ) -> Run:
         """Follow a branch from the start point given in the constants.
 
-        If AUTO missed a point, the run is repeated with smaller steps.
+        If AUTO missed a point, the run is repeated with smaller steps. The
+        progress is logged.
         """
         model = self.model.balanced if balanced else self.model.name
         workdir = self.directory / name
@@ -329,6 +333,9 @@ class _Recorder:
         solutions = self.directory / start.name / 'fort.8' if start else None
         for halvings in range(_REPEATS + 1):
             shutil.rmtree(workdir, ignore_errors=True)  # the previous attempt
+            again = ', again with half the step: AUTO missed a point'
+            _LOG.info('\n%s%s', name, again if halvings else '')
+            log = _progress_logger()
             run(
                 model,
                 constants.updated(
@@ -337,8 +344,10 @@ class _Recorder:
                 ),
                 workdir,
                 start=solutions,
+                watch=log,
             )
             result = _read_run(workdir)
+            log(result.branch)
             if not result.branch.periodic or not (
                 result.misses_bifurcation() or result.goes_round()
             ):
@@ -371,6 +380,32 @@ class _Recorder:
         (self.directory / 'result.json').write_text(
             json.dumps(content, indent=2) + '\n', encoding='utf-8'
         )
+
+
+def _progress_logger() -> Callable[[Branch], None]:
+    """Return a function that logs what is new on a growing branch.
+
+    These are the special points and, to show how far AUTO is, the last point.
+    """
+    known = 0
+
+    def log(branch: Branch) -> None:
+        nonlocal known
+        labelled = {p.index: p.type for p in branch.special_points()}
+        last = len(branch) - 1
+        for i in range(known, len(branch)):
+            if i in labelled or i == last:
+                stable = branch.stable is not None and branch.stable[i]
+                _LOG.info(
+                    '  point %4d  speed %8.5f  eccentricity %.5f  %s',
+                    i + 1,
+                    branch['speed'][i],
+                    branch['eccentricity'][i],
+                    labelled.get(i) or ('stable' if stable else 'unstable'),
+                )
+        known = len(branch)
+
+    return log
 
 
 def _git_revision() -> str | None:
