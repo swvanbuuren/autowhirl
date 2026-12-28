@@ -88,14 +88,14 @@ integrals that occur are derivatives of the single function
 \begin{aligned}
 I(\varepsilon_n, \varepsilon_t) &= \int_{-\pi/2}^{\pi/2} \frac{\mathrm{d}\beta}
 {1 + \varepsilon_n\cos\beta + \varepsilon_t\sin\beta} \\
-&= \frac{2}{\sqrt{D}}\,\operatorname{atan2}\bigl(\sqrt{D},\, \varepsilon_n\bigr),
+&= \frac{2}{\sqrt{D}}\Bigl(\frac{\pi}{2}
+- \tan^{-1}\frac{\varepsilon_n}{\sqrt{D}}\Bigr),
 \qquad D = 1 - \varepsilon^2 ,
 \end{aligned}
 \label{eq:short-bearing-function}
 \end{equation}
 
-where \(\operatorname{atan2}(y, x)\) is the angle of the point \((x, y)\) and
-\(\varepsilon^2 = \varepsilon_n^2 + \varepsilon_t^2\). On this page \(D\) is
+where \(\varepsilon^2 = \varepsilon_n^2 + \varepsilon_t^2\). On this page \(D\) is
 this quantity and not the bearing diameter. Differentiating the integral
 twice yields the
 factor \(2/h^3\) with products of \(\cos\beta\) and \(\sin\beta\), so that the force
@@ -195,11 +195,12 @@ The derivatives of \(I\) then remain finite for \(\varepsilon \to 1\), although
 \(\eqref{eq:short-bearing-recurrence}\) divides by \(D\) up to three times. The
 numerators cancel, and with \(s = D/\varepsilon_n^2\) the relative
 rounding error grows as \(s^{-3}\). For small \(s\) the function is
-therefore written as
+therefore written, with
+\(\tfrac12\pi - \tan^{-1}(1/\sqrt s) = \tan^{-1}\sqrt s\), as
 
 \[
 I = \frac{2}{\varepsilon_n}\, g(s), \qquad
-g(s) = \frac{\arctan\sqrt s}{\sqrt s}
+g(s) = \frac{\tan^{-1}\sqrt s}{\sqrt s}
 = \sum_{k=0}^{\infty} \frac{(-s)^k}{2k+1} ,
 \]
 
