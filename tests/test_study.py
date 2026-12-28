@@ -1,5 +1,6 @@
 """The studies, compared with 2014, time integration and their own output."""
 
+import logging
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -114,6 +115,17 @@ def test_multipliers_match_time_integration(
     )
     others = np.delete(integrated, np.argmin(np.abs(integrated - 1)))
     assert (np.abs(others).max() < 1) == stable
+
+
+def test_progress_shows_every_special_point_once(tmp_path, caplog, monkeypatch):
+    # Look often enough to see this short run unfinished.
+    monkeypatch.setattr('autowhirl.auto.runner._WATCH_INTERVAL', 0.01)
+    caplog.set_level(logging.INFO, logger='autowhirl')
+    case = Case(load=1, unbalance=0, kappa=0.5)
+    result = calculate(STUDY, case, tmp_path / case.name)
+    special = [p for b in result.branches for p in b.special_points()]
+    ends = [line.split()[-1] for line in caplog.messages]
+    assert [end for end in ends if end.isupper()] == [p.type for p in special]
 
 
 def test_stored_results_give_the_default_plots(results, directory):

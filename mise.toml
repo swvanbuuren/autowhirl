@@ -23,6 +23,7 @@ git-cliff = "2.14.2"
 gh = "2.108.0"
 
 [env]
+PYTHONUNBUFFERED = "1" # show the progress of a task while it runs
 CXX = "g++"
 FC = "gfortran"
 CMAKE_GENERATOR = "Ninja"

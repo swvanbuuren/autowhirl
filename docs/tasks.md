@@ -51,7 +51,23 @@ The `Study` and `Plots` classes describe [all its entries](api/study.md).
 
 ### Output
 
-Every run prints its special points and replaces the results of the previous one:
+A run of one case shows its progress while AUTO calculates:
+
+```text
+period-2
+  point   62  speed  3.93884  eccentricity 0.65496  PD
+  point   95  speed  4.50945  eccentricity 0.67398  unstable
+```
+
+Each block is a branch, here the one of period 2. It lists every
+[special point](numerics/auto/point-types.md) as soon as AUTO finds it, here a
+period doubling (`PD`), and twice per second the last point with its stability. If
+AUTO [missed a point](numerics/accuracy.md#points-that-auto-misses), the branch
+starts again with smaller steps. A run of several cases calculates them in parallel
+and lists each case when it is finished.
+
+At the end a run prints its special points. It replaces the results of the
+previous one:
 
 | Task | Plots | Files of AUTO |
 |---|---|---|
