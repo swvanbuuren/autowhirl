@@ -1,0 +1,11 @@
+# Symmetric rotor on long bearings: the same cases as for the short bearing.
+# Run it with `mise run sym:long`; docs/tasks.md lists the options.
+model = 'sym-long'
+kappa = 0.5  # no influence on long bearings
+loads = [0.5, 1, 2, 3, 4, 5, 6, 7, 8]
+unbalances = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+
+first_speed = 0.1
+last_speed = 30.0
+largest_eccentricity = 0.99
+doublings = 3

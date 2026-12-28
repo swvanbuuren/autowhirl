@@ -5,7 +5,8 @@ This page shows how the [symmetric rotor](../../theory/rotors/symmetric.md) move
 unbalance for single cases, and finally for all loads and unbalances. The motion
 was calculated with AUTO-07p for \(\kappa = \tfrac12\), or \(L/D = 1\), with loads from
 \(F_0^* = 0.5\) to 8, unbalances from \(a^* = 0\) to 0.6 and speeds from
-\(\Omega^* = 0.01\) to 30. A branch ends where \(\varepsilon\) reaches 0.99.
+\(\Omega^* = 0.01\) to 30. A branch ends where \(\varepsilon\) reaches 0.99, or
+0.999 with asperity contact.
 
 [Results](../index.md) explains how to run the commands and read the diagrams,
 and [Accuracy](../../numerics/accuracy.md) discusses the numerical settings.
@@ -163,10 +164,107 @@ there, so this motion does not become stable again.
   motion of period 1 loses its stability by a torus bifurcation instead, at speeds
   between 6.7 and 21. For \(F_0^* = 0.5\) and \(a^* = 0.4\) it remains stable.
 - **Period 4 and longer** occurs only for \(F_0^* \ge 6\) with \(a^* = 0.3\) or 0.4.
-- **Large unbalance, \(a^* \ge 0.5\).** The motion of period 1 is stable at all
-  calculated speeds. The unbalance suppresses the whirl, but at the
-  price of a large eccentricity ratio: at \(\Omega^* = 30\) it is between 0.7 and
-  0.95.
+- **Large unbalance, \(a^* \ge 0.5\).** The motion of period 1 that is reached from
+  low speed is stable at all calculated speeds. The unbalance suppresses the
+  whirl, but at the price of a large eccentricity ratio: at \(\Omega^* = 30\) it is
+  between 0.7 and 0.95. The [stability map](#stability-map) shows that a second
+  motion with a smaller eccentricity can exist.
+
+## Asperity contact
+
+!!! example "Reproduce this result"
+
+    ```sh
+    mise run sym:short --load 2 --unbalance 0.1 --contact --show
+    mise run sym:short --sweep --contact --show        # all 63 cases
+    mise run sym:short --load 2 --unbalance 0.1 --friction 0.15
+    ```
+
+    Takes about 15 seconds for one case and 2 minutes for all. The folds are `LP` on
+    the branch `period-2`. The diagram is `diagram.png` in
+    `build/sym-short-contact/load=2_unbalance=0.1_kappa=0.5/plots/`, and the grid is
+    `build/sym-short-contact/plots/overview.png`.
+
+![Eccentricity ratio against speed for load 2 and unbalance 0.1 with contact: the stable branch of period 2 reaches a fold at speed 15.6 and returns as an unstable branch, with an eccentricity ratio of at most 0.97, to the motion of period 1](figures/short-contact.png)
+
+Without contact, the motion of period 2 at \(a^* = 0.1\) runs against the wall for
+every load. AUTO has to stop there, before it reaches the end of the branch. With
+[asperity contact](../../theory/bearings/contact.md) (\(c_\mathrm{GW} = 30\),
+\(\Lambda = 50\)) the surfaces carry a part of the load above
+\(\varepsilon \approx 0.94\), and all nine branches close. For
+\(F_0^* = 2\) the stable motion of period 2 ends at a fold at
+\(\Omega^* = 15.65\), with \(\varepsilon = 0.923\). The unstable part passes
+\(\varepsilon = 0.97\) and returns to the second period doubling.
+
+![Grid of 63 bifurcation diagrams with contact, with a load per row and an unbalance per column: the branches of period 2 for unbalance 0.1 now return to the motion of period 1](figures/short-contact-overview.png)
+
+- **Where contact matters.** The motions with \(a^* \ge 0.2\) stay below the
+  onset of contact, except that of period 1 near the first speed and with a large
+  unbalance. Their bifurcations agree within
+  \(2\cdot10^{-5}\) of the speed with those without contact.
+- **Whirl without unbalance.** Contact slows down the approach to the wall, but
+  does not prevent it. The whirl reaches \(\varepsilon = 0.999\) at
+  \(\Omega^* = 13.1\) for \(F_0^* = 1\) and at 10.0 for \(F_0^* = 8\). Without
+  contact this happens at 9.5 for both; this value follows from a study file with
+  `largest_eccentricity = 0.999`. The centrifugal force on the rotor grows with the load
+  and the square of the speed, whereas the contact force at the wall is
+  [limited](../../theory/bearings/contact.md#force). It therefore has less
+  effect for a heavy rotor.
+- **Friction.** With \(\mu_c = 0.15\) the bifurcations at \(F_0^* = 2\) and
+  \(a^* = 0.1\) hardly change: the upper fold moves from 15.649 to 15.645. The
+  friction force is directed against the rotation, and thus also against the whirl,
+  which has the same direction. It delays the approach to the wall: for
+  \(F_0^* = 2\) without unbalance, \(\varepsilon = 0.999\) is reached at 16.2
+  instead of 11.5. No backward whirl branches off from the motions that were
+  calculated.
+
+## Stability map
+
+!!! example "Reproduce this result"
+
+    ```sh
+    mise run sym:short --map 2 --contact --show
+    ```
+
+    Takes about 1 minute. Prints the range of speed and unbalance of each curve. The
+    two diagrams are `map.png` and `onset.png` in
+    `build/sym-short-contact/map_load=2_kappa=0.5/plots/`.
+
+![Curves of bifurcations in the plane of speed and unbalance for load 2: period doublings enclose a region between unbalance 0.03 and 0.39; above it, torus bifurcations and a wedge of two folds of period 1 extend to high speed](figures/short-map.png)
+
+For one load the map combines the diagrams of all unbalances:
+
+- **Loss of stability.** With increasing speed the motion of period 1 becomes unstable
+  at the left period-doubling curve, near \(\Omega^* = 2.4\) for unbalances up to
+  about 0.23. For larger unbalances the critical speed increases. Between
+  \(a^* = 0.346\) and 0.440 a torus bifurcation takes over. To the right
+  of these curves the motion of period 1 that is reached from low speed does
+  not become stable again. Above 0.440 it remains stable.
+- **Period 2.** The left fold curve and the period-doubling curve nearly coincide, so
+  the motion of period 2 appears almost together with the loss of stability. It
+  disappears at the first fold to the right of it. The speed of this fold does not
+  change steadily with the unbalance: it is 15.6 for \(a^* = 0.1\), 12.3 for
+  0.13, 13.8 for 0.2 and 9.6 for 0.3. Between the last two fold curves on the right
+  a narrow gap remains near \(a^* = 0.158\), in which the motion of period 2 exists
+  up to \(\Omega^* = 29\).
+- **Two motions of period 1.** Two fold curves of period 1 meet in a cusp at
+  \(\Omega^* = 7.28\) and \(a^* = 0.440\). Between them three motions exist at the
+  same speed and unbalance: one with a large eccentricity, which is stable, one with
+  a small eccentricity, which is stable only above the torus curve, and an unstable
+  one in between. At \(\Omega^* = 25\) the large motion exists from
+  \(a^* = 0.377\) and the small one is stable from 0.539 to 0.563.
+- **Consequence.** An unbalance of 0.5 keeps the motion stable if the speed
+  increases from zero. A rotor with a smaller unbalance that has already lost
+  its stability does not necessarily reach that motion, although it exists.
+
+![The same map near the onset of whirl: a short curve of torus bifurcations connects the Hopf point at speed 2.67 with the period-doubling curve at unbalance 0.032](figures/short-onset.png)
+
+Near the Hopf point of the balanced rotor the map shows how whirl changes into a
+motion of period 2. For \(a^* < 0.0317\) the motion of period 1 becomes unstable by a
+torus bifurcation: the rotor whirls with a frequency that has no fixed ratio to the
+speed. Its curve begins at the Hopf point at \(\Omega^* = 2.6712\). It ends on
+the period-doubling curve, where the whirl frequency is exactly half the speed. A
+larger unbalance locks the whirl to this ratio.
 
 ## Comparison with an earlier calculation
 
@@ -202,9 +300,10 @@ missing.
 
 - At \(L/D = 1\) the short bearing overestimates the load capacity, so the
   values are [qualitative](../../theory/bearings/short.md#validity).
-- The surfaces do not touch in this model. In a real bearing the asperities
-  carry a part of the load at large eccentricity ratios. Results above about 0.9,
-  such as the whirl without unbalance and all motions of period 2 with
-  \(a^* = 0.1\), therefore only show that the journal approaches the wall.
+- Without contact, results above \(\varepsilon \approx 0.94\) only show that the
+  journal approaches the wall. With contact they depend on the values of
+  \(c_\mathrm{GW}\) and \(\Lambda\), which were not varied.
+- Without contact, one fold curve of period 2 in the map has a gap at a state
+  [without pure squeeze velocity](../../numerics/accuracy.md#stability-maps).
 - Quasi-periodic and chaotic motions are not calculated, nor are branches that are
   not connected to the ones shown.

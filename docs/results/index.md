@@ -8,6 +8,12 @@ per combination:
 | Rotor | Bearings | Results | Task |
 |---|---|---|---|
 | [Symmetric](../theory/rotors/symmetric.md) | [Short](../theory/bearings/short.md) | [Equilibria, whirl, period doubling and the influence of load and unbalance](symmetric/short.md) | `mise run sym:short` |
+| Symmetric | [Long](../theory/bearings/long.md) | [The same cases on long bearings](symmetric/long.md) | `mise run sym:long` |
+| Symmetric | [Hybrid](../theory/bearings/hybrid.md) | [The same cases on hybrid bearings](symmetric/hybrid.md) | `mise run sym:hybrid` |
+
+[Comparison of the bearings](symmetric/comparison.md) shows what the choice of the
+bearing model changes. Each page also contains results with
+[asperity contact](../theory/bearings/contact.md).
 
 The accuracy of the calculations is treated in
 [Accuracy](../numerics/accuracy.md). The [demo model](../numerics/auto/demo.md#results)
@@ -57,3 +63,11 @@ The path of the journal is drawn inside the circle \(\varepsilon = 1\), where it
 would touch the wall. The Floquet multipliers \(\mu\) are drawn with the unit
 circle: a periodic motion is stable if all of them lie inside it, except the
 ones that are always equal to 1.
+
+A stability map belongs to one load. Its axes are the speed and the unbalance, and
+each curve shows where a bifurcation occurs. A horizontal line in the map
+corresponds to one bifurcation diagram. The gray lines show, for some
+unbalances, at which speeds the motion of period 1 is stable that is
+reached from low speed. Curves of motions that exist next to it can cross these
+lines. [Accuracy](../numerics/accuracy.md#stability-maps) describes how the curves
+are calculated and what a map does not contain.

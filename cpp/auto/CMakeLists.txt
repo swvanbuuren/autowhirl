@@ -1,8 +1,17 @@
 # One AUTO executable per model. Python finds them in ${CMAKE_BINARY_DIR}/bin
 # (see autowhirl.auto.runner).
 
-function(autowhirl_add_auto_model name source)
-  add_executable(${name} ${source})
+# The names in cpp/include/autowhirl/models.hpp.
+set(_models ab)
+foreach(bearing short long hybrid)
+  foreach(variant "" -balanced -contact -contact-balanced)
+    list(APPEND _models sym-${bearing}${variant})
+  endforeach()
+endforeach()
+
+foreach(name ${_models})
+  add_executable(${name} model.cpp)
+  target_compile_definitions(${name} PRIVATE AUTOWHIRL_MODEL="${name}")
   target_link_libraries(${name} PRIVATE autowhirl::core auto07p::auto07p)
   set_target_properties(${name} PROPERTIES
     OUTPUT_NAME auto-${name}
@@ -10,8 +19,4 @@ function(autowhirl_add_auto_model name source)
     # AUTO's main program is Fortran, but g++ links: see cmake/Auto07p.cmake.
     LINKER_LANGUAGE CXX
   )
-endfunction()
-
-autowhirl_add_auto_model(ab ab.cpp)
-autowhirl_add_auto_model(sym-short sym_short.cpp)
-autowhirl_add_auto_model(sym-short-balanced sym_short_balanced.cpp)
+endforeach()

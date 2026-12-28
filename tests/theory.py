@@ -14,6 +14,7 @@ import numpy.typing as npt
 
 type Array = npt.NDArray[np.float64]
 type Force = Callable[[Array, Array, float, float], Array]
+type Partials = Callable[[Array, Array], tuple[Array, Array, Array]]
 
 ROTATE = np.array([[0.0, -1.0], [1.0, 0.0]])  # S
 
@@ -313,20 +314,25 @@ def reynolds_condition(matrix: Array, right: Array) -> Array:
     raise RuntimeError(message)
 
 
-def finite_bearing_load(
-    eccentricity: float, slenderness: float, *, reynolds: bool = False
-) -> float:
-    """Return the load of a finite bearing with L/D, at rest and speed 1.
+def finite_bearing_force(
+    eccentricity: float,
+    alpha: float,
+    slenderness: float,
+    *,
+    reynolds: bool = False,
+) -> Array:
+    """Return the force of a finite bearing with L/D at squeeze velocity 1.
 
-    Negative pressure is set to zero after the solution (Guembel) or, with
-    `reynolds`, during the solution.
+    The components are those along and across the eccentricity, at the angle
+    alpha from the velocity. Negative pressure is set to zero after the solution
+    (Guembel) or, with `reynolds`, during the solution.
     """
     around, along = 144, 10
     matrix = reynolds_operator(
         eccentricity, 1 / (2 * slenderness), around, along
     )
     theta = np.linspace(0, 2 * math.pi, around, endpoint=False)
-    right = np.repeat(-eccentricity * np.sin(theta), along)
+    right = np.repeat(2 * np.cos(alpha + theta), along)
     if reynolds:
         pressure = reynolds_condition(matrix, right)
     else:
@@ -335,4 +341,221 @@ def finite_bearing_load(
     mean[0] /= 2
     line = np.maximum(pressure, 0).reshape(around, along) @ mean
     scale = 3 * 2 * math.pi / around
-    return scale * math.hypot(line @ np.cos(theta), line @ np.sin(theta))
+    return scale * np.array([line @ np.cos(theta), line @ np.sin(theta)])
+
+
+def finite_bearing_load(
+    eccentricity: float, slenderness: float, *, reynolds: bool = False
+) -> float:
+    """Return the load of a finite bearing with L/D, at rest and speed 1."""
+    force = finite_bearing_force(
+        eccentricity, math.pi / 2, slenderness, reynolds=reynolds
+    )
+    return eccentricity / 2 * math.hypot(*force)
+
+
+def long_recurrence(n: float, t: float) -> Derivatives:
+    """Evaluate eq:long-bearing-integrals."""
+    d = 1 - n**2 - t**2
+    b = 1 - t**2
+    i = 2 / math.sqrt(d) * math.atan2(math.sqrt(d), n)
+    return Derivatives(
+        nn=(b * i - 2 * n) / d,
+        nt=t * (n * i - 2) / d,
+        tt=((1 - n**2) * i - 2 * n * t**2 / b) / d,
+        nnn=(3 * n * b * i - 2 * (2 + n**2 - 2 * t**2)) / d**2,
+        nnt=t * ((1 + 2 * n**2 - t**2) * i - 6 * n) / d**2,
+        ntt=(
+            n * (1 - n**2 + 2 * t**2) * i
+            - 2 * (1 - n**2 + 2 * n**2 * t**2 - t**4) / b
+        )
+        / d**2,
+    )
+
+
+def long_series(n: float, t: float) -> Derivatives:
+    """Evaluate eq:long-bearing-series with 16 terms."""
+    s = (1 - n**2 - t**2) / n**2
+    q = 1 + s
+    r = (t / n) ** 2
+    k = sum(-((-s) ** j) / (2 * j + 3) for j in range(16))
+    k1 = sum(j * (-s) ** (j - 1) / (2 * j + 3) for j in range(1, 17))
+    return Derivatives(
+        nn=2 / n * (1 + q * k),
+        nt=2 * t / n**2 * k,
+        tt=2 / n * (1 + s * k - 2 * r * (k + s * k1)),
+        nnn=-2 / n**2 * (1 + 3 * q * k + 2 * q**2 * k1),
+        nnt=-4 * t / n**3 * (k + q * k1),
+        ntt=2 / n**2 * (k - 2 * r * k1),
+    )
+
+
+def long_pressure(
+    position: Array, velocity: Array, speed: float, theta: Array
+) -> Array:
+    """Return the pressure of the long bearing (eq:long-bearing-pressure)."""
+    along = position / math.hypot(*position)
+    m = np.outer(np.cos(theta), along) + np.outer(np.sin(theta), ROTATE @ along)
+    h = 1 + m @ position
+    squeeze = velocity - speed / 2 * ROTATE @ position
+    return -(m @ modified_velocity(position, squeeze)) * (1 + h) / h**2
+
+
+def modified_velocity(position: Array, squeeze: Array) -> Array:
+    """Return eq:long-bearing-velocity."""
+    return (2 * squeeze + (position @ squeeze) * position) / (
+        2 + position @ position
+    )
+
+
+def long_partials(
+    position: Array, squeeze: Array
+) -> tuple[Array, Array, Array]:
+    """Return the force and eq:long-bearing-partials."""
+    w = modified_velocity(position, squeeze)
+    size = math.hypot(*w)
+    q = np.column_stack((-w / size, ROTATE @ -w / size))
+    i = long_recurrence(*(position @ q))
+    f_w = -3 * q @ np.array([[i.nn, i.nt], [i.nt, i.tt]]) @ q.T
+    f_e = 3 * size * q @ np.array([[i.nnn, i.nnt], [i.nnt, i.ntt]]) @ q.T
+    scale = 2 + position @ position
+    by_squeeze = (2 * np.eye(2) + np.outer(position, position)) / scale
+    by_position = (
+        (position @ squeeze) * np.eye(2)
+        + np.outer(position, squeeze)
+        - 2 * np.outer(w, position)
+    ) / scale
+    return (
+        3 * size * q @ np.array([i.nn, i.nt]),
+        f_e + f_w @ by_position,
+        f_w @ by_squeeze,
+    )
+
+
+def short_partials(
+    position: Array, squeeze: Array, kappa: float
+) -> tuple[Array, Array, Array]:
+    """Return the force and eq:short-bearing-partials."""
+    f_e, f_v, _ = force_derivatives(position, squeeze, 0.0, kappa)
+    return force(position, squeeze, 0.0, kappa), f_e, f_v
+
+
+def hybrid_partials(
+    position: Array, squeeze: Array, kappa: float
+) -> tuple[Array, Array, Array]:
+    """Return eq:hybrid-bearing-force and eq:hybrid-bearing-partials.
+
+    Not for a squeeze velocity along the eccentricity, where the weight across
+    it is a limit.
+    """
+    size = math.hypot(*squeeze)
+    n = -squeeze / size
+    q = np.column_stack((n, ROTATE @ n))
+    parts = (
+        short_partials(position, squeeze, kappa),
+        long_partials(position, squeeze),
+    )
+    short, long = (q.T @ part[0] / size for part in parts)
+    impedance = short * long / (short + long)
+
+    def turn(w: Array) -> Array:
+        return np.array([[0, -w[1]], [0, w[0]]])
+
+    by_position = np.zeros((2, 2))
+    by_squeeze = -turn(impedance)
+    for (_, f_e, f_v), own in zip(parts, (short, long), strict=True):
+        weight = np.diag((impedance / own) ** 2)
+        by_position += weight @ q.T @ f_e
+        by_squeeze += weight @ (q.T @ f_v @ q + turn(own))
+    return size * q @ impedance, q @ by_position, q @ by_squeeze @ q.T
+
+
+def mean_impedances(position: Array, kappa: float) -> tuple[Array, Array]:
+    """Return minus F_v of short and long bearing without squeeze velocity."""
+    d = 1 - position @ position
+    outer = np.outer(position, position)
+    short = math.pi / (4 * kappa**2 * d**1.5) * (np.eye(2) + 3 / d * outer)
+    long = (
+        3
+        * math.pi
+        / math.sqrt(d)
+        * (np.eye(2) + outer / d)
+        @ (2 * np.eye(2) + outer)
+        / (2 + position @ position)
+    )
+    return short, long
+
+
+CONTACT_FIT = {1.5: (3.851, 0.478, 1.123), 2.5: (23.375, 0.454, 1.563)}
+
+
+def height_integral(distance: float, power: float) -> float:
+    """Return F_n of eq:contact-height-integral, by quadrature."""
+    nodes, weights = np.polynomial.legendre.leggauss(200)
+    # u = distance + x^2 removes the root at the lower end.
+    end = math.sqrt(12 + abs(distance))
+    x = end / 2 * (nodes + 1)
+    heights = np.exp(-((distance + x**2) ** 2) / 2) / math.sqrt(2 * math.pi)
+    return float(end / 2 * weights @ (2 * x ** (2 * power + 1) * heights))
+
+
+def height_fit(distance: float, power: float) -> float:
+    """Return eq:contact-fit."""
+    c, slope, shift = CONTACT_FIT[power]
+    return c * math.erfc(slope * distance + shift)
+
+
+def contact_force(
+    position: Array,
+    stiffness: float,
+    clearance: float,
+    power: float = 1.5,
+    points: int = 64,
+) -> Array:
+    """Return eq:contact-force with the quadrature eq:contact-quadrature."""
+    c, slope, shift = CONTACT_FIT[power]
+    phi = 2 * math.pi * np.arange(points) / points
+    psi = phi - 0.7 * np.sin(phi)
+    weights = 2 * math.pi / points * (1 - 0.7 * np.cos(phi)) * np.sin(psi) ** 2
+    film = 1 - math.hypot(*position) * np.cos(psi)
+    integral = weights @ np.exp(-((slope * clearance * film + shift) ** 2))
+    factor = 6 / math.sqrt(math.pi) * c * slope * stiffness * clearance
+    return -factor * float(integral) * position
+
+
+def rotor_hopf(
+    load: float, partials: Partials, low: float, high: float
+) -> tuple[float, float, float]:
+    """Return speed, eccentricity and whirl frequency of a Hopf point.
+
+    Works for each bearing: the steady state is found numerically.
+    """
+
+    def state(speed: float) -> tuple[Array, Array]:
+        def fluid(e: float) -> Array:
+            position = np.array([0.0, -e])
+            return partials(position, -speed / 2 * ROTATE @ position)[0]
+
+        e = bisect(lambda e: math.hypot(*fluid(e)) - load / 2, 1e-9, 1 - 1e-9)
+        across, along = fluid(e)
+        turn = math.atan2(across, along)
+        position = e * np.array([math.sin(turn), -math.cos(turn)])
+        _, f_e, f_v = partials(position, -speed / 2 * ROTATE @ position)
+        matrix = np.block(
+            [
+                [np.zeros((2, 2)), np.eye(2)],
+                [
+                    2 / load * (f_e - speed / 2 * f_v @ ROTATE),
+                    2 / load * f_v,
+                ],
+            ]
+        )
+        return position, np.linalg.eigvals(matrix)
+
+    def growth(speed: float) -> float:
+        return max(v.real for v in state(speed)[1] if v.imag > 0)
+
+    speed = bisect(growth, low, high)
+    position, values = state(speed)
+    whirl = max((v for v in values if v.imag > 0), key=lambda v: v.real).imag
+    return speed, math.hypot(*position), whirl

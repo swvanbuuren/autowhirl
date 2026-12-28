@@ -1,12 +1,12 @@
 """The rotor-bearing models and the names of their quantities."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
 
-from autowhirl.start import short_bearing_equilibrium
-
-# AUTO's parameter numbers, equal for all models.
-SPEED, LOAD, UNBALANCE, KAPPA, PERIOD, ECCENTRICITY = 1, 2, 3, 4, 11, 13
+# AUTO's parameter numbers, equal for all models. Those of the contact exist
+# only in the models with contact.
+SPEED, LOAD, UNBALANCE, KAPPA = 1, 2, 3, 4
+CONTACT_COEFFICIENT, CLEARANCE, FRICTION = 5, 6, 7
+PERIOD, TORUS_ANGLE, ECCENTRICITY = 11, 12, 13
 
 # Names of the parameters in AUTO's files, and so of the columns of a `Branch`.
 # The eccentricity ratio is the largest one of an orbit.
@@ -20,29 +20,33 @@ class Model:
     """A rotor with its bearings.
 
     Attributes:
-        name: name of the AUTO executable, which includes the unbalance; the
-            one without unbalance has the suffix `-balanced`.
+        name: name of the model, which its AUTO executables begin with.
         title: description for plots and messages.
-        equilibrium: position of the balanced rotor at rest, as a function of
-            speed, load and slenderness.
     """
 
     name: str
     title: str
-    equilibrium: Callable[[float, float, float], tuple[float, float]]
 
-    @property
-    def balanced(self) -> str:
-        """Name of the AUTO executable without unbalance."""
-        return f'{self.name}-balanced'
+    def executable(self, *, contact: bool, balanced: bool = False) -> str:
+        """Return the name of the AUTO executable of a variant.
+
+        Args:
+            contact: with asperity contact.
+            balanced: without unbalance.
+        """
+        return (
+            self.name
+            + ('-contact' if contact else '')
+            + ('-balanced' if balanced else '')
+        )
 
 
 MODELS = frozendict(
     {
-        'sym-short': Model(
-            name='sym-short',
-            title='Symmetric rotor on short bearings',
-            equilibrium=short_bearing_equilibrium,
+        f'sym-{bearing}': Model(
+            name=f'sym-{bearing}',
+            title=f'Symmetric rotor on {bearing} bearings',
         )
+        for bearing in ('short', 'long', 'hybrid')
     }
 )

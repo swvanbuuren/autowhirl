@@ -34,7 +34,10 @@ from autowhirl.auto import (
 )
 from autowhirl.branch import Branch, Solution, SpecialPoint, Spectrum
 from autowhirl.models import (
+    CLEARANCE,
+    CONTACT_COEFFICIENT,
     ECCENTRICITY,
+    FRICTION,
     KAPPA,
     LOAD,
     MODELS,
@@ -42,9 +45,8 @@ from autowhirl.models import (
     PERIOD,
     SPEED,
     UNBALANCE,
-    Model,
 )
-from autowhirl.start import resting_orbit
+from autowhirl.start import equilibrium, resting_orbit
 
 type Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 type NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
@@ -52,7 +54,7 @@ type NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 _LOG = logging.getLogger(__name__)
 
 _COMMON = Constants(
-    parnames=dict(PARAMETER_NAMES), NMX=3000, ILP=1, ISP=2,
+    parnames=dict(PARAMETER_NAMES), NMX=6000, ILP=1, ISP=2,
     ITNW=7, DSMIN=1e-7, DS=1e-3,
 )  # fmt: skip
 _EQUILIBRIA = _COMMON.updated(
@@ -116,6 +118,27 @@ class Settings:
 DEFAULT_SETTINGS = Settings()
 
 
+class Contact(BaseModel):
+    """The optional table `[contact]` of a study file: asperity contact.
+
+    The default values are those of the theory page (eq:contact-force).
+
+    Attributes:
+        coefficient: contact coefficient.
+        clearance: clearance divided by the roughness.
+        friction: Coulomb friction coefficient.
+        largest_eccentricity: eccentricity ratio at which a calculation with
+            contact stops, instead of that of the study.
+    """
+
+    model_config = ConfigDict(extra='forbid', frozen=True)
+
+    coefficient: Positive = 30.0
+    clearance: Positive = 50.0
+    friction: NonNegative = 0.0
+    largest_eccentricity: Annotated[float, Field(gt=0, lt=1)] = 0.999
+
+
 class Case(BaseModel):
     """One combination of parameter values."""
 
@@ -124,14 +147,34 @@ class Case(BaseModel):
     load: Positive
     unbalance: NonNegative
     kappa: Positive
+    contact: Contact | None = None
 
     @property
     def name(self) -> str:
         """Name of the result directory."""
-        return (
+        name = (
             f'load={self.load:g}_unbalance={self.unbalance:g}'
             f'_kappa={self.kappa:g}'
         )
+        if self.contact and self.contact.friction:
+            name += f'_friction={self.contact.friction:g}'
+        return name
+
+    def parameters(self, *, speed: float, unbalance: float) -> dict[int, float]:
+        """Return AUTO's parameters at a point where a calculation starts."""
+        values = {
+            SPEED: speed,
+            LOAD: self.load,
+            UNBALANCE: unbalance,
+            KAPPA: self.kappa,
+        }
+        if self.contact:
+            values |= {
+                CONTACT_COEFFICIENT: self.contact.coefficient,
+                CLEARANCE: self.contact.clearance,
+                FRICTION: self.contact.friction,
+            }
+        return values
 
 
 class Plots(BaseModel):
@@ -162,6 +205,7 @@ class Study(BaseModel):
         largest_eccentricity: eccentricity ratio at which it stops. Closer to
             the wall the bearing models are not valid.
         doublings: how many period doublings to follow one after another.
+        contact: asperity contact; without it the surfaces never touch.
         plots: settings of the plots.
     """
 
@@ -175,6 +219,7 @@ class Study(BaseModel):
     last_speed: Positive
     largest_eccentricity: Annotated[float, Field(gt=0, lt=1)]
     doublings: Annotated[int, Field(ge=0, le=len(_DOUBLED))]
+    contact: Contact | None = None
     plots: Plots = Plots()
 
     @field_validator('model')
@@ -193,10 +238,20 @@ class Study(BaseModel):
         """Return a validated copy with some values changed."""
         return self.model_validate(self.model_dump() | changes)
 
+    @property
+    def stop_eccentricity(self) -> float:
+        """Eccentricity ratio at which a calculation stops."""
+        return (self.contact or self).largest_eccentricity
+
     def cases(self) -> list[Case]:
         """Return all combinations of load and unbalance."""
         return [
-            Case(load=load, unbalance=unbalance, kappa=self.kappa)
+            Case(
+                load=load,
+                unbalance=unbalance,
+                kappa=self.kappa,
+                contact=self.contact,
+            )
             for load in self.loads
             for unbalance in self.unbalances
         ]
@@ -307,7 +362,9 @@ class _Recorder:
         self.study = study
         self.case = case
         self.directory = directory
-        self.model: Model = MODELS[study.model]
+        model, contact = MODELS[study.model], case.contact is not None
+        self.model = model.executable(contact=contact)
+        self.balanced = model.executable(contact=contact, balanced=True)
         self.names: list[str] = []
         if (directory / 'result.json').is_file():
             shutil.rmtree(directory)
@@ -327,7 +384,7 @@ class _Recorder:
         If AUTO missed a point, the run is repeated with smaller steps. The
         progress is logged.
         """
-        model = self.model.balanced if balanced else self.model.name
+        model = self.balanced if balanced else self.model
         workdir = self.directory / name
         values = constants.values()
         solutions = self.directory / start.name / 'fort.8' if start else None
@@ -363,8 +420,13 @@ class _Recorder:
         self._write()
         return result
 
+    def rest(self) -> tuple[float, float]:
+        """Return the equilibrium of the balanced rotor at the first speed."""
+        speed = self.study.first_speed
+        parameters = self.case.parameters(speed=speed, unbalance=0)
+        return equilibrium(self.balanced, list(parameters.values()))
+
     def _write(self) -> None:
-        executables = (self.model.name, self.model.balanced)
         content = {
             'study': self.study.model_dump(),
             'case': self.case.model_dump(),
@@ -374,7 +436,7 @@ class _Recorder:
                 name: hashlib.sha256(
                     find_executable(name).read_bytes()
                 ).hexdigest()
-                for name in executables
+                for name in (self.model, self.balanced)
             },
         }
         (self.directory / 'result.json').write_text(
@@ -452,17 +514,12 @@ def calculate(
 
 def _follow_equilibria(recorder: _Recorder) -> Run:
     study, case = recorder.study, recorder.case
-    x, y = recorder.model.equilibrium(study.first_speed, case.load, case.kappa)
+    x, y = recorder.rest()
     return recorder.run(
         'equilibria',
         _EQUILIBRIA.updated(
             U={1: x, 2: 0.0, 3: y, 4: 0.0},
-            PAR={
-                SPEED: study.first_speed,
-                LOAD: case.load,
-                UNBALANCE: 0.0,
-                KAPPA: case.kappa,
-            },
+            PAR=case.parameters(speed=study.first_speed, unbalance=0),
             UZSTOP={SPEED: study.last_speed},
         ),
         balanced=True,
@@ -470,7 +527,7 @@ def _follow_equilibria(recorder: _Recorder) -> Run:
 
 
 def _limits(study: Study) -> dict[int, float]:
-    return {SPEED: study.last_speed, ECCENTRICITY: study.largest_eccentricity}
+    return {SPEED: study.last_speed, ECCENTRICITY: study.stop_eccentricity}
 
 
 def _follow_whirl(
@@ -493,20 +550,14 @@ def _follow_rotation(recorder: _Recorder, settings: Settings) -> Run:
     The start is the balanced rotor at rest, for which the solution is known
     exactly. Its unbalance is increased first, and then the speed.
     """
-    study, case, model = recorder.study, recorder.case, recorder.model
-    position = model.equilibrium(study.first_speed, case.load, case.kappa)
+    study, case = recorder.study, recorder.case
     orbits = settings.constants()
     workdir = recorder.directory / 'unbalance'
     run(
-        model.name,
+        recorder.model,
         orbits.updated(
             ICP=[UNBALANCE, PERIOD, ECCENTRICITY],
-            PAR={
-                SPEED: study.first_speed,
-                LOAD: case.load,
-                UNBALANCE: 0.0,
-                KAPPA: case.kappa,
-            },
+            PAR=case.parameters(speed=study.first_speed, unbalance=0),
             ILP=0,
             DS=0.01,
             DSMAX=0.1,
@@ -514,7 +565,7 @@ def _follow_rotation(recorder: _Recorder, settings: Settings) -> Run:
         ),
         workdir,
         start=resting_orbit(
-            position, study.first_speed, settings.intervals * 4
+            recorder.rest(), study.first_speed, settings.intervals * 4
         ),
     )
     unbalanced = _read_run(workdir)

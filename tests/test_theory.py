@@ -110,14 +110,26 @@ def test_fixed_film_changes_type_as_van_breemen():
     assert theory.lyapunov(2 / 0.585, theory.fixed_film_force) < 0
 
 
-def test_page_lists_calculated_error_of_short_bearing():
-    rows = page_table('bearings/short.md', r'\(L/D\)')
+def short(position, squeeze, kappa):
+    return theory.short_partials(position, squeeze, kappa)
+
+
+def long(position, squeeze, _kappa):
+    return theory.long_partials(position, squeeze)
+
+
+@pytest.mark.parametrize(
+    ('page', 'bearing'),
+    [('short', short), ('long', long), ('hybrid', theory.hybrid_partials)],
+)
+def test_page_lists_calculated_error_of_bearing(page, bearing):
+    rows = page_table(f'bearings/{page}.md', r'\(L/D\)')
     for slenderness, *ratios in rows:
         expected = [
             math.hypot(
-                *theory.force(
-                    np.array([0, -e]), np.zeros(2), 1.0, 1 / (2 * slenderness)
-                )
+                *bearing(
+                    np.array([0, -e]), np.array([-e / 2, 0]), 0.5 / slenderness
+                )[0]
             )
             / theory.finite_bearing_load(e, slenderness)
             for e in (0.1, 0.3, 0.5, 0.7, 0.9)
@@ -137,3 +149,212 @@ def test_guembel_load_is_below_reynolds_as_on_page(slenderness, least, most):
         for e in (0.1, 0.9)
     ]
     assert deficits == pytest.approx([least, most], abs=0.005)
+
+
+def differences(function, point):
+    """Return the central differences, as columns."""
+    step = 1e-5
+    return np.column_stack(
+        [
+            (function(point + step * unit) - function(point - step * unit))
+            / (2 * step)
+            for unit in np.eye(point.size)
+        ]
+    )
+
+
+@pytest.mark.parametrize('bearing', [long, theory.hybrid_partials])
+def test_partials_equal_central_differences(bearing):
+    state = np.array([0.3, -0.5, 0.2, 0.7])
+    _, by_position, by_squeeze = bearing(state[:2], state[2:], 0.5)
+    np.testing.assert_allclose(
+        np.hstack((by_position, by_squeeze)),
+        differences(lambda x: bearing(x[:2], x[2:], 0.5)[0], state),
+        rtol=1e-7,
+    )
+
+
+def test_long_force_is_integral_of_pressure():
+    position, squeeze = np.array([0.3, -0.5]), np.array([0.2, 0.7])
+    along = position / math.hypot(*position)
+    theta = np.linspace(0, 2 * math.pi, 20000, endpoint=False)
+    m = np.outer(np.cos(theta), along) + np.outer(
+        np.sin(theta), theory.ROTATE @ along
+    )
+    pressure = theory.long_pressure(position, squeeze, 0.0, theta)
+    # The kinks where the pressure becomes zero limit the trapezoidal rule.
+    np.testing.assert_allclose(
+        3 * 2 * math.pi / theta.size * np.maximum(pressure, 0) @ m,
+        theory.long_partials(position, squeeze)[0],
+        rtol=1e-6,
+    )
+
+
+def test_long_pressure_equals_figure_of_thesis():
+    """Thesis fig. 4.2b: maximum 6.9 near 3.3 rad for this state."""
+    theta = np.linspace(0, 2 * math.pi, 2001)
+    pressure = theory.long_pressure(
+        np.array([0.5, -0.5]), np.array([0.9, 0.3]), 1.0, theta
+    )
+    assert pressure.max() == pytest.approx(6.9, abs=0.1)
+    assert theta[pressure.argmax()] == pytest.approx(3.3, abs=0.05)
+
+
+def test_long_series_continues_closed_form():
+    n, t = 0.9, math.sqrt(1 - 0.9**2 * 1.1)
+    np.testing.assert_allclose(
+        theory.long_series(n, t), theory.long_recurrence(n, t), rtol=1e-11
+    )
+
+
+def test_long_steady_state_equals_van_de_vrande():
+    """Van de Vrande (2001), p. 45: Sommerfeld number and attitude angle."""
+    e = 0.6
+    across, along = theory.long_partials(
+        np.array([0, -e]), np.array([-e / 2, 0])
+    )[0]
+    root = math.sqrt(4 * e**2 + math.pi**2 * (1 - e**2))
+    load = 3 * e * root / ((2 + e**2) * (1 - e**2))
+    assert math.hypot(across, along) == pytest.approx(load, rel=1e-12)
+    assert across / along == pytest.approx(
+        math.pi * math.sqrt(1 - e**2) / (2 * e), rel=1e-12
+    )
+
+
+@pytest.mark.parametrize(('index', 'bearing'), [(0, short), (1, long)])
+def test_mean_of_opposite_velocities_is_value_at_rest(index, bearing):
+    position, squeeze = np.array([0.3, -0.5]), np.array([0.2, 0.7])
+    mean = (
+        bearing(position, squeeze, 0.5)[2] + bearing(position, -squeeze, 0.5)[2]
+    )
+    np.testing.assert_allclose(
+        -mean / 2, theory.mean_impedances(position, 0.5)[index], rtol=1e-12
+    )
+
+
+@pytest.mark.parametrize(('alpha', 'error'), [(1, 0.12), (179, 1.3)])
+def test_gross_condition_differs_from_open_ends_as_on_page(alpha, error):
+    theta = np.linspace(0, 2 * math.pi, 4000, endpoint=False)
+    h3 = (1 + 0.5 * np.cos(theta)) ** 3
+    angle = math.radians(alpha)
+    pressure = theory.long_pressure(
+        np.array([0.5, 0]),
+        np.array([math.cos(angle), -math.sin(angle)]),
+        0.0,
+        theta,
+    )
+    m = np.stack((np.cos(theta), np.sin(theta)))
+    gross = m @ np.maximum(pressure, 0)
+    open_ends = m @ np.maximum(pressure - h3 @ pressure / h3.sum(), 0)
+    assert math.hypot(*(gross - open_ends)) / math.hypot(
+        *open_ends
+    ) == pytest.approx(error, rel=0.05)
+
+
+def test_page_lists_calculated_error_of_moving_hybrid_bearing():
+    rows = page_table('bearings/hybrid.md', r'\(\alpha\)')
+    for degrees, *errors in rows:
+        alpha = math.radians(degrees)
+        squeeze = np.array([math.cos(alpha), -math.sin(alpha)])
+        for e, error in zip((0.1, 0.5, 0.8), errors, strict=True):
+            exact = theory.finite_bearing_force(e, alpha, 1)
+            hybrid = theory.hybrid_partials(np.array([e, 0]), squeeze, 0.5)[0]
+            assert math.hypot(*(hybrid - exact)) / math.hypot(
+                *exact
+            ) == pytest.approx(error, abs=0.01)
+
+
+def impedances(eccentricity, alpha):
+    """Return the short and long bearing along and across the eccentricity."""
+    position = np.array([eccentricity, 0])
+    squeeze = np.array([math.cos(alpha), -math.sin(alpha)])
+    return tuple(-f(position, squeeze, 0.5)[0] for f in (short, long))
+
+
+def test_components_along_squeeze_velocity_have_equal_signs():
+    for e in np.linspace(0.02, 0.98, 25):
+        for alpha in np.linspace(0.02, math.pi - 0.02, 60):
+            cos, sin = math.cos(alpha), math.sin(alpha)
+            frame = np.array([[cos, -sin], [sin, cos]])
+            for w in impedances(e, alpha):
+                assert (frame @ w > 0).all()
+
+
+def test_combination_along_eccentricity_has_pole_as_on_page():
+    before, after = (
+        sum(w[0] for w in impedances(0.58, math.radians(a)))
+        for a in (113.75, 113.85)
+    )
+    assert before * after < 0
+
+
+def test_page_lists_calculated_hopf_points_of_long_and_hybrid():
+    rows = page_table('rotors/symmetric.md', r'Load \(F_0^*\)')
+    for load, *values in rows:
+        expected = [
+            (speed, whirl / speed)
+            for bearing in (long, theory.hybrid_partials)
+            for speed, _, whirl in [
+                theory.rotor_hopf(
+                    load, lambda x, v, b=bearing: b(x, v, 0.5), 1.0, 6 + load
+                )
+            ]
+        ]
+        # Half a unit in the last digit that the page prints.
+        np.testing.assert_allclose(
+            np.reshape(values, (2, 2)) - expected,
+            np.zeros((2, 2)),
+            atol=6e-5,
+        )
+
+
+def test_page_lists_calculated_error_of_contact_fit():
+    for distance, *ratios in page_table('bearings/contact.md', r'\(d\)'):
+        expected = [
+            theory.height_fit(distance, power)
+            / theory.height_integral(distance, power)
+            for power in (1.5, 2.5)
+        ]
+        np.testing.assert_allclose(ratios, expected, atol=6e-3)
+
+
+def test_page_lists_calculated_contact_force():
+    rows = page_table('bearings/contact.md', r'\(\varepsilon\)')
+    expected = [
+        math.hypot(*theory.contact_force(np.array([e, 0]), 30, 50))
+        for e in rows[:, 0]
+    ]
+    np.testing.assert_allclose(rows[:, 1], expected, rtol=0.08, atol=6e-4)
+
+
+def test_contact_force_is_integral_of_pressure():
+    theta = np.linspace(0, 2 * math.pi, 2000, endpoint=False)
+    pressure = [
+        theory.height_fit(50 * (1 + 0.97 * math.cos(a)), 1.5) for a in theta
+    ]
+    integral = 3 * 2 * math.pi / theta.size * np.cos(theta) @ pressure
+    np.testing.assert_allclose(
+        theory.contact_force(np.array([0.97, 0]), 1, 50),
+        [integral, 0],
+        rtol=1e-9,
+    )
+
+
+@pytest.mark.parametrize(('clearance', 'error'), [(200, 1e-6), (500, 1e-4)])
+@pytest.mark.parametrize('power', [1.5, 2.5])
+def test_contact_quadrature_has_error_on_page(clearance, error, power):
+    def forces(points):
+        return np.array(
+            [
+                theory.contact_force(
+                    np.array([e, 0]), 1, clearance, power, points
+                )[0]
+                for e in np.linspace(0.5, 1, 51)
+            ]
+        )
+
+    exact = forces(4000)
+    relevant = exact < 1e-6 * exact[-1]
+    np.testing.assert_allclose(
+        forces(64)[relevant], exact[relevant], rtol=error
+    )

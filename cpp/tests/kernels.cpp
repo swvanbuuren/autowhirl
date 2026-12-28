@@ -1,40 +1,41 @@
-// The kernels as separate functions, compiled as in the AUTO executables, so
-// that tools/check_kernels.sh and tools/bench.sh can inspect them.
-#include <autowhirl/rotors/symmetric.hpp>
+// The right-hand sides as separate functions, compiled as in the AUTO
+// executables, so that tests/test_kernels.py and tools/bench.sh can inspect
+// them.
+#include <autowhirl/models.hpp>
 
 using autowhirl::Columns;
-using autowhirl::bearings::ForceDerivatives;
-using autowhirl::bearings::ShortBearing;
-using autowhirl::bearings::Vector;
-using Rotor = autowhirl::rotors::SymmetricShort;
+using autowhirl::models::find;
 
-extern "C" {
-
-void kernel_short_force(const Vector<double> &position,
-                        const Vector<double> &velocity, double speed,
-                        double kappa, Vector<double> &force) {
-  force = ShortBearing::force(position, velocity, speed, kappa);
+template <class M> void rhs(const double *u, const double *par, double *f) {
+  M::template rhs<double>(std::span<const double, M::ndim>(u, M::ndim),
+                          std::span<const double, M::npar>(par, M::npar),
+                          std::span<double, M::ndim>(f, M::ndim));
 }
 
-void kernel_short_derivatives(const Vector<double> &position,
-                              const Vector<double> &velocity, double speed,
-                              double kappa, ForceDerivatives<double> &result) {
-  result = ShortBearing::force_derivatives(position, velocity, speed, kappa);
+template <class M>
+void derivatives(const double *u, const double *par, double *f, double *dfdu,
+                 double *dfdp) {
+  M::derivatives(std::span<const double, M::ndim>(u, M::ndim),
+                 std::span<const double, M::npar>(par, M::npar),
+                 std::span<double, M::ndim>(f, M::ndim),
+                 Columns<M::ndim, M::ndim>(dfdu),
+                 Columns<M::ndim, M::npar>(dfdp));
 }
 
-void kernel_sym_short_rhs(const double *u, const double *par, double *f) {
-  Rotor::rhs<double>(std::span<const double, Rotor::ndim>(u, Rotor::ndim),
-                     std::span<const double, Rotor::npar>(par, Rotor::npar),
-                     std::span<double, Rotor::ndim>(f, Rotor::ndim));
-}
+using Short = [:find("sym-short"):];
+using Long = [:find("sym-long"):];
+using Hybrid = [:find("sym-hybrid"):];
+using HybridContact = [:find("sym-hybrid-contact"):];
 
-void kernel_sym_short_derivatives(const double *u, const double *par, double *f,
-                                  double *dfdu, double *dfdp) {
-  Rotor::derivatives(std::span<const double, Rotor::ndim>(u, Rotor::ndim),
-                     std::span<const double, Rotor::npar>(par, Rotor::npar),
-                     std::span<double, Rotor::ndim>(f, Rotor::ndim),
-                     Columns<Rotor::ndim, Rotor::ndim>(dfdu),
-                     Columns<Rotor::ndim, Rotor::npar>(dfdp));
-}
-
-} // extern "C"
+template void rhs<Short>(const double *, const double *, double *);
+template void rhs<Long>(const double *, const double *, double *);
+template void rhs<Hybrid>(const double *, const double *, double *);
+template void rhs<HybridContact>(const double *, const double *, double *);
+template void derivatives<Short>(const double *, const double *, double *,
+                                 double *, double *);
+template void derivatives<Long>(const double *, const double *, double *,
+                                double *, double *);
+template void derivatives<Hybrid>(const double *, const double *, double *,
+                                  double *, double *);
+template void derivatives<HybridContact>(const double *, const double *,
+                                         double *, double *, double *);

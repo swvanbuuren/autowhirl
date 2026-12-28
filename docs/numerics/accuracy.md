@@ -16,16 +16,16 @@ comparison in about two minutes.
 
 | Intervals per revolution | Tolerance | Largest step | Largest relative change of a speed | Missed points | Time (s) |
 |---|---|---|---|---|---|
-| 20 | \(10^{-7}\) | 0.05 | \(1.1\cdot10^{-3}\) | 0 | 15 |
-| 40 | \(10^{-7}\) | 0.05 | \(1.6\cdot10^{-4}\) | 0 | 18 |
-| **80** | \(\mathbf{10^{-7}}\) | **0.05** | \(\mathbf{1.5\cdot10^{-5}}\) | **0** | **33** |
-| 160 | \(10^{-7}\) | 0.05 | \(3.8\cdot10^{-6}\) | 0 | 61 |
-| 80 | \(10^{-5}\) | 0.05 | \(2.7\cdot10^{-4}\) | 0 | 46 |
-| 80 | \(10^{-6}\) | 0.05 | \(1.5\cdot10^{-5}\) | 0 | 30 |
-| 80 | \(10^{-8}\) | 0.05 | \(2.5\cdot10^{-5}\) | 0 | 34 |
-| 80 | \(10^{-7}\) | 0.2 | \(3.7\cdot10^{-5}\) | 6 | 12 |
-| 80 | \(10^{-7}\) | 0.1 | \(4.3\cdot10^{-5}\) | 0 | 20 |
-| 80 | \(10^{-7}\) | 0.025 | \(2.8\cdot10^{-5}\) | 0 | 56 |
+| 20 | \(10^{-7}\) | 0.05 | \(1.9\cdot10^{-3}\) | 0 | 16 |
+| 40 | \(10^{-7}\) | 0.05 | \(1.6\cdot10^{-4}\) | 0 | 20 |
+| **80** | \(\mathbf{10^{-7}}\) | **0.05** | \(\mathbf{1.4\cdot10^{-5}}\) | **0** | **34** |
+| 160 | \(10^{-7}\) | 0.05 | \(3.8\cdot10^{-6}\) | 0 | 67 |
+| 80 | \(10^{-5}\) | 0.05 | \(2.7\cdot10^{-4}\) | 0 | 54 |
+| 80 | \(10^{-6}\) | 0.05 | \(1.5\cdot10^{-5}\) | 0 | 37 |
+| 80 | \(10^{-8}\) | 0.05 | \(2.5\cdot10^{-5}\) | 0 | 44 |
+| 80 | \(10^{-7}\) | 0.2 | \(3.7\cdot10^{-5}\) | 0 | 24 |
+| 80 | \(10^{-7}\) | 0.1 | \(4.3\cdot10^{-5}\) | 0 | 26 |
+| 80 | \(10^{-7}\) | 0.025 | \(2.7\cdot10^{-5}\) | 0 | 69 |
 
 The required accuracy is 0.1 %, or \(10^{-3}\). The row in bold is used by all
 studies.
@@ -36,8 +36,11 @@ studies.
   remaining changes, of about \(3\cdot10^{-5}\), are the accuracy with which AUTO
   locates a point on the branch.
 - **Step.** The step does not influence the accuracy, because each point is
-  corrected to the same tolerance. It determines whether AUTO finds the points
-  at all.
+  corrected to the same tolerance. With a step of 0.2, however, the correction can
+  lead to a journal outside the bearing, where the model has no value. The
+  equations then return a very large rate, so that AUTO repeats the step with half
+  the size; without this measure it missed 6 of the 20 points. The step of 0.05
+  leaves a margin.
 
 A branch of period 2 has 160 intervals, and one of period 4 or 8 has 320. Its
 largest step is 0.02 or 0.01, because a larger step can jump to another branch.
@@ -65,6 +68,38 @@ to three times, and gives a warning if that does not help.
   either. It then follows the same branch again. The study recognizes this
   by a bifurcation that occurs twice. On branches of period 4 and 8 AUTO does not
   look for folds, which avoids the problem.
+
+## Stability maps
+
+For a [stability map](../results/index.md#reading-the-diagrams), AUTO follows each
+bifurcation with the speed and the unbalance as free parameters. This needs an
+extended system with two or three times as many equations, so the curves use 40
+intervals per revolution and a tolerance of \(10^{-6}\). In the maps for \(F_0^* = 2\) on
+short bearings, the curves pass the bifurcations that were found for single
+unbalances with 80 intervals within \(6.3\cdot10^{-4}\) of the speed, and mostly
+within \(5\cdot10^{-5}\). The first number occurs at the sharpest bend of a
+curve, between two of its points.
+
+A curve can begin at any bifurcation of the motions of period 1 and 2 that the
+study finds for its unbalances. Two motions of period 1 can exist at the same speed
+and unbalance, and AUTO reaches only one of them from low speed. The map
+therefore also begins at the bifurcations that AUTO finds at the last speed when it
+decreases the unbalance from the largest value. Bifurcations on curves that cross
+none of these lines, and those of longer periods, are not in the map.
+
+**States without pure squeeze velocity.** The force of the lubricant film is
+proportional to the magnitude of the
+[pure squeeze velocity](../theory/reynolds.md#pure-squeeze-velocity)
+\(\boldsymbol v\). It is continuous at \(\boldsymbol v = \mathbf 0\), but its
+derivative depends on the direction of \(\boldsymbol v\) and its second derivative
+grows without bound. A periodic orbit is not affected. The system for a
+bifurcation contains the second derivatives, and AUTO may not converge if the orbit
+passes such a state. For \(F_0^* = 2\) the fold at \(a^* = 0.2\) and
+\(\Omega^* = 13.80\) is an example: along its orbit the magnitude of
+\(\boldsymbol v\) falls to 0.001. No curve can begin there. Fold curves therefore
+use a larger step than the others (0.1 instead of 0.05), with which they usually
+pass over such a state. If a curve ends there nevertheless, the study
+gives a warning, and the map shows a gap.
 
 ## Independent check of the stability
 

@@ -42,6 +42,7 @@ The analyses have one task per rotor and bearing type:
 ```sh
 mise run sym:short           # symmetric rotor on short bearings: Hopf points
 mise run sym:short --load 6 --unbalance 0.4 --show   # orbits of one case
+mise run sym:hybrid --map 2 --contact --show         # stability map with contact
 ```
 
 [Tasks](https://swvanbuuren.github.io/autowhirl/tasks/) describes all tasks with

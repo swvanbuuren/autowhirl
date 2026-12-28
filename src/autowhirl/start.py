@@ -1,41 +1,42 @@
 """Start solutions for continuation."""
 
 import math
+from collections.abc import Sequence
 
 import numpy as np
 import numpy.typing as npt
 
+from autowhirl import _core
 
-def short_bearing_equilibrium(
-    speed: float, load: float, kappa: float
-) -> tuple[float, float]:
-    """Return the position in which a symmetric rotor rests on short bearings.
 
-    Each of the two bearings carries half the load, which gives the
-    eccentricity ratio and the attitude angle (eq:short-bearing-load).
+def equilibrium(model: str, parameters: Sequence[float]) -> tuple[float, float]:
+    """Return the position in which a balanced symmetric rotor rests.
+
+    Works for every bearing, with and without contact: the total force grows
+    with the eccentricity, and turning the position turns the force with it.
 
     Args:
-        speed: dimensionless speed, positive.
-        load: dimensionless load on the rotor, positive.
-        kappa: slenderness of the bearings, radius over length.
+        model: name of the model without unbalance.
+        parameters: its parameters, with a positive speed.
 
     Returns:
         The components of the eccentricity in x and y.
     """
 
-    def capacity(eccentricity: float) -> float:
-        square = (1 - eccentricity) * (1 + eccentricity)
-        root = math.sqrt(16 * eccentricity**2 + math.pi**2 * square)
-        return speed * eccentricity * root / (8 * kappa**2 * square**2)
+    def force(eccentricity: float) -> tuple[float, float]:
+        """Force of the bearings at the lowest point, relative to the load."""
+        rates = _core.rhs(model, (0, 0, -eccentricity, 0), parameters)
+        return rates[1], rates[3] + 1
 
-    # Bisection to the last digit: the capacity rises from zero to infinity.
+    # Bisection to the last digit.
     low, high = 0.0, 1.0
     while low < (middle := (low + high) / 2) < high:
-        if capacity(middle) < load / 2:
+        if math.hypot(*force(middle)) < 1:
             low = middle
         else:
             high = middle
-    angle = math.atan2(math.pi * math.sqrt((1 - low) * (1 + low)), 4 * low)
+    # Turn the force until it points upwards.
+    angle = math.atan2(*force(low))
     return low * math.sin(angle), -low * math.cos(angle)
 
 

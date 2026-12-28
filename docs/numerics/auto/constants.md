@@ -81,7 +81,7 @@ What `ISP` detects:
 | `ITMX` | 9 | Maximum iterations to locate a special point |
 | `ITNW` | 5 | Maximum Newton iterations per step; after that the step is halved and tried again. Use 5 to 7. `Constants` rejects values below 3: AUTO then makes a failed step larger instead of smaller and can retry forever |
 | `NWTN` | 3 | Periodic orbits only: iterations with a fresh Jacobian; later ones reuse it |
-| `JAC` | 0; `run` sets 1 | 0: AUTO computes derivatives by finite differences. 1: the model supplies them. -1: the model supplies only those for the states. Keep at 1: every C++ model supplies its analytical derivatives, which are more accurate |
+| `JAC` | 0; `run` sets 1 | 0: AUTO computes derivatives by finite differences. 1: the model supplies them. -1: the model supplies only those for the states. Keep at 1: every C++ model supplies its [analytical derivatives](../derivatives.md), which are more accurate |
 
 ## Tolerances
 

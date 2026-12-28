@@ -15,6 +15,11 @@ nav = [
     ] },
     { "Bearings" = [
       { "Short bearing" = "theory/bearings/short.md" },
+      { "Long bearing" = "theory/bearings/long.md" },
+      { "Finite bearings" = [
+        { "Hybrid bearing" = "theory/bearings/hybrid.md" },
+      ] },
+      { "Asperity contact" = "theory/bearings/contact.md" },
     ] },
     { "Rotors" = [
       { "Symmetric rotor" = "theory/rotors/symmetric.md" },
@@ -24,6 +29,9 @@ nav = [
     "results/index.md",
     { "Symmetric rotor" = [
       { "Short bearings" = "results/symmetric/short.md" },
+      { "Long bearings" = "results/symmetric/long.md" },
+      { "Hybrid bearings" = "results/symmetric/hybrid.md" },
+      { "Comparison of the bearings" = "results/symmetric/comparison.md" },
     ] },
   ] },
   { "Numerics" = [
@@ -36,6 +44,7 @@ nav = [
       { "Demo model" = "numerics/auto/demo.md" },
     ] },
     { "Accuracy" = "numerics/accuracy.md" },
+    { "Checking derivatives" = "numerics/derivatives.md" },
   ] },
   { "API" = [
     { "autowhirl.auto" = "api/auto.md" },
@@ -43,6 +52,7 @@ nav = [
     { "autowhirl.start" = "api/start.md" },
     { "autowhirl.models" = "api/models.md" },
     { "autowhirl.study" = "api/study.md" },
+    { "autowhirl.curves" = "api/curves.md" },
     { "autowhirl.plotting" = "api/plotting.md" },
     { "autowhirl.cli" = "api/cli.md" },
   ] },

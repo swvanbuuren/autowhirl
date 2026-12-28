@@ -26,7 +26,8 @@ with the Gümbel condition in both:
 | 0.5 | 1.11 | 1.15 | 1.27 | 1.54 | 2.77 |
 | 1 | 1.41 | 1.55 | 1.89 | 2.75 | 6.86 |
 
-At \(L/D = 1\) (\(\kappa = \tfrac12\)) the results are therefore qualitative. The
+At \(L/D = 1\) (\(\kappa = \tfrac12\)) the results are therefore qualitative; the
+[hybrid bearing](hybrid.md) corrects most of this error. The
 assumptions of the Reynolds equation and the Gümbel condition apply as well.
 
 ## Pressure
@@ -306,7 +307,7 @@ The implementation is validated with:
 - numerical integration in extended precision for the functions \(I_{nn}\) to
   \(I_{ntt}\), on both sides of the switch to
   \(\eqref{eq:short-bearing-series}\);
-- dual numbers and numerical integration in extended precision for
+- [dual numbers](../../numerics/derivatives.md#dual-numbers) and numerical integration in extended precision for
   \(\eqref{eq:short-bearing-derivatives}\);
 - the limits \(\eqref{eq:short-bearing-center}\) and
   \(\eqref{eq:short-bearing-zero-velocity}\);

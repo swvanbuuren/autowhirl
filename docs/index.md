@@ -33,7 +33,9 @@ for a rotor on short bearings. To work on autowhirl itself, see
 ## Status
 
 The [symmetric rotor](theory/rotors/symmetric.md) on
-[short bearings](theory/bearings/short.md) is implemented, with analytical
-derivatives for AUTO. The [results](results/symmetric/short.md) show how its
-motion depends on speed, load and unbalance, up to cascades of period doublings.
-The long and hybrid bearings and asperity contact are the next step.
+[short](theory/bearings/short.md), [long](theory/bearings/long.md) and
+[hybrid bearings](theory/bearings/hybrid.md) is implemented, with optional
+[asperity contact](theory/bearings/contact.md) and with analytical derivatives for
+AUTO. The [results](results/index.md) show how its motion depends on speed, load
+and unbalance, up to cascades of period doublings and stability maps. A rotor that
+is misaligned with its bearings is the next step.

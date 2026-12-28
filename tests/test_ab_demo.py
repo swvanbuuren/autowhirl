@@ -96,7 +96,7 @@ def parameters(points, kind: str) -> list[float]:
 
 def test_binding_passes_state_and_parameters():
     d = 0.05
-    assert _core.ab_rhs((0, 0), (d, B, BETA)) == [d, B * d]
+    assert _core.rhs('ab', (0, 0), (d, B, BETA)) == [d, B * d]
 
 
 def test_auto_finds_both_folds(special_points):
