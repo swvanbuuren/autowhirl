@@ -7,6 +7,7 @@ docs_dir = "docs"
 site_dir = "site"
 nav = [
   { "Home" = "index.md" },
+  { "Tasks" = "tasks.md" },
   { "Theory" = [
     { "Scaling" = "theory/scaling.md" },
     { "Reynolds equation" = "theory/reynolds.md" },
@@ -26,10 +27,11 @@ nav = [
   { "API" = [
     { "autowhirl.auto" = "api/auto.md" },
     { "autowhirl.branch" = "api/branch.md" },
+    { "autowhirl.start" = "api/start.md" },
     { "autowhirl.plotting" = "api/plotting.md" },
   ] },
   { "Development" = [
-    { "Setup and tasks" = "development/setup.md" },
+    { "Setup" = "development/setup.md" },
   ] },
 ]
 extra_javascript = [

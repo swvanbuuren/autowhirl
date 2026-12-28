@@ -202,11 +202,42 @@ that model. For a finite bearing with \(L/D = 1\) and \(F_0^* = 1\), the thesis
 (sec. 6.1.2) finds a subcritical bifurcation as well, at \(\Omega^* = 2.526\)
 instead of 2.735.
 
+## Results
+
+The equilibria and Hopf points of the balanced rotor were calculated with
+AUTO-07p, for short bearings with \(\kappa = \tfrac12\) and loads from
+\(F_0^* = 0.5\) to 8. AUTO follows each equilibrium from \(\Omega^* = 0.01\) to 20,
+with the first four equations of \(\eqref{eq:symmetric-rotor-auto}\) and the
+derivatives \(\eqref{eq:symmetric-rotor-dfdu}\) and
+\(\eqref{eq:symmetric-rotor-dfdp}\). `mise run sym:short` repeats the calculation
+([options](../tasks.md#options)).
+
+![Eccentricity ratio against speed for nine loads: each curve falls with increasing speed and becomes unstable at a Hopf point, at a speed between 2.5 and 2.8](figures/sym-short-equilibria.png)
+
+- **Equilibrium.** The journal rests near the wall at low speed and approaches the
+  bearing center with increasing speed, because the load capacity
+  is proportional to the speed. A heavier load needs a larger eccentricity ratio.
+- **Loss of stability.** Every equilibrium becomes unstable at one Hopf point and
+  remains unstable up to the highest speed. Above
+  \(\Omega^* \approx 2.76\) a rotor with any of these loads therefore whirls.
+- **Small influence of the load.** The load increases by a factor 16, but the
+  Hopf speed varies only between 2.53 and 2.76, with the minimum near
+  \(F_0^* = 6\).
+- **Comparison.** Speed, eccentricity ratio and whirl frequency at the Hopf points
+  agree in all digits with the
+  [table above](#equilibrium-and-its-stability), which was calculated
+  without AUTO.
+
+The calculation shows where whirl begins, but not its amplitude, nor whether it
+already exists below the Hopf point ([onset of whirl](#onset-of-whirl)). At
+\(L/D = 1\) the short bearing overestimates the load capacity, so the values are
+[qualitative](short-bearing.md#validity).
+
 ## Checks
 
 The implementation is validated with:
 
-- dual numbers and central differences for
+- dual numbers for
   \(\eqref{eq:symmetric-rotor-dfdu}\) and \(\eqref{eq:symmetric-rotor-dfdp}\);
 - the equilibrium from the steady-state load;
 - the Hopf points and the type of the bifurcation given above.

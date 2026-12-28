@@ -62,7 +62,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 
 [tool.ty.src]
-include = ["src", "tests", "examples"]
+include = ["src", "tests", "examples", "studies"]
 
 [tool.ty.rules]
 # Every possibly-wrong use is an error, not a warning.
@@ -103,7 +103,7 @@ select = [
   "SLF",  # flake8-self: no private access across modules
   "ARG",  # flake8-unused-arguments
   "PTH",  # flake8-use-pathlib
-  "T20",  # flake8-print: no print outside examples and tools
+  "T20",  # flake8-print: no print outside examples and studies
   "ERA",  # eradicate: no commented-out code
   "PGH",  # pygrep-hooks: no blanket noqa / type: ignore
   "FLY",  # flynt: f-strings over joins
@@ -211,6 +211,7 @@ mark-parentheses = false
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "ANN", "SLF", "magic-value-comparison"]
 "examples/**" = ["T20"]
+"studies/**" = ["T20"]
 "src/autowhirl/*.pyi" = ["D"]
 
 [tool.ruff.format]

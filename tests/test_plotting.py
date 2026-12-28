@@ -10,7 +10,7 @@ from autowhirl.plotting import bifurcation_diagram, save, show
 
 def lines_and_texts(figure):
     """Curves with data per line style, and the legend texts."""
-    legend, axis = figure.ci.items
+    legend, axis, *_ = figure.ci.items
     curves = [
         curve
         for curve in axis.listDataItems()
@@ -76,3 +76,22 @@ def test_show_without_a_display_warns_instead_of_waiting(monkeypatch):
     monkeypatch.delenv('WAYLAND_DISPLAY', raising=False)
     with pytest.warns(UserWarning, match='no display'):
         show({'Case': diagram(load_case(1.0, 0.0))})
+
+
+def test_legend_names_the_branches_in_their_colors():
+    figure = bifurcation_diagram(
+        load_case(2.0, 0.2),
+        'eccentricity',
+        xlabel='Speed',
+        ylabel='Eccentricity',
+        names=['Rotation', 'Doubled'],
+    )
+    *_, names = figure.ci.items
+    entries = {
+        label.text: sample.item.opts['pen'].color().name()
+        for sample, label in names.items
+    }
+    curves = lines_and_texts(figure)[0]
+    colors = [curve.opts['pen'].color().name() for curve in curves]
+    assert list(entries) == ['Rotation', 'Doubled']
+    assert list(entries.values()) == [colors[0], colors[-1]]

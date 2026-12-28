@@ -23,17 +23,16 @@ everything and run the example:
 git clone https://github.com/swvanbuuren/autowhirl.git
 cd autowhirl
 mise trust && mise install
-mise run examples
+mise run example
 ```
 
-To work on autowhirl itself, see [Setup and tasks](development/setup.md).
+[Tasks](tasks.md) lists everything that can be run, such as `mise run sym:short`
+for a rotor on short bearings. To work on autowhirl itself, see
+[Setup](development/setup.md).
 
 ## Status
 
-The toolchain is in place: AUTO-07p is built from source, a C++ model runs
-in AUTO from Python, and its branch is read back and plotted as a bifurcation
-diagram. See [AUTO-07p integration](numerics/auto/index.md).
-
-The theory of the [short bearing](theory/short-bearing.md) and the
-[symmetric rotor](theory/rotor-symmetric.md) is documented; their
-implementation is the next step.
+The [symmetric rotor](theory/rotor-symmetric.md) on
+[short bearings](theory/short-bearing.md) is implemented, with analytical
+derivatives for AUTO. Its [Hopf points](theory/rotor-symmetric.md#results) are
+the first result. The periodic orbits and their bifurcations are the next step.

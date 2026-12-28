@@ -1,6 +1,6 @@
 """Run the AUTO demo model "ab": equilibria, then orbits from the Hopf point.
 
-Run with `mise run examples`, or `mise run examples --show` to open the plots.
+Run with `mise run example`, or `mise run example --show` to open the plots.
 """
 
 import argparse
@@ -14,7 +14,7 @@ from autowhirl.plotting import bifurcation_diagram, save, show
 CONSTANTS = Constants(
     NDIM=2, IPS=1, IRS=0, ILP=1, ICP=[1],
     NTST=50, NCOL=4, IAD=3, ISP=1, ISW=1, IPLT=0, NBC=0, NINT=0,
-    NMX=400, NPR=400, MXBF=10, IID=2, ITMX=8, ITNW=5, NWTN=3, JAC=0,
+    NMX=400, NPR=400, MXBF=10, IID=2, ITMX=8, ITNW=5, NWTN=3,
     EPSL=1e-7, EPSU=1e-7, EPSS=1e-5,
     DS=0.01, DSMIN=1e-4, DSMAX=0.02, IADS=1,
     NPAR=3, UZSTOP={1: 0.25},
@@ -24,7 +24,7 @@ CONSTANTS = Constants(
 # The orbits approach a homoclinic orbit, whose period is infinite. Beyond this
 # period the parameter changes less than AUTO's tolerance.
 MAX_PERIOD = 8.0
-OUTPUT = Path('build/examples')
+OUTPUT = Path('build/example')
 
 
 def continuation(

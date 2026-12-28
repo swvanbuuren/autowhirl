@@ -64,8 +64,10 @@ jobs:
         run: mise run test
       - name: C++ tests with sanitizers and static analysis
         run: mise run test:sanitize
-      - name: Examples
-        run: mise run examples
+      - name: Example
+        run: mise run example
+      - name: Symmetric rotor on short bearings
+        run: mise run sym:short
 
   docs:
     name: Build docs
