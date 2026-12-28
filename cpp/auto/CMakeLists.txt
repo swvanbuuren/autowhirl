@@ -13,3 +13,5 @@ function(autowhirl_add_auto_model name source)
 endfunction()
 
 autowhirl_add_auto_model(ab ab.cpp)
+autowhirl_add_auto_model(sym-short sym_short.cpp)
+autowhirl_add_auto_model(sym-short-balanced sym_short_balanced.cpp)

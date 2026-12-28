@@ -298,13 +298,13 @@ load.
 
 The implementation is validated with:
 
-- numerical integration of the pressure
-  \(\eqref{eq:short-bearing-pressure}\) for the force, over the whole
-  range of eccentricity and for all directions of \(\boldsymbol v\);
+- numerical integration of \(\eqref{eq:short-bearing-integral}\) in extended
+  precision for the force, for eccentricity ratios up to 0.9999 and all
+  directions of \(\boldsymbol v\);
 - numerical integration in extended precision for the functions \(I_{nn}\) to
   \(I_{ntt}\), on both sides of the switch to
   \(\eqref{eq:short-bearing-series}\);
-- dual numbers and central differences for
+- dual numbers and numerical integration in extended precision for
   \(\eqref{eq:short-bearing-derivatives}\);
 - the limits \(\eqref{eq:short-bearing-center}\) and
   \(\eqref{eq:short-bearing-zero-velocity}\);

@@ -80,7 +80,7 @@ What `ISP` detects:
 | `ITMX` | 9 | Maximum iterations to locate a special point |
 | `ITNW` | 5 | Maximum Newton iterations per step; after that the step is halved and tried again. Use 5 to 7. Do not go below 3: AUTO then makes a failed step larger instead of smaller and can retry forever |
 | `NWTN` | 3 | Periodic orbits only: iterations with a fresh Jacobian; later ones reuse it |
-| `JAC` | 0 | 0: AUTO computes derivatives by finite differences. 1: the model supplies them. -1: the model supplies only those for the states. Keep at 0: the C++ interface does not supply derivatives yet |
+| `JAC` | 0; `run` sets 1 | 0: AUTO computes derivatives by finite differences. 1: the model supplies them. -1: the model supplies only those for the states. Keep at 1: every C++ model supplies its analytical derivatives, which are more accurate |
 
 ## Tolerances
 
@@ -113,7 +113,7 @@ within the bounds.
 
 | Constant | Default | Meaning |
 |---|---|---|
-| `NPAR` | 36 | Number of parameters. 36 is also the maximum |
+| `NPAR` | 36 | Number of parameters. 36 is also the maximum. Not below the number of parameters of the model |
 | `THL` | `{}` | Weights of parameters in the step length, normally 1. For periodic orbits the default is `{11: 0.0}`, so that a long period does not limit the step |
 | `THU` | `{}` | Weights of states in the step length, normally 1 |
 | `UZR` | `{}` | Store a `UZ` point where a parameter reaches a value: `{1: [2.0, 3.0]}`. A negative parameter number also stops the run |
