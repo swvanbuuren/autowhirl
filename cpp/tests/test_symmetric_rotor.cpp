@@ -1,4 +1,4 @@
-// The symmetric rotor (docs/theory/rotor-symmetric.md).
+// The symmetric rotor (docs/theory/rotors/symmetric.md).
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -63,7 +63,7 @@ TEMPLATE_TEST_CASE("models: derivatives match dual numbers", "", AB,
 }
 
 // The equations behind the results of 2014, in random states with an
-// eccentricity up to 0.95 (tools/extract_reference_equations.py).
+// eccentricity up to 0.95 (calculated with the code of 2014).
 TEST_CASE("symmetric rotor: equations match those of 2014") {
   for (const auto &row : read_reference<58>("symmetric_2014_equations.csv")) {
     const std::span all(row);

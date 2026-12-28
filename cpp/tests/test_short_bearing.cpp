@@ -1,4 +1,4 @@
-// The short bearing (docs/theory/short-bearing.md).
+// The short bearing (docs/theory/bearings/short.md).
 #include <algorithm>
 #include <array>
 #include <cmath>

@@ -74,7 +74,7 @@ def test_series_continues_recurrence():
 
 
 def test_page_lists_calculated_hopf_points():
-    rows = page_table('rotor-symmetric.md', r'\(F_0^*\)')
+    rows = page_table('rotors/symmetric.md', r'\(F_0^*\)')
     expected = [
         (speed, eccentricity, whirl / speed)
         for speed, eccentricity, whirl in map(theory.hopf, rows[:, 0])
@@ -111,7 +111,7 @@ def test_fixed_film_changes_type_as_van_breemen():
 
 
 def test_page_lists_calculated_error_of_short_bearing():
-    rows = page_table('short-bearing.md', r'\(L/D\)')
+    rows = page_table('bearings/short.md', r'\(L/D\)')
     for slenderness, *ratios in rows:
         expected = [
             math.hypot(

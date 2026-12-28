@@ -9,10 +9,22 @@ nav = [
   { "Home" = "index.md" },
   { "Tasks" = "tasks.md" },
   { "Theory" = [
-    { "Scaling" = "theory/scaling.md" },
-    { "Reynolds equation" = "theory/reynolds.md" },
-    { "Short bearing" = "theory/short-bearing.md" },
-    { "Symmetric rotor" = "theory/rotor-symmetric.md" },
+    { "Fundamentals" = [
+      { "Scaling" = "theory/scaling.md" },
+      { "Reynolds equation" = "theory/reynolds.md" },
+    ] },
+    { "Bearings" = [
+      { "Short bearing" = "theory/bearings/short.md" },
+    ] },
+    { "Rotors" = [
+      { "Symmetric rotor" = "theory/rotors/symmetric.md" },
+    ] },
+  ] },
+  { "Results" = [
+    "results/index.md",
+    { "Symmetric rotor" = [
+      { "Short bearings" = "results/symmetric/short.md" },
+    ] },
   ] },
   { "Numerics" = [
     { "AUTO-07p integration" = [
@@ -23,12 +35,16 @@ nav = [
       { "Checking a run" = "numerics/auto/checking.md" },
       { "Demo model" = "numerics/auto/demo.md" },
     ] },
+    { "Accuracy" = "numerics/accuracy.md" },
   ] },
   { "API" = [
     { "autowhirl.auto" = "api/auto.md" },
     { "autowhirl.branch" = "api/branch.md" },
     { "autowhirl.start" = "api/start.md" },
+    { "autowhirl.models" = "api/models.md" },
+    { "autowhirl.study" = "api/study.md" },
     { "autowhirl.plotting" = "api/plotting.md" },
+    { "autowhirl.cli" = "api/cli.md" },
   ] },
   { "Development" = [
     { "Setup" = "development/setup.md" },

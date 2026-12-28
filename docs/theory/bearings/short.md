@@ -2,9 +2,11 @@
 
 In a short bearing the lubricant escapes mainly in the axial direction. The
 circumferential pressure flow can then be neglected, which gives a closed-form
-solution of the [Reynolds equation](reynolds.md#governing-equation), also
+solution of the [Reynolds equation](../reynolds.md#governing-equation), also
 known as the Ocvirk solution. This page derives the bearing force and its
-derivatives in a form that is regular for a centered journal.
+derivatives in a form that is regular for a centered journal. The
+[results](../../results/symmetric/short.md) show the motion of a rotor on such
+bearings.
 
 ## Validity
 
@@ -15,7 +17,7 @@ flow is ignored, the force is too large, and the error increases sharply at
 high eccentricity, even for \(L/D < \tfrac12\) (Childs, Moes and van Leeuwen,
 1977). The table shows the load of the short bearing divided by that of a
 finite-difference solution of the full
-[Reynolds equation](reynolds.md#governing-equation), for a journal at rest and
+[Reynolds equation](../reynolds.md#governing-equation), for a journal at rest and
 with the Gümbel condition in both:
 
 | \(L/D\) | \(\varepsilon = 0.1\) | \(\varepsilon = 0.3\) | \(\varepsilon = 0.5\) | \(\varepsilon = 0.7\) | \(\varepsilon = 0.9\) |
@@ -32,7 +34,7 @@ assumptions of the Reynolds equation and the Gümbel condition apply as well.
 Without the first term, the Reynolds equation contains only derivatives in the
 axial direction. Integrating twice with \(p^* = 0\) at
 \(z^* = \pm\tfrac12\) gives, in the
-[vector form](reynolds.md#pure-squeeze-velocity),
+[vector form](../reynolds.md#pure-squeeze-velocity),
 
 \begin{equation}
 \begin{aligned}
@@ -59,7 +61,7 @@ the circumference that the pure squeeze velocity moves towards.
 ## Force
 
 Inserting \(\eqref{eq:short-bearing-pressure}\) in the
-[bearing force](reynolds.md#bearing-force) and integrating over
+[bearing force](../reynolds.md#bearing-force) and integrating over
 \(z^*\) gives
 
 \begin{equation}
@@ -141,7 +143,7 @@ constant \(\boldsymbol\varepsilon\) and constant \(\boldsymbol v\) are
 \label{eq:short-bearing-partials}
 \end{equation}
 
-The [pure squeeze velocity](reynolds.md#pure-squeeze-velocity) itself
+The [pure squeeze velocity](../reynolds.md#pure-squeeze-velocity) itself
 depends on \(\boldsymbol\varepsilon\), \(\boldsymbol\varepsilon'\) and
 \(\Omega^*\). The chain rule gives the derivatives that the
 rotor models use:

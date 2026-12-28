@@ -1,0 +1,11 @@
+# Symmetric rotor on short bearings: the cases of the 2014 analysis.
+# Run it with `mise run sym:short`; docs/tasks.md lists the options.
+model = 'sym-short'
+kappa = 0.5  # L/D = 1
+loads = [0.5, 1, 2, 3, 4, 5, 6, 7, 8]
+unbalances = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+
+first_speed = 0.01
+last_speed = 30.0
+largest_eccentricity = 0.99
+doublings = 3

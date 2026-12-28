@@ -1,0 +1,133 @@
+"""The studies, compared with 2014, time integration and their own output."""
+
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import pytest
+from reference_2014 import all_cases, bifurcations, load_case, missing
+from scipy.integrate import solve_ivp
+
+from autowhirl import _core
+from autowhirl.auto import Constants, read_solutions, read_spectra, run
+from autowhirl.plotting import case_figures, overview
+from autowhirl.study import Case, Study, calculate, read_result
+
+STUDY = Study.read(Path(__file__).parents[1] / 'studies' / 'sym-short.toml')
+# Whirl, one pair of period doublings, and a cascade. AUTO misses a period
+# doubling of the last one unless the step is reduced.
+CASES = [(1.0, 0.0), (2.0, 0.2), (6.0, 0.4), (7.0, 0.1)]
+
+
+def calculate_all(cases, directory):
+    """Calculate cases in parallel and return their results by case."""
+    models = [Case(load=f, unbalance=a, kappa=0.5) for f, a in cases]
+    with ProcessPoolExecutor(4) as pool:
+        futures = [
+            pool.submit(calculate, STUDY, case, directory / case.name)
+            for case in models
+        ]
+        return {
+            case: future.result()
+            for case, future in zip(cases, futures, strict=True)
+        }
+
+
+@pytest.fixture(scope='module')
+def directory(tmp_path_factory):
+    return tmp_path_factory.mktemp('study')
+
+
+@pytest.fixture(scope='module')
+def results(directory):
+    return calculate_all(CASES, directory)
+
+
+@pytest.mark.parametrize('case', CASES)
+def test_bifurcations_match_2014(results, case):
+    expected = bifurcations(load_case(*case))
+    assert expected
+    assert missing(expected, bifurcations(results[case].branches)) == []
+
+
+@pytest.mark.sweep
+def test_all_cases_match_2014(tmp_path):
+    results = calculate_all(all_cases(), tmp_path)
+    assert {
+        case: lost
+        for case, result in results.items()
+        if (
+            lost := missing(
+                bifurcations(load_case(*case)), bifurcations(result.branches)
+            )
+        )
+    } == {}
+
+
+def test_eccentricity_is_the_largest_one_of_the_orbit(results):
+    (doubled,) = [r for r in results[2.0, 0.2].runs if r.name == 'period-2']
+    fold = doubled.points('LP')[-1]
+    states = doubled.solution(fold).states
+    # AUTO writes both files with 11 digits.
+    assert fold.values['eccentricity'] == pytest.approx(
+        np.hypot(states[:, 0], states[:, 2]).max(), rel=1e-9
+    )
+
+
+# The period doubling is at speed 2.396.
+@pytest.mark.parametrize(('speed', 'stable'), [(2.3, True), (2.5, False)])
+def test_multipliers_match_time_integration(
+    results, directory, tmp_path, speed, stable
+):
+    rotation = results[2.0, 0.2].runs[0]
+    constants = Constants(
+        NDIM=6, IPS=2, ICP=[1, 11], ISP=2, NTST=80, NCOL=4, NMX=100,
+        IRS=rotation.points('PD')[0].label, UZSTOP={1: speed},
+        EPSL=1e-7, EPSU=1e-7, EPSS=1e-5,
+        DS=np.copysign(1e-3, speed - 2.396).item(), DSMIN=1e-7, DSMAX=0.05,
+    )  # fmt: skip
+    (workdir,) = directory.glob('load=2_*/rotation')
+    result = run(
+        'sym-short', constants, tmp_path / 'run', start=workdir / 'fort.8'
+    )
+    orbit = read_solutions(result.solutions_file)[-1]
+    multipliers = read_spectra(result.diagnostics_file)[0][-1].values
+    parameters, period = orbit.parameters[:4].tolist(), orbit.parameters[10]
+
+    def with_variations(_, state):
+        """The motion, and how it changes with its six initial values."""
+        u, variation = state[:6], state[6:].reshape(6, 6)
+        dfdu, _ = _core.sym_short_derivatives(u, parameters)
+        return np.concatenate(
+            (_core.sym_short_rhs(u, parameters), (dfdu @ variation).ravel())
+        )
+
+    start = np.concatenate((orbit.states[0], np.eye(6).ravel()))
+    end = solve_ivp(
+        with_variations, (0, period), start, 'DOP853', rtol=1e-9, atol=1e-11
+    ).y[:, -1]
+    integrated = np.linalg.eigvals(end[6:].reshape(6, 6))
+
+    # The orbits are computed with a tolerance of 1e-7.
+    np.testing.assert_allclose(
+        np.sort(np.abs(integrated)), np.sort(np.abs(multipliers)), atol=1e-5
+    )
+    others = np.delete(integrated, np.argmin(np.abs(integrated - 1)))
+    assert (np.abs(others).max() < 1) == stable
+
+
+def test_stored_results_give_the_default_plots(results, directory):
+    stored = [read_result(d) for d in sorted(directory.iterdir())]
+    assert len(stored) == len(results)
+    for result in stored:
+        assert set(case_figures(result)) == {
+            'diagram',
+            'orbits',
+            'multipliers',
+        }
+    assert overview(stored).ci.items
+
+
+def test_unknown_model_is_rejected():
+    with pytest.raises(ValueError, match='unknown model'):
+        STUDY.updated(model='sym-shrt')

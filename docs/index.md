@@ -32,7 +32,8 @@ for a rotor on short bearings. To work on autowhirl itself, see
 
 ## Status
 
-The [symmetric rotor](theory/rotor-symmetric.md) on
-[short bearings](theory/short-bearing.md) is implemented, with analytical
-derivatives for AUTO. Its [Hopf points](theory/rotor-symmetric.md#results) are
-the first result. The periodic orbits and their bifurcations are the next step.
+The [symmetric rotor](theory/rotors/symmetric.md) on
+[short bearings](theory/bearings/short.md) is implemented, with analytical
+derivatives for AUTO. The [results](results/symmetric/short.md) show how its
+motion depends on speed, load and unbalance, up to cascades of period doublings.
+The long and hybrid bearings and asperity contact are the next step.

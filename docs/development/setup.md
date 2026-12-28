@@ -137,6 +137,6 @@ the task in `mise.toml`.
 | `tests/` | Python tests |
 | `tests/reference/` | Data that the tests compare with: results of the 2014 analysis and forces in extended precision |
 | `examples/` | The AUTO demo |
-| `studies/` | One script per analysis, behind its [task](../tasks.md#analyses) |
+| `studies/` | One study file (TOML) per model, behind its [task](../tasks.md#analyses), and the settings study |
 | `tools/` | Scripts behind the mise tasks |
 | `docs/` | This documentation |

@@ -55,6 +55,7 @@ def test_unknown_key_is_rejected():
     'values',
     [
         {'NTST': 1.5},
+        {'ITNW': 2},  # AUTO can then repeat a failed step forever
         {'DS': '0.1'},
         {'ICP': 1},
         {'UZSTOP': [1]},

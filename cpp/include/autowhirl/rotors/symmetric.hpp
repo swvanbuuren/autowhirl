@@ -1,8 +1,9 @@
 // Symmetric rigid rotor on two identical bearings. Equations and labels:
-// docs/theory/rotor-symmetric.md.
+// docs/theory/rotors/symmetric.md.
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <span>
 
@@ -70,6 +71,11 @@ template <class Bearing, bool Unbalanced> struct SymmetricRotor {
       dfdp[4, 0] = cosine;
       dfdp[5, 0] = -sine;
     }
+  }
+
+  // The eccentricity ratio.
+  static double measure(std::span<const double, ndim> u) {
+    return std::sqrt(u[0] * u[0] + u[2] * u[2]);
   }
 
   // Valid parameters with a centered journal. This is no equilibrium: a run

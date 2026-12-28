@@ -77,6 +77,11 @@ run = [
   'uv run --no-sync pytest',
 ]
 
+[tasks."test:sweep"]
+description = 'Compare all 61 cases with the results of 2014'
+depends = ['build:auto', 'sync']
+run = 'uv run --no-sync pytest -m sweep'
+
 [tasks."test:sanitize"]
 description = 'Run the C++ tests with ASan, UBSan and the static analyzer of GCC'
 depends = ['configure']
@@ -130,14 +135,21 @@ run = 'uv run --no-sync python examples/ab_demo.py ${usage_show:+--show}'
 # One task per rotor-bearing model, <rotor>:<bearing>, all with the same
 # options (dev/PLAN.md section 6).
 [tasks."sym:short"]
-description = 'Symmetric rotor on short bearings: Hopf points for a range of loads'
+description = 'Symmetric rotor on short bearings: Hopf points, orbits, bifurcations'
 depends = ['build:auto', 'sync']
 usage = '''
 flag "--load <load>" help="Only this load F0* (default: 0.5 to 8)"
 flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
+flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
+flag "--sweep" help="Follow the orbits for all loads and unbalances (2 to 3 minutes)"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync python studies/sym_short.py ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/sym-short.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_show:+--show}'
+
+[tasks.accuracy]
+description = 'Settings study: how AUTO settings change the bifurcation speeds'
+depends = ['build:auto', 'sync']
+run = 'uv run --no-sync python studies/accuracy.py'
 
 [tasks.bench]
 description = 'Time the kernels, and report their compile time and code size'
@@ -148,8 +160,13 @@ run = 'bash tools/bench.sh'
 description = 'Run the example and the models, and update their diagrams in the documentation'
 depends = ['example', 'sym:short']
 run = [
+  'uv run --no-sync autowhirl run studies/sym-short.toml --sweep',
   'cp build/example/plots/ab*.png docs/numerics/auto/figures/',
-  'cp build/sym-short/plots/equilibria.png docs/theory/figures/sym-short-equilibria.png',
+  'cp build/sym-short/plots/equilibria.png docs/results/symmetric/figures/short-equilibria.png',
+  'cp build/sym-short/plots/overview.png docs/results/symmetric/figures/short-overview.png',
+  'cp build/sym-short/load=1_unbalance=0_kappa=0.5/plots/diagram.png docs/results/symmetric/figures/short-whirl.png',
+  'cp build/sym-short/load=2_unbalance=0.2_kappa=0.5/plots/diagram.png docs/results/symmetric/figures/short-doubling.png',
+  'for plot in diagram orbits multipliers; do cp "build/sym-short/load=6_unbalance=0.4_kappa=0.5/plots/$plot.png" "docs/results/symmetric/figures/short-cascade-$plot.png"; done',
 ]
 
 [tasks.release]

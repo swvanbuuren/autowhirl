@@ -138,7 +138,7 @@ force then follows from the positive part of the pressure only,
 journal at rest, where they are \(0\) and \(\pi\). For a moving journal they
 turn with the direction of \(\boldsymbol v\). Some authors keep them at \(0\)
 and \(\pi\) for a moving journal as well, which is a different model
-([consequence](rotor-symmetric.md#onset-of-whirl)).
+([consequence](rotors/symmetric.md#onset-of-whirl)).
 
 This condition is simple enough for closed-form solutions, and for typical
 journal bearings its results are close to those of the more accurate Reynolds

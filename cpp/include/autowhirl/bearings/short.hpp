@@ -1,5 +1,5 @@
 // Force of the short (Ocvirk) bearing with the Guembel condition, and its
-// derivatives. Equations and labels: docs/theory/short-bearing.md.
+// derivatives. Equations and labels: docs/theory/bearings/short.md.
 #pragma once
 
 #include <array>

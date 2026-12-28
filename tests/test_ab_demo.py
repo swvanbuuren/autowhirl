@@ -148,3 +148,16 @@ def test_periodic_orbits_have_one_trivial_multiplier(orbits):
 def test_wrong_number_of_states_stops_the_run(tmp_path):
     with pytest.raises(AutoError, match='exit code -6'):
         run('ab', CONSTANTS.updated(NDIM=3), workdir=tmp_path / 'ab')
+
+
+def test_run_without_convergence_gives_a_warning(tmp_path):
+    # AUTO cannot reach a tolerance below the rounding errors.
+    constants = CONSTANTS.updated(EPSL=1e-30, EPSU=1e-30)
+    with pytest.warns(UserWarning, match='did not converge'):
+        run('ab', constants, workdir=tmp_path / 'ab')
+
+
+def test_run_needs_a_limit_for_the_number_of_steps(tmp_path):
+    constants = Constants(NDIM=2, IPS=1, ICP=[1])
+    with pytest.raises(ValueError, match='NMX'):
+        run('ab', constants, workdir=tmp_path / 'ab')

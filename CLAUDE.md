@@ -22,7 +22,10 @@ programs and a pybind11 module), Python for everything else.
   publications that cite the sources (`documentation` skill), and record
   published values in `tests/test_theory.py`.
 - Results belong in the documentation: work that produces results is finished
-  only when a page in `docs/` shows and discusses them (`documentation` skill).
+  only when a page in `docs/results/` (one per rotor and bearing; results
+  about the method in `docs/numerics/`) shows and discusses them, each with the
+  `mise run` command that reproduces it (`documentation` skill). Theory pages
+  hold no results of AUTO.
 - `archive/` holds the 2014 code and results. It is git-ignored and
   read-only: use it as reference, never import from it or edit it. Tests use
   data extracted into `tests/reference/`.

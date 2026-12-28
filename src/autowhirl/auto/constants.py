@@ -37,6 +37,7 @@ class Constants(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
 
     # Names and start values
+    dat: Text | None = None
     unames: dict[Integer, Text] | None = None
     parnames: dict[Integer, Text] | None = None
     U: dict[Index, Real] | None = None
@@ -58,13 +59,14 @@ class Constants(BaseModel):
     NBC: Integer | None = None
     NINT: Integer | None = None
     # Run length and output
-    NMX: Integer | None = None
+    NMX: Annotated[Integer, Field(ge=1)] | None = None
     NPR: Integer | None = None
     MXBF: Integer | None = None
     IID: Integer | None = None
     # Newton and corrector iterations
     ITMX: Integer | None = None
-    ITNW: Integer | None = None
+    # Below 3 AUTO enlarges a failed step and can retry forever.
+    ITNW: Annotated[Integer, Field(ge=3)] | None = None
     NWTN: Integer | None = None
     JAC: Integer | None = None
     # Tolerances
