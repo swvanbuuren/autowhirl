@@ -40,10 +40,11 @@ reaches 0.99 in one of the bearings, and 0.995 with
 !!! example "Reproduce this result"
 
     ```sh
-    mise run mis:galerkin --sweep --contact --show
+    mise run mis:galerkin --sweep --contact --integrate --show
     ```
 
-    Takes about 16 minutes. Prints the special points of all 48 cases. The grids are
+    Takes about 29 minutes. Prints the special points of all 48 cases and the ranges of the
+    integrated motions. The grids are
     `overview_load=0.5.png`, `overview_load=1.png` and `overview_load=2.png` in
     `build/mis-galerkin-contact/plots/`. A single case opens with `--load`, `--unbalance` and
     `--phase`.
@@ -83,6 +84,22 @@ bifurcation and B a branch point:
 - **Unequal journals.** For \(a^* = 0.3\) and 180° the paths of the journals separate at a
   branch point, at \(\Omega^* = 20.58\), 10.30 and 5.198, which is 22% lower than on hybrid
   bearings. The unequal motion is stable up to a torus bifurcation at 27.83, 13.93 and 7.033.
+
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** follows the last stable branch for every phase, as on the other
+  bearings. For \(a^* = 0.1\) and up to 90° it is cylindrical, with a conical share of at most 0.05. For
+  \(a^* = 0.3\) at 90° the share is 0.39 to 0.74.
+- **Opposite unbalances of \(a^* = 0.1\)** lead to a cylindrical whirl of period 2 above the torus
+  bifurcation, with an eccentricity ratio of up to 0.97. It becomes quasi-periodic between
+  \(\Omega^* = 4.4\) and 7.2.
+- **Opposite unbalances of \(a^* = 0.2\).** For \(F_0^* = 1\) the unstable range from 2.354 to 2.592 is
+  harmless: the motion hardly grows there, with an eccentricity ratio of at most 0.36. The
+  large whirl, with ratios of up to 0.94, only begins after the second loss of stability at 5.543.
+- **Chaotic motion** is more common than on the other bearings, but it still requires
+  \(a^* = 0.3\). At 180° it occurs for \(F_0^* = 1\) from \(\Omega^* = 21.6\) to 26.4, and for
+  \(F_0^* = 2\) in several ranges from 8.8 to 27.1, with periodic windows between them. At 45° it occurs
+  for \(F_0^* = 2\) from 14.9 to 17.3 and from 21.0 to 23.4, and for \(F_0^* = 1\) near 29.5.
 
 ## Stability map
 
@@ -130,4 +147,4 @@ The [map](../index.md#stability-maps) has the same two regions of period doublin
   [series is too short](../../numerics/accuracy.md#size-of-the-galerkin-bearing). Only the
   whirl without unbalance reaches this value.
 - The [limitations](short.md#limitations) that concern the rotor, the followed branches and
-  quasi-periodic motions apply here as well.
+  the integrated motions apply here as well.

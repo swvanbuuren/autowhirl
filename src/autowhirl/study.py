@@ -5,6 +5,8 @@ of load and unbalance is a case, with its own result directory:
 
 - `result.json`: the study, the case and the versions of the programs;
 - one directory per AUTO run, with AUTO's files (see `autowhirl.auto.runner`);
+- `motions.npz`: the motions between them, if they were integrated in time (see
+  `autowhirl.integration`);
 - `plots/`: the plots.
 """
 
@@ -14,6 +16,7 @@ import itertools
 import json
 import logging
 import math
+import operator
 import shutil
 import subprocess
 import tomllib
@@ -46,6 +49,13 @@ from autowhirl.branch import (
     SpecialPoint,
     Spectrum,
     type_name,
+)
+from autowhirl.integration import (
+    Gap,
+    IntegrationSettings,
+    Motions,
+    System,
+    fill_gaps,
 )
 from autowhirl.models import (
     CLEARANCE,
@@ -103,6 +113,11 @@ _EQUAL_PATHS = 1e-3
 # in which AUTO notices it can be as short as 0.001 in speed.
 _REPEATS = 6
 _SMALLER = (math.sqrt(5) - 1) / 2
+# Ranges of speed without stable motion that are shorter than this lie between
+# points that belong together, such as a period doubling and the first point of
+# the doubled branch.
+_SMALLEST_GAP = 0.01
+_MOTIONS = 'motions.npz'
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -249,7 +264,7 @@ class Plots(BaseModel):
     model_config = ConfigDict(extra='forbid', frozen=True)
 
     speeds: tuple[NonNegative, Positive] | None = None
-    overview_speeds: tuple[NonNegative, Positive] = (0, 10)
+    overview_speeds: tuple[NonNegative, Positive] = (0, 20)
 
 
 class Study(BaseModel):
@@ -368,6 +383,37 @@ class Run:
         """Return the solution at a point."""
         return next(s for s in self.solutions if s.label == point.label)
 
+    def stable_ends(self) -> list[tuple[float, float, Solution, Solution]]:
+        """Return the stable parts of the branch.
+
+        Each has its lowest and highest speed, and the solutions stored closest
+        to them. A step has the stability of the point where it ends.
+        """
+        speeds = self.branch['speed']
+        stable = self.branch.stable
+        if stable is None:
+            return []
+        points = self.branch.special_points()
+
+        def closest(index: int) -> Solution:
+            point = min(points, key=lambda p: abs(p.index - index))
+            return self.solution(point)
+
+        parts = []
+        edges = np.flatnonzero(np.diff([False, *stable[1:], False]))
+        for first, last in edges.reshape(-1, 2).tolist():
+            part = speeds[first : last + 1]
+            low, high = int(np.argmin(part)), int(np.argmax(part))
+            parts.append(
+                (
+                    float(part[low]),
+                    float(part[high]),
+                    closest(first + low),
+                    closest(first + high),
+                )
+            )
+        return parts
+
     def misses_bifurcation(self) -> bool:
         """Tell whether AUTO missed a bifurcation of periodic orbits.
 
@@ -422,11 +468,45 @@ class Result:
     study: Study
     case: Case
     runs: list[Run]
+    motions: Motions | None = None
 
     @property
     def branches(self) -> list[Branch]:
         """The branches of all runs."""
         return [run.branch for run in self.runs]
+
+    def gaps(self) -> list[Gap]:
+        """Return the ranges of speed in which no calculated motion is stable.
+
+        A stable branch that ends at the largest eccentricity ratio goes on
+        above it, so what follows is no gap. All other branches of a balanced
+        rotor go on to the last speed.
+        """
+        parts = sorted(
+            (part for run in self.runs for part in run.stable_ends()),
+            key=operator.itemgetter(0),
+        )
+        if not parts:
+            return []
+        gaps = []
+        _, reached, _, below = parts[0]
+        for low, high, above, end in parts[1:]:
+            gaps.append(Gap(first=reached, last=low, below=below, above=above))
+            if high > reached:
+                reached, below = high, end
+        gaps.append(
+            Gap(
+                first=reached,
+                last=self.study.last_speed,
+                below=below,
+                above=None,
+            )
+        )
+        return [
+            gap
+            for gap in gaps
+            if gap.last - gap.first > _SMALLEST_GAP and gap.below.type != 'UZ'
+        ]
 
     def hopf_mode(self, point: SpecialPoint) -> str:
         """Return the mode of a Hopf point of a rotor that tilts."""
@@ -446,6 +526,9 @@ def read_result(directory: Path) -> Result:
         study=Study.model_validate(stored['study']),
         case=Case.model_validate(stored['case']),
         runs=[_read_run(directory / name) for name in stored['runs']],
+        motions=Motions.read(directory / _MOTIONS)
+        if (directory / _MOTIONS).is_file()
+        else None,
     )
 
 
@@ -694,6 +777,28 @@ def calculate(
         rotations = _follow_rotation(recorder, settings)
         _follow_doublings(recorder, rotations, settings)
     return read_result(directory)
+
+
+def integrate(directory: Path, settings: IntegrationSettings) -> Result:
+    """Add the motions in the gaps between the branches of a stored case."""
+    result = read_result(directory)
+    if not (gaps := result.gaps()):
+        return result
+    study, case = result.study, result.case
+    model = MODELS[study.model]
+    parameters = case.parameters(
+        speed=study.first_speed, unbalance=case.unbalance
+    )
+    measures = (ECCENTRICITY, *model.measures)
+    system = System(
+        model=model.executable(contact=case.contact is not None),
+        parameters=tuple(parameters.values()),
+        names=tuple(PARAMETER_NAMES[number] for number in measures),
+        largest_eccentricity=study.stop_eccentricity,
+    )
+    motions = fill_gaps(system, gaps, settings)
+    motions.save(directory / _MOTIONS)
+    return dataclasses.replace(result, motions=motions)
 
 
 def _follow_equilibria(recorder: _Recorder) -> Run:

@@ -38,10 +38,11 @@ ends at 30, or where \(\varepsilon\) reaches 0.99 in one of the bearings, and 0.
 !!! example "Reproduce this result"
 
     ```sh
-    mise run mis:hybrid --sweep --contact --show
+    mise run mis:hybrid --sweep --contact --integrate --show
     ```
 
-    Takes about 19 minutes. Prints the special points of all 48 cases. The grids are
+    Takes about 24 minutes. Prints the special points of all 48 cases and the ranges of the
+    integrated motions. The grids are
     `overview_load=0.5.png`, `overview_load=1.png` and `overview_load=2.png` in
     `build/mis-hybrid-contact/plots/`. A single case opens with `--load`, `--unbalance` and
     `--phase`.
@@ -81,6 +82,22 @@ bifurcation and B a branch point:
   the last speed for \(F_0^* = 0.5\) and up to 20.59 for \(F_0^* = 1\). For
   \(F_0^* = 2\) it is stable up to a torus bifurcation at 10.32, where the eccentricity ratios are 0.59 and
   0.88.
+
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** follows the last stable branch for every phase, as on
+  [short bearings](short.md#all-loads-unbalances-and-phases). For \(a^* = 0.1\) it is cylindrical.
+  The conical share increases with the unbalance and the phase, up to 0.75 for \(a^* = 0.3\) at 90°.
+- **Opposite unbalances.** For \(a^* = 0.1\) a cylindrical whirl of period 2 replaces the conical
+  motion, with an eccentricity ratio of up to 0.97, and becomes quasi-periodic later. For
+  \(a^* = 0.2\) the whirl is quasi-periodic from the beginning. It is conical at first and then
+  partly cylindrical: the share falls to 0.4 or less, and increases again with the speed.
+- **Locked whirl.** For \(F_0^* = 0.5\), \(a^* = 0.3\) and 22.5° the whirl keeps to period 2 from
+  \(\Omega^* = 11.9\) to 24.6.
+- **Chaotic motion** occurs only for \(F_0^* = 2\) and \(a^* = 0.3\): at 45° from
+  \(\Omega^* = 25.3\), and at 180° in several ranges from 14.8, between which the motion has a
+  period of 3 or 7. On short bearings it occurs in the first case as well, but not
+  in the second.
 
 ## Opposite unbalances
 
@@ -141,4 +158,4 @@ The [map](../index.md#stability-maps) has the same structure as that for
   [Galerkin bearing](galerkin.md) is more accurate. The largest difference concerns opposite
   unbalances with \(a^* = 0.2\) and \(F_0^* \ge 1\), whose stable range is much smaller there.
 - The [limitations](short.md#limitations) that concern the rotor, the followed branches and
-  quasi-periodic motions apply here as well.
+  the integrated motions apply here as well.

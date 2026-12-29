@@ -106,6 +106,40 @@ for \(F_0^* = 2\), with contact:
   hybrid and the Galerkin bearing, from 6 with the short bearing and not at all with the long
   bearing.
 
+## Quasi-periodic and chaotic motions
+
+!!! example "Reproduce this result"
+
+    ```sh
+    mise run sym:short --sweep --contact --integrate  # also sym:long, sym:hybrid, sym:galerkin
+    ```
+
+    Takes 3 to 14 minutes for each bearing. Prints the ranges of the integrated motions of all
+    63 cases, from which the table is taken. The grids are `plots/overview.png` in
+    `build/sym-short-contact/`, `build/sym-long-contact/`, `build/sym-hybrid-contact/` and
+    `build/sym-galerkin-contact/`.
+
+The table lists the speeds at which [integration in time](../../numerics/integration.md)
+finds these motions, with contact. The first row holds for \(F_0^* = 2\) and the others for
+\(a^* = 0.4\). Windows of periodic motion within a chaotic range are not listed:
+
+| Motion | Short | Long | Hybrid | Galerkin |
+|---|---|---|---|---|
+| Quasi-periodic for \(a^* = 0.2\), from | 14.2 | 9.6 | 12.3 | 9.2 |
+| Chaotic for \(F_0^* = 4\) | 11.6, 13.7 | none | 7.9 to 9.1 | 3.2 to 6.5 |
+| Chaotic for \(F_0^* = 6\) | 4.5 to 6.1 | 6.6, 9.3 | 2.9 to 7.4 | 2.5 to 4.5 |
+| Chaotic for \(F_0^* = 8\) | 3.2 to 4.7 | 4.5 | 2.6 to 5.7 | 2.4 to 3.3 |
+| Period 1 with a large eccentricity for \(F_0^* = 8\), from | 4.9 | 8.4 | 5.9 | 3.5 |
+
+- **Common to all.** Under a small unbalance the rotor whirls quasi-periodically above the fold
+  of period 2. A heavy rotor with a large unbalance ends in a motion of period 1 with a large
+  eccentricity instead.
+- **Chaotic motion** depends strongly on the bearing, like the cascades. The hybrid bearing predicts it at
+  nearly the right speed for heavy loads, but up to a speed that is too high. On short bearings it begins
+  at higher speeds, and on long bearings it only occurs at single speeds.
+
+## Choice of the bearing
+
 For \(L/D = 1\), the hybrid bearing is thus a good model for the onset of whirl under light
 loads and a useful qualitative one for the rest. The short bearing gives the right structure
 with errors of up to 70% in the speeds with unbalance, and the long bearing is not suitable.

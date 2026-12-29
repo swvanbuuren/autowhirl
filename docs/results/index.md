@@ -73,6 +73,25 @@ would touch the wall. The Floquet multipliers \(\mu\) are drawn with the unit
 circle: a periodic motion is stable if all of them lie inside it, except the
 ones that are always equal to 1.
 
+In the grids of all cases the speed axis ends at 20, although the calculation goes on to 30.
+
+### Integrated motions
+
+With `--integrate` the diagram also shows the motions in the ranges where no motion of AUTO is
+stable. They were found by [integration in time](../numerics/integration.md) and are drawn
+as points, one for the largest eccentricity ratio in each revolution, at a number of speeds:
+
+- **Light gray:** quasi-periodic. The rotor whirls with a frequency that has no fixed ratio to its
+  speed, so the points of one speed fill a continuous range.
+- **Dark gray:** chaotic. The points scatter irregularly.
+- **Black:** periodic. AUTO did not follow this motion, because it has a longer period or is
+  not connected to the calculated branches.
+
+The *sections* show the position of the journal once per revolution, always at the same angle
+of the unbalance. A motion of period \(p\) gives \(p\) points, a quasi-periodic one a closed
+curve, and a chaotic one a scattered set. One panel is drawn for each range of speed with the same
+kind of motion, at most eight.
+
 ### Two journals
 
 The two journals of the [misaligned rotor](../theory/rotors/misaligned.md) can move
@@ -93,7 +112,7 @@ differently, which needs more than one curve:
   unbalance per column. The vertical axis is the larger eccentricity ratio of the
   two bearings. The color is not the branch but the conical share: blue for a
   cylindrical motion, orange for a conical one and gray for equal parts. Equilibria are
-  black. The speed axis ends at 20.
+  black.
 
 ### Stability maps
 

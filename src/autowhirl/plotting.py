@@ -21,6 +21,7 @@ lazy from pyqtgraph.Qt import QtWidgets
 from autowhirl.branch import Branch, SpecialPoint
 from autowhirl.characteristics import Characteristics, characteristics
 from autowhirl.curves import StabilityMap
+from autowhirl.integration import Motions, MotionType, motion_name
 from autowhirl.models import BEARINGS, MODELS
 from autowhirl.modes import mode_name
 from autowhirl.study import Result, Run, same_place
@@ -45,6 +46,15 @@ _LINES = frozendict(
         None: (':', 'Stability unknown'),
     }
 )
+# Color, size and legend text of the motions from the integration in time.
+_MOTIONS = frozendict(
+    {
+        MotionType.QUASI_PERIODIC: ('#c4c4c4', 2, 'Quasi-periodic'),
+        MotionType.CHAOTIC: ('#6a6a6a', 2, 'Chaotic'),
+        MotionType.PERIODIC: ('#000000', 4, 'Periodic, integrated'),
+    }
+)
+_SECTIONS = 8  # largest number of panels with sections
 _SIZE = (1000, 600)
 _LEGEND_HEIGHT = 30
 _SPEED = 'Speed Ω*'
@@ -75,6 +85,7 @@ def bifurcation_diagram(
     *,
     xlabel: str,
     names: Sequence[str] = (),
+    motions: Motions | None = None,
 ) -> pg.GraphicsLayoutWidget:
     """Draw branches against their continuation parameter.
 
@@ -95,6 +106,8 @@ def bifurcation_diagram(
         xlabel: name and symbol of the parameter.
         names: legend text of each branch; without it the legend explains only
             the markers and line styles.
+        motions: motions from the integration in time, which are drawn as one
+            point per revolution, behind the branches.
     """
     figure = _new_figure(_SIZE[0], _SIZE[1] + 150 * (len(panels) - 1))
     # One row of legend entries above the axis, where they cover no curve.
@@ -103,6 +116,8 @@ def bifurcation_diagram(
     axes[-1].xlabel = xlabel
     for row, (axis, y) in enumerate(zip(axes, panels, strict=True), start=2):
         figure.ci.addItem(axis, row=row, col=0)
+        if motions:
+            _draw_motions(axis, motions, y)
         _draw_branches(axis, branches, y)
         if len(axes) > 1:
             axis.y_axis.setWidth(60)  # equal, so that the panels are aligned
@@ -110,6 +125,8 @@ def bifurcation_diagram(
             axis.getViewBox().setXLink(axes[0])
     axis = axes[0]
     _explain(legend, axis, branches, next(iter(panels)))
+    if motions:
+        _explain_motions(legend, [motions])
     if names:
         colors = _add_legend(figure, row=1)
         for i, name in enumerate(names):
@@ -122,7 +139,8 @@ def case_figures(result: Result) -> dict[str, pg.GraphicsLayoutWidget]:
     """Return the default plots of a case, by name.
 
     These are the bifurcation diagram and, for periodic orbits, the motion of
-    the rotor at the special points and the Floquet multipliers.
+    the rotor at the special points and the Floquet multipliers. If the case
+    was also integrated in time, these are also sections of those motions.
     """
     model = MODELS[result.study.model]
     diagram = bifurcation_diagram(
@@ -130,6 +148,7 @@ def case_figures(result: Result) -> dict[str, pg.GraphicsLayoutWidget]:
         model.panels,
         xlabel=_SPEED,
         names=[_title(run) for run in result.runs],
+        motions=result.motions,
     )
     diagram.ci.getItem(2, 0).getViewBox().setXRange(
         *(result.study.plots.speeds or _speeds(result))
@@ -144,6 +163,8 @@ def case_figures(result: Result) -> dict[str, pg.GraphicsLayoutWidget]:
         draw = _draw_journal if model.journals == 1 else _draw_rotor
         figures['orbits'] = _orbits(runs, draw)
         figures['multipliers'] = _multipliers(runs)
+    if result.motions and (chosen := _different_motions(result.motions)):
+        figures['sections'] = _sections(result.motions, chosen)
     return figures
 
 
@@ -227,6 +248,8 @@ def _grid(
             row=2 + order.index(value),
             col=unbalances.index(case.unbalance),
         )
+        if result.motions:
+            _draw_motions(axis, result.motions, 'eccentricity')
         _draw_branches(
             axis, result.branches, 'eccentricity', size=8, by_share=tilting
         )
@@ -235,6 +258,7 @@ def _grid(
     if axis:
         branches = [branch for r in results for branch in r.branches]
         _explain(legend, axis, branches, 'eccentricity')
+        _explain_motions(legend, [r.motions for r in results if r.motions])
         if tilting:
             colors = _add_legend(figure, row=1, colspan=len(unbalances))
             for _, color, text in _SHARES:
@@ -425,9 +449,55 @@ def _draw_rotor(
     ends = np.stack((first[0], second[0]))
     axis.add(*ends.T, color='k', width=2)
     axis.addItem(pg.ScatterPlotItem(*ends.T, size=7, brush='k', pen=None))
+    _hide_axes(axis)
+
+
+def _hide_axes(axis: Axis2D) -> None:
     for side in ('left', 'bottom', 'right', 'top'):
         axis.hideAxis(side)
     axis.showGrid(x=False, y=False)
+
+
+def _different_motions(motions: Motions) -> list[int]:
+    """Return a speed in the middle of each range with the same motion.
+
+    These are the rows of the rising speeds, at most `_SECTIONS` for the longest
+    ranges.
+    """
+    rows = np.flatnonzero(motions.rising & (motions.types != MotionType.WALL))
+    ranges = [
+        list(group)
+        for _, group in itertools.groupby(
+            rows.tolist(), lambda i: (motions.types[i], motions.periods[i])
+        )
+    ]
+    longest = sorted(ranges, key=len, reverse=True)[:_SECTIONS]
+    return sorted(group[len(group) // 2] for group in longest)
+
+
+def _sections(motions: Motions, rows: list[int]) -> pg.GraphicsLayoutWidget:
+    """Draw the positions of the journals after each revolution."""
+    journals = motions.sections.shape[2] // 4
+    figure = _panels(len(rows), (_PANEL, _PANEL) if journals == 1 else _GLYPH)
+    for number, i in enumerate(rows):
+        name = motion_name(motions.types[i], int(motions.periods[i]))
+        axis = _add_panel(
+            figure,
+            number,
+            'ε<sub>x</sub>',
+            'ε<sub>y</sub>',
+            f'Ω* = {motions.speeds[i]:.3f}, {name}',
+        )
+        for journal in range(journals):
+            offset = np.multiply(journal, _BEHIND)
+            axis.add(
+                *(np.column_stack(_circle()) + offset).T, color='k', width=1
+            )
+            points = motions.sections[i][:, [4 * journal, 4 * journal + 2]]
+            axis.addItem(_dots(*(points + offset).T, '#0071bc', size=3))
+        if journals > 1:
+            _hide_axes(axis)
+    return figure
 
 
 def _circle() -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
@@ -486,7 +556,8 @@ def _speeds(result: Result) -> tuple[float, float]:
         ),
         default=result.study.last_speed,
     )
-    return 0, min(1.2 * last, result.study.last_speed)
+    room = 1.5 if result.motions else 1.2
+    return 0, min(room * last, result.study.last_speed)
 
 
 def _new_axis(xlabel: str = '', ylabel: str = '') -> Axis2D:
@@ -588,6 +659,33 @@ def _draw_branches(
         ]
         if points:
             axis.addItem(_scatter(kind, points, size))
+
+
+def _dots(
+    x: npt.NDArray[np.floating],
+    y: npt.NDArray[np.floating],
+    color: str,
+    size: float,
+) -> pg.ScatterPlotItem:
+    return pg.ScatterPlotItem(x, y, size=size, pen=None, brush=color)
+
+
+def _draw_motions(axis: Axis2D, motions: Motions, y: str) -> None:
+    """Draw a point for each revolution of each integrated motion."""
+    values = motions[y]
+    speeds = np.broadcast_to(motions.speeds[:, None], values.shape)
+    for kind, (color, size, _) in _MOTIONS.items():
+        rows = motions.types == kind
+        axis.addItem(
+            _dots(speeds[rows].ravel(), values[rows].ravel(), color, size)
+        )
+
+
+def _explain_motions(legend: pg.LegendItem, motions: Sequence[Motions]) -> None:
+    present = {kind for m in motions for kind in m.types.tolist()}
+    for kind, (color, _, text) in _MOTIONS.items():
+        if kind in present:
+            legend.addItem(_dots(np.empty(0), np.empty(0), color, 8), text)
 
 
 def _explain(

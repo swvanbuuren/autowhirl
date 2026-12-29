@@ -14,6 +14,3 @@ doublings = 1  # each level more takes several times longer
 [rotor]
 span = 10  # relative to the length of a bearing
 length = 12
-
-[plots]
-overview_speeds = [0, 20]

@@ -5,6 +5,7 @@
 """
 
 import argparse
+import dataclasses
 import itertools
 import logging
 import os
@@ -13,11 +14,13 @@ from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
 lazy import pyqtgraph as pg
 
 from autowhirl.auto import AutoError, find_executable
 from autowhirl.characteristics import characteristics
 from autowhirl.curves import calculate_map, read_map
+from autowhirl.integration import IntegrationSettings, Motions, motion_name
 from autowhirl.models import BEARINGS, MODELS
 from autowhirl.plotting import (
     bearing_figures,
@@ -35,10 +38,13 @@ from autowhirl.study import (
     Study,
     calculate,
     find_hopf_points,
+    integrate,
     read_result,
 )
 
 OUTPUT = Path('build')
+# The small diagrams of a sweep need fewer speeds than that of a single case.
+_SWEEP_SPEEDS = 10
 
 
 def main(arguments: Sequence[str] | None = None) -> None:
@@ -87,6 +93,12 @@ def _parser() -> argparse.ArgumentParser:
         type=float,
         help='add asperity contact with this friction coefficient',
     )
+    run.add_argument(
+        '--integrate',
+        action='store_true',
+        help='with --unbalance or --sweep: add the quasi-periodic and chaotic '
+        'motions, by integration in time',
+    )
     run.set_defaults(command=_run)
 
     bearings = commands.add_parser(
@@ -117,6 +129,9 @@ def _run(args: argparse.Namespace) -> None:
         'phases': None if args.phase is None else (args.phase,),
         'unbalances': None if args.unbalance is None else (args.unbalance,),
     }
+    several = args.sweep or args.unbalance is not None
+    if args.integrate and not several:
+        sys.exit('--integrate needs --unbalance or --sweep')
     study = Study.read(args.study)
     if args.contact or args.friction is not None:
         changes['contact'] = (study.contact or Contact()).model_dump()
@@ -136,8 +151,10 @@ def _run(args: argparse.Namespace) -> None:
         )
     if args.map is not None:
         _run_map(study, args.map, output, show_figures=args.show)
-    elif args.sweep or args.unbalance is not None:
-        _run_cases(study, output, show_figures=args.show)
+    elif several:
+        _run_cases(
+            study, output, integrated=args.integrate, show_figures=args.show
+        )
     else:
         _run_hopf(study, output, show_figures=args.show)
 
@@ -167,7 +184,9 @@ def _run_hopf(study: Study, output: Path, *, show_figures: bool) -> None:
     )
 
 
-def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
+def _run_cases(
+    study: Study, output: Path, *, integrated: bool, show_figures: bool
+) -> None:
     """Calculate the cases in parallel; the others go on if one fails.
 
     A single case shows the progress of AUTO.
@@ -175,6 +194,11 @@ def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
     find_executable('ab')  # fails here if the models are not built
     cases = study.cases()
     directories = [output / case.name for case in cases]
+    settings = None
+    if integrated:
+        settings = IntegrationSettings()
+        if len(cases) > 1:
+            settings = dataclasses.replace(settings, speeds=_SWEEP_SPEEDS)
     failed = []
     with ProcessPoolExecutor(os.process_cpu_count()) as pool:
         if len(cases) == 1:
@@ -184,7 +208,11 @@ def _run_cases(study: Study, output: Path, *, show_figures: bool) -> None:
         else:
             calculate_all = pool.map
         errors = calculate_all(
-            _run_case, itertools.repeat(study), cases, directories
+            _run_case,
+            itertools.repeat(study),
+            cases,
+            directories,
+            itertools.repeat(settings),
         )
         for number, (case, directory, error) in enumerate(
             zip(cases, directories, errors, strict=True), start=1
@@ -226,13 +254,23 @@ def _run_map(
     _finish(map_figures(result), directory, show_figures=show_figures)
 
 
-def _run_case(study: Study, case: Case, directory: Path) -> str | None:
-    """Calculate and plot one case; return the message if AUTO failed."""
+def _run_case(
+    study: Study,
+    case: Case,
+    directory: Path,
+    settings: IntegrationSettings | None,
+) -> str | None:
+    """Calculate and plot one case; return the message if AUTO failed.
+
+    With settings, the gaps between its motions are integrated as well.
+    """
     error = None
     try:
         calculate(study, case, directory)
     except AutoError as problem:
         error = str(problem).splitlines()[0]  # the rest is in auto.log
+    if settings:
+        integrate(directory, settings)
     _save(case_figures(read_result(directory)), directory)
     return error
 
@@ -245,6 +283,26 @@ def _report(result: Result) -> None:
                 f'  {run.name:14} {point.type:>2} '
                 f'{point.values["speed"]:10.5f} '
                 f'{point.values["eccentricity"]:9.5f}'
+            )
+
+    if result.motions:
+        _report_motions(result.motions)
+
+
+def _report_motions(motions: Motions) -> None:
+    """Print the ranges of speed with the same type of motion."""
+    print('  integrated: motion, speeds, largest eccentricity')
+    for rising, name in ((True, 'rising'), (False, 'falling')):
+        rows = np.flatnonzero(motions.rising == rising).tolist()
+        for (kind, period), group in itertools.groupby(
+            rows, lambda i: (motions.types[i], motions.periods[i])
+        ):
+            part = list(group)
+            first, last = motions.speeds[part[0]], motions.speeds[part[-1]]
+            print(
+                f'  {name:8} {motion_name(kind, period):14} '
+                f'{first:8.3f} - {last:6.3f} '
+                f'{motions["eccentricity"][part].max():9.5f}'
             )
 
 

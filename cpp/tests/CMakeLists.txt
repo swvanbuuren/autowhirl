@@ -4,6 +4,7 @@ set(AUTOWHIRL_TEST_SOURCES
   test_ab.cpp
   test_bearings.cpp
   test_contact.cpp
+  test_integrate.cpp
   test_misaligned_rotor.cpp
   test_symmetric_rotor.cpp
   bench_kernels.cpp  # hidden, run by `mise run bench`

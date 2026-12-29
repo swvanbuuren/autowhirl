@@ -46,16 +46,17 @@ other bearings.
 !!! example "Reproduce this result"
 
     ```sh
-    mise run sym:galerkin --sweep --contact --show
-    mise run sym:galerkin --sweep --show                 # without contact
+    mise run sym:galerkin --sweep --contact --integrate --show
+    mise run sym:galerkin --sweep --integrate --show       # without contact
     ```
 
-    Takes about 6 minutes each. Prints the special points of all 63 cases. The
+    Takes about 14 minutes with and 11 minutes without contact. Prints the special points of
+    all 63 cases and the ranges of the integrated motions. The
     grids are `build/sym-galerkin-contact/plots/overview.png` and
     `build/sym-galerkin/plots/overview.png`. A single case opens with `--load` and
     `--unbalance`.
 
-![Grid of 63 bifurcation diagrams with contact for the Galerkin bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances from 0.3, and only stable motion of period 1 for unbalance 0.6](figures/galerkin-contact-overview.png)
+![Grid of 63 bifurcation diagrams with contact for the Galerkin bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances from 0.3, and only stable motion of period 1 for unbalance 0.6; gray points show quasi-periodic motions above the folds and chaotic ones in the cascades, and black points a motion of period 1 with a large eccentricity](figures/galerkin-contact-overview.png)
 
 - **Small and moderate unbalance.** For \(F_0^* \ge 3\) and \(0.1 \le a^* \le 0.4\) the motion of
   period 1 becomes unstable by a period doubling between \(\Omega^* = 2.04\) and 2.34.
@@ -79,7 +80,30 @@ other bearings.
   \(\Omega^* = 25.8\) for \(F_0^* = 1\) and 10.2 for 6, or continue to the last speed for
   \(F_0^* = 0.5\), and \(\varepsilon\) stays below 0.985.
 
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** follows the fold of period 2 for \(a^* = 0.1\) and 0.2, and for light
+  loads also at larger unbalances. For \(a^* = 0.2\) it lasts up to the highest speed for all
+  loads.
+- **Heavy load, small unbalance.** For \(F_0^* = 7\) and 8 with \(a^* = 0.1\) no branch of AUTO
+  is stable above the torus bifurcation. The rotor whirls with period 2 there, up to
+  \(\Omega^* \approx 8.7\), with an eccentricity ratio close to that of the lighter rotors, and
+  quasi-periodically above. It reaches the limit of 0.995 at 29.3 and 25.2.
+- **Chaos in the cascades** occurs for \(a^* = 0.4\) and \(F_0^* \ge 4\). It begins at
+  \(\Omega^* = 3.20\) for \(F_0^* = 4\) and at 2.41 for 8. Except for \(F_0^* = 8\), a window
+  of period 3 or 6 interrupts it, for \(F_0^* = 4\) from 3.67 to 4.30. For \(a^* = 0.3\) only
+  the heaviest rotor moves chaotically in the cascade, from 2.80 to 4.14. Elsewhere chaos was
+  found at one to three speeds per case.
+- **Jump to period 1.** Chaos ends when the rotor jumps to a motion of period 1 with
+  an eccentricity ratio above 0.9, which then exists up to the highest speed: at 7.67 for
+  \(F_0^* = 4\), but already at 3.46 for 8. For \(a^* = 0.5\) and \(F_0^* \ge 5\) the jump follows
+  directly after the first stable cascade, and no chaotic motion was found at all, although AUTO finds
+  branches up to period 8. The doubling of the period thus announces a jump here rather than chaos.
+
 ![The same grid without contact: the branches of period 2 for unbalance 0.1 end at the wall](figures/galerkin-overview.png)
+
+Without contact many of the integrated motions of heavy rotors reach \(\varepsilon = 0.99\), where the
+integration stops. The remaining ones agree with those above, apart from single speeds.
 
 ## Stability map
 
@@ -125,7 +149,7 @@ motion of period 1 becomes unstable.
 - The calculation stops at \(\varepsilon = 0.995\), because closer to the wall the
   [series is too short](../../numerics/accuracy.md#size-of-the-galerkin-bearing). With contact,
   the whirl without unbalance reaches this limit between \(\Omega^* = 5.3\) for the heaviest
-  and 12.0 for the lightest rotor, and the motion of period 1 only for \(F_0^* = 8\) with
+  and 12.0 for the lightest rotor, and the calculated motion of period 1 only for \(F_0^* = 8\) with
   \(a^* = 0.6\), at 29.2.
 - For \(F_0^* = 5\) and \(a^* = 0.5\) AUTO warns of a missed bifurcation: the second period
   doubling of period 4 is not marked, but follows from the end of the branch of period 8 at
@@ -135,5 +159,9 @@ motion of period 1 becomes unstable.
   [without pure squeeze velocity](../../numerics/accuracy.md#stability-maps).
 - With contact, results above \(\varepsilon \approx 0.94\) depend on the values of
   \(c_\mathrm{GW}\) and \(\Lambda\), which were not varied.
-- Quasi-periodic and chaotic motions are not calculated, nor are branches that are
-  not connected to the ones shown.
+- The [integration](../../numerics/integration.md#limitations) is only used where no calculated
+  motion is stable, so quasi-periodic and chaotic motions next to a stable one are not
+  shown. The grids have only 10 speeds per range and direction, between which other
+  motions can occur.
+- Branches that are not connected to the ones shown are only found by the integration,
+  as single points.

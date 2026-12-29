@@ -47,16 +47,17 @@ other bearings.
 !!! example "Reproduce this result"
 
     ```sh
-    mise run sym:hybrid --sweep --contact --show
-    mise run sym:hybrid --sweep --show                 # without contact
+    mise run sym:hybrid --sweep --contact --integrate --show
+    mise run sym:hybrid --sweep --integrate --show         # without contact
     ```
 
-    Takes about 3 minutes each. Prints the special points of all 63 cases. The
+    Takes about 6 minutes with and 4 minutes without contact. Prints the special points of all 63
+    cases and the ranges of the integrated motions. The
     grids are `build/sym-hybrid-contact/plots/overview.png` and
     `build/sym-hybrid/plots/overview.png`. A single case opens with `--load` and
     `--unbalance`.
 
-![Grid of 63 bifurcation diagrams with contact for the hybrid bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances of 0.4 and 0.5, and only stable motion of period 1 for unbalance 0.6](figures/hybrid-contact-overview.png)
+![Grid of 63 bifurcation diagrams with contact for the hybrid bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances of 0.4 and 0.5, and only stable motion of period 1 for unbalance 0.6; gray points show quasi-periodic motions above the folds and chaotic ones in the cascades, and black points a motion of period 1 with a large eccentricity](figures/hybrid-contact-overview.png)
 
 - **Small and moderate unbalance.** The motion of period 1 becomes unstable by a period
   doubling between \(\Omega^* = 2.06\) and 2.34 in most cases with
@@ -76,7 +77,28 @@ other bearings.
   below 0.992. The whirl without unbalance reaches 0.999 between
   \(\Omega^* = 7.2\) and 14.4, at the lowest speed for the heaviest load.
 
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** follows the fold of period 2 for all loads at \(a^* = 0.1\) and 0.2, and
+  for light loads at larger unbalances. For \(a^* = 0.3\) and heavier loads it locks to a period of
+  3 or 5 over some ranges of speed.
+- **Chaos in the cascades.** For \(a^* = 0.4\) and \(F_0^* \ge 5\) the motion between the
+  cascades is chaotic: from \(\Omega^* = 3.29\) to 4.95 for \(F_0^* = 5\), from 2.85 for 6
+  and from 2.58 for 8. A window of period 3 interrupts it, for \(F_0^* = 6\) from 4.48 to
+  4.93. This motion doubles its period to 6 before chaos returns. For \(F_0^* = 4\) to 6
+  chaos also occurs above the last fold of period 2, for \(F_0^* = 5\) from 7.6 to 9.9.
+- **Chaos without a cascade.** For \(F_0^* = 3\) and \(a^* = 0.5\) it occurs between the two torus
+  bifurcations, from about 6.0 to 6.8, among quasi-periodic motions and motions of a longer period.
+- **Jump to period 1.** At \(a^* = 0.5\) and \(F_0^* \ge 5\) chaos is confined to a short range,
+  below \(\Omega^* = 4.7\) with one exception. The rotor soon jumps to a motion of period 1 with an
+  eccentricity ratio above 0.9, for \(F_0^* = 8\) already at 3.03. The same motion follows
+  at the higher speeds for \(a^* = 0.4\) and \(F_0^* \ge 2\), and for \(a^* = 0.3\) and
+  \(F_0^* \ge 5\). It corresponds to the motion of period 1 at \(a^* = 0.6\).
+
 ![The same grid without contact: the branches of period 2 for unbalance 0.1 end at the wall](figures/hybrid-overview.png)
+
+Without contact many of the integrated motions of heavy rotors reach \(\varepsilon = 0.99\), where the
+integration stops. The remaining ones agree with those above, apart from single speeds.
 
 ## Stability map
 
@@ -126,5 +148,9 @@ motion of period 1 becomes unstable.
   other branch of period 4 covers the same motions.
 - With contact, results above \(\varepsilon \approx 0.94\) depend on the values of
   \(c_\mathrm{GW}\) and \(\Lambda\), which were not varied.
-- Quasi-periodic and chaotic motions are not calculated, nor are branches that are
-  not connected to the ones shown.
+- The [integration](../../numerics/integration.md#limitations) is only used where no calculated
+  motion is stable, so quasi-periodic and chaotic motions next to a stable one are not
+  shown. The grids have only 10 speeds per range and direction, between which other
+  motions can occur.
+- Branches that are not connected to the ones shown are only found by the integration,
+  as single points.

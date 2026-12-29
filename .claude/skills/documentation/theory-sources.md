@@ -18,7 +18,7 @@ skips every DOI that occurs here.
 | Greenwood, Williamson (1966); Greenwood, Tripp (1970) | 10.1098/rspa.1966.0242, 10.1243/pime_proc_1970_185_069_02 | no | Origin of the contact model. Not accessible; checked with the two rows below and by deriving the prefactors |
 | Faraon (2005), thesis | https://ris.utwente.nl/ws/files/6070914/thesis_Faraon.pdf | no | Contact with one rough surface (eq. 3.15, equal to our \(\frac43\), because his E' is 2E, eq. 2.11) and with two (C.17) |
 | Mixed lubrication of a journal bearing (2015) | 10.1016/j.triboint.2015.12.024 | no | Prefactor for two rough surfaces (eq. 9), equal to thesis eq. 2.14 |
-| Boyaci (2011), thesis | 10.5445/ksp/1000025224 | no | Rotor on two short bearings: cylindrical and conical motion, Hopf points of both (fig. 5.6, ℓ/L_r = 0.4), presentation of the results (sec. 5). His rotor is elastic and has external damping |
+| Boyaci (2011), thesis | 10.5445/ksp/1000025224 | no | Rotor on two short bearings: cylindrical and conical motion, Hopf points of both (fig. 5.6, ℓ/L_r = 0.4), presentation of the results (sec. 5). Sections and Lyapunov exponents (sec. 3.3, table 3.1). His rotor is elastic and has external damping |
 | Schiffmann, Spakovszky (2012) | 10.1115/detc2012-70899 | no | Gyroscopic effect on the conical mode (eqs. 8 to 10). Open copy: http://hdl.handle.net/1721.1/116093 |
 | Swift, Wiesenfeld (1984) | 10.1103/physrevlett.52.705 | no | A symmetric motion does not double its period. Abstract only; the page derives it from the multipliers |
 | Ocvirk (1952), NACA TN 2808 | https://ntrs.nasa.gov/citations/19930083541 | no | Origin of the short-bearing solution |
@@ -26,6 +26,9 @@ skips every DOI that occurs here.
 | Priest, Hart, Dwyer-Joyce (2026) | 10.1016/j.triboint.2025.111051 | no | The Sommerfeld substitution by that name, with our signs (eq. 7). Open copy: https://strathprints.strath.ac.uk/93652/ |
 | Shen, Wang (2007) | 10.1016/j.apnum.2006.07.012 | no | Polynomials that are orthogonal in both integrals, from an eigenvalue problem (sec. 2.1): the axial functions of the Galerkin bearing. Open copy: https://www.math.purdue.edu/~shen7/pub/SW_ANM.pdf |
 | Higham (2009) | 10.1002/wics.18 | no | LDLᵀ exists and is unique for definite matrices. Open copy: https://eprints.maths.manchester.ac.uk/1199/ |
+| Dormand, Prince (1980) | 10.1016/0771-050X(80)90013-3 | no | Time integration. Not read; the coefficients were compared with those of SciPy (`RK45`), all equal |
+| Benettin et al. (1980) | 10.1007/BF02128236 | no | Largest Lyapunov exponent from a repeatedly scaled deviation. Not read; checked with the system of Lorenz |
+| Sprott (1997, 2005) | https://sprott.physics.wisc.edu/chaos/lorenzle.htm | no | Largest exponent of the system of Lorenz, 0.906 |
 | Amat, Busquier, Gutiérrez (2003) | 10.1016/S0377-0427(03)00420-5 | no | Halley's method and its third order (sec. 2) |
 
 Open copies: van de Vrande https://pure.tue.nl/ws/files/2435915/200210035.pdf,

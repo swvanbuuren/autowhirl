@@ -2,8 +2,9 @@
 
 This page shows how the [symmetric rotor](../../theory/rotors/symmetric.md) moves on
 [short bearings](../../theory/bearings/short.md): first without unbalance, then with
-unbalance for single cases, and finally for all loads and unbalances. The motion
-was calculated with AUTO-07p for \(\kappa = \tfrac12\), or \(L/D = 1\), with loads from
+unbalance for single cases, and finally for all loads and unbalances. The equilibria and
+periodic motions were calculated with AUTO-07p, and the quasi-periodic and chaotic ones by
+[integration in time](../../numerics/integration.md), for \(\kappa = \tfrac12\), or \(L/D = 1\), with loads from
 \(F_0^* = 0.5\) to 8, unbalances from \(a^* = 0\) to 0.6 and speeds from
 \(\Omega^* = 0.01\) to 30. A branch ends where \(\varepsilon\) reaches 0.99, or
 0.999 with asperity contact.
@@ -83,15 +84,16 @@ folds shortly afterwards. For \(F_0^* = 2\) these lie at \(\Omega^* = 2.7096\) a
 !!! example "Reproduce this result"
 
     ```sh
-    mise run sym:short --load 2 --unbalance 0.2 --show
+    mise run sym:short --load 2 --unbalance 0.2 --integrate --show
     ```
 
-    Takes about 11 seconds. The period doublings are `PD` on the branch `rotation`,
-    and the fold is the first `LP` on the branch `period-2`. The figures are
-    `diagram.png`, `orbits.png` and `multipliers.png` in
+    Takes about 20 seconds. The period doublings are `PD` on the branch `rotation`,
+    and the fold is the first `LP` on the branch `period-2`. The speeds of the
+    quasi-periodic motion are at the end of the output. The figures are `diagram.png`,
+    `orbits.png`, `multipliers.png` and `sections.png` in
     `build/sym-short/load=2_unbalance=0.2_kappa=0.5/plots/`.
 
-![Eccentricity ratio against speed for load 2 and unbalance 0.2: the motion of period 1 becomes unstable at speed 2.40, where a stable branch of period 2 begins; it has a fold at speed 13.8 and returns as an unstable branch to the motion of period 1 at speed 3.96](figures/short-doubling-diagram.png)
+![Eccentricity ratio against speed for load 2 and unbalance 0.2: the motion of period 1 becomes unstable at speed 2.40, where a stable branch of period 2 begins; it has a fold at speed 13.8 and returns as an unstable branch to the motion of period 1 at speed 3.96; from the fold on gray points show a quasi-periodic motion](figures/short-doubling-diagram.png)
 
 Unbalance forces the rotor to move with the period of the rotation (period 1). For
 \(F_0^* = 2\) and \(a^* = 0.2\) this motion becomes unstable at
@@ -100,9 +102,7 @@ the balanced rotor begins to whirl. The rotor then repeats its motion after two
 revolutions. This is the counterpart of the half-speed whirl, locked to exactly
 half the rotational speed. The motion of period 2 is stable up to a fold at
 \(\Omega^* = 13.80\) and returns as an unstable branch to the second period
-doubling at \(\Omega^* = 3.9599\). At higher speeds none of the calculated motions
-is stable; the rotor can then perform a quasi-periodic or chaotic motion, which
-AUTO does not follow.
+doubling at \(\Omega^* = 3.9599\).
 
 ![Path of the journal for load 2 and unbalance 0.2: a small ellipse below the center at both period doublings, a small circle at speed 30, and a large loop with a dent at the fold of the motion of period 2](figures/short-doubling-orbits.png)
 
@@ -113,20 +113,34 @@ the bearing at a much larger distance. The multipliers confirm the types of the
 bifurcations: they pass through \(-1\) at the period doublings (stars) and through 1 at the
 fold (circle).
 
+**Above the fold** none of the periodic motions is stable. The rotor continues to whirl,
+but the whirl is no longer locked to half the speed: the motion is
+[quasi-periodic](../../numerics/integration.md#type-of-the-motion) at all calculated speeds
+from 13.96 to 30. The eccentricity ratio varies between the revolutions, near the fold
+from 0.79 to 0.82. Its largest value grows to 0.87 at the last speed. There is no jump at the
+fold: the points continue where the branch of period 2 ends. With falling speed the
+motion remains quasi-periodic down to the fold as well.
+
+![Position of the journal once per revolution at speed 21.7: the points form a closed curve around the center of the bearing](figures/short-doubling-sections.png)
+
+The positions after each revolution lie on a closed curve, the section of a torus. The
+rotor thus never repeats its motion exactly.
+
 ## Cascade of period doublings
 
 !!! example "Reproduce this result"
 
     ```sh
-    mise run sym:short --load 6 --unbalance 0.4 --show
+    mise run sym:short --load 6 --unbalance 0.4 --integrate --show
     ```
 
-    Takes about 15 seconds. The table below lists the points `PD` of the branches
-    `rotation`, `period-2`, `period-4` and `period-8`. The three figures are
-    `diagram.png`, `orbits.png` and `multipliers.png` in
+    Takes about 20 seconds. The table below lists the points `PD` of the branches
+    `rotation`, `period-2`, `period-4` and `period-8`. The ranges of the integrated motions
+    are at the end of the output. The figures are
+    `diagram.png`, `orbits.png`, `multipliers.png` and `sections.png` in
     `build/sym-short/load=6_unbalance=0.4_kappa=0.5/plots/`.
 
-![Eccentricity ratio against speed for load 6 and unbalance 0.4: branches of period 2, 4 and 8, each beginning and ending at period doublings of the previous one](figures/short-cascade-diagram.png)
+![Eccentricity ratio against speed for load 6 and unbalance 0.4: branches of period 2, 4 and 8, each beginning and ending at period doublings of the previous one, a cloud of gray points of a chaotic motion between speeds 4.4 and 6.0, and black points of a motion of period 1 with a larger eccentricity above speed 8.1](figures/short-cascade-diagram.png)
 
 For heavy loads the motion of period 2 becomes unstable by a period doubling as
 well, and so does the motion of period 4 that follows:
@@ -142,8 +156,8 @@ The distances between successive doublings decrease by the factors 2.75 and 3.98
 with increasing speed, and by 4.36 with decreasing speed from the other side. In
 an infinite cascade the factor approaches the Feigenbaum constant 4.669. If that
 is reached directly after the last calculated doubling, the cascades end near
-\(\Omega^* = 4.33\) and 6.06. Between these speeds chaotic motion is therefore to
-be expected, but AUTO cannot show it. Above \(\Omega^* = 6.7721\) the motion of
+\(\Omega^* = 4.33\) and 6.06. Between these speeds [chaotic motion](#chaotic-motion) is
+therefore to be expected. Above \(\Omega^* = 6.7721\) the motion of
 period 2 is stable again, up to its fold at 8.1326.
 
 ![Path of the journal inside the bearing circle at each bifurcation: one closed loop for period 1, and two, four and eight loops for the doubled periods](figures/short-cascade-orbits.png)
@@ -160,19 +174,50 @@ bifurcations: at each period doubling (star) one multiplier passes through
 of period 1 meet outside the unit circle after the second doubling and remain
 there, so this motion does not become stable again.
 
+### Chaotic motion
+
+The integration in time confirms the estimate from the cascades:
+
+| Speed \(\Omega^*\) | Motion |
+|---|---|
+| 4.330 | Period 32, the next steps of the cascade |
+| 4.366 to 5.545 | Chaotic |
+| 5.581 to 5.688 | Periodic, with period 4, 8 and 16 |
+| 5.723 to 6.045 | Chaotic |
+| 6.081 | Period 16, a step of the other cascade |
+
+![Positions of the journal once per revolution at six speeds: 32 points in four groups at speed 4.33, a scattered set on folded curves at 4.97, four points at 5.62, sixteen points in four groups at 5.69, two short arcs at 5.90, and one point at 18.8](figures/short-cascade-sections.png)
+
+- **Limits.** Chaos lies between the ends of the two cascades. The largest eccentricity ratio in
+  a revolution then varies irregularly between about 0.5 and 0.8, so no two revolutions are
+  alike. The motion remains farther from the wall than the motion of period 1
+  described below.
+- **Structure.** The sections fill folded curves instead of an area. At
+  \(\Omega^* = 5.90\) the points lie in two separate pieces, which the journal visits
+  alternately: the chaotic motion still has the rhythm of period 2, from which it arose.
+- **Periodic window.** Near \(\Omega^* = 5.6\) the rotor moves periodically, with period 4.
+  This motion doubles its period again with increasing speed. It is not one of the
+  branches of AUTO, because it has another eccentricity.
+- **A jump above the fold.** Behind the fold of period 2 at 8.1326 the rotor does not whirl
+  quasi-periodically, as for \(F_0^* = 2\), but jumps to another motion of period 1. Its
+  eccentricity ratio is 0.86 at first and 0.93 at \(\Omega^* = 30\). AUTO did not find
+  this motion, because no branch leads there from low speed. The
+  [stability map](#stability-map) shows such a second motion of period 1 for
+  \(F_0^* = 2\).
+
 ## All loads and unbalances
 
 !!! example "Reproduce this result"
 
     ```sh
-    mise run sym:short --sweep --show
+    mise run sym:short --sweep --integrate --show
     ```
 
-    Takes about 2 minutes. Prints the special points of all 63 cases, in which `TR` is
-    a torus bifurcation. The grid is `build/sym-short/plots/overview.png`. A single
+    Takes about 2.5 minutes. Prints the special points of all 63 cases, in which `TR` is
+    a torus bifurcation, and the ranges of the integrated motions. The grid is `build/sym-short/plots/overview.png`. A single
     case opens with `--load` and `--unbalance`, as above.
 
-![Grid of 63 bifurcation diagrams, with a load per row and an unbalance per column: whirl without unbalance, branches of period 2 for unbalances up to 0.4, and only stable motion of period 1 for unbalances of 0.5 and 0.6](figures/short-overview.png)
+![Grid of 63 bifurcation diagrams, with a load per row and an unbalance per column: whirl without unbalance, branches of period 2 for unbalances up to 0.4, and only stable motion of period 1 for unbalances of 0.5 and 0.6; gray and black points show quasi-periodic, chaotic and other periodic motions at the speeds above the last stable branch](figures/short-overview.png)
 
 - **Small unbalance, \(a^* = 0.1\).** The motion resembles that of the balanced
   rotor. The first of two period doublings lies near the speed at which whirl
@@ -190,17 +235,39 @@ there, so this motion does not become stable again.
   between 0.7 and 0.95. The [stability map](#stability-map) shows that a second
   motion with a smaller eccentricity can exist.
 
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** follows the loss of stability of period 2 for all loads at
+  \(a^* \le 0.2\), and for most at \(a^* = 0.3\). It continues the whirl
+  without a jump, up to the last speed. Its eccentricity ratio is largest for the
+  smallest unbalance: at \(\Omega^* = 30\) it is between 0.92 and 0.96 for
+  \(a^* = 0.1\).
+- **Locked whirl.** At some speeds the whirl repeats after 3, 5, 7 or more
+  revolutions. For \(a^* = 0.3\) and \(F_0^* \ge 6\) the period 3 even holds over a range of
+  speeds, for \(F_0^* = 8\) from 20.3 to 22.6. The whirl frequency then is
+  a fixed fraction of the speed.
+- **Chaotic motion** occurs only for \(a^* = 0.4\). For \(F_0^* \ge 6\) it lies
+  between the cascades. This range moves to lower speeds with increasing load, and for
+  \(F_0^* = 8\) it begins at \(\Omega^* = 3.2\). For \(F_0^* = 3\) to 5 chaos was only found at
+  single speeds.
+- **Jump to period 1.** At \(a^* = 0.4\) and \(F_0^* \ge 3\) the rotor finally moves with
+  period 1 and a large eccentricity, as for the larger unbalances. For \(F_0^* = 7\) and 8 this
+  motion also occurs within the range of the cascades, so the state of the rotor depends on
+  how it got there. The same holds for \(F_0^* = 3\) between
+  \(\Omega^* \approx 13\) and 22, and for \(F_0^* = 4\) between 11 and 14: with falling speed
+  the rotor keeps the motion of period 1, and with rising speed it whirls.
+
 ## Asperity contact
 
 !!! example "Reproduce this result"
 
     ```sh
     mise run sym:short --load 2 --unbalance 0.1 --contact --show
-    mise run sym:short --sweep --contact --show        # all 63 cases
+    mise run sym:short --sweep --contact --integrate --show  # all 63 cases
     mise run sym:short --load 2 --unbalance 0.1 --friction 0.15
     ```
 
-    Takes about 15 seconds for one case and 2 minutes for all. The folds are `LP` on
+    Takes about 15 seconds for one case and 3 minutes for all. The folds are `LP` on
     the branch `period-2`. The figures of the case are `diagram.png`,
     `orbits.png` and `multipliers.png` in
     `build/sym-short-contact/load=2_unbalance=0.1_kappa=0.5/plots/`, those with friction are
@@ -236,6 +303,9 @@ every load. AUTO has to stop there, before it reaches the end of the branch. Wit
   and the square of the speed, whereas the contact force at the wall is
   [limited](../../theory/bearings/contact.md#force). It therefore has less
   effect for a heavy rotor.
+- **Integrated motions.** Contact does not change them noticeably: their types agree at
+  nearly all speeds, and their largest eccentricity ratios within 0.004. Exceptions
+  are three single speeds, with a long period or weak chaos.
 - **Friction.** With \(\mu_c = 0.15\) the bifurcations at \(F_0^* = 2\) and
   \(a^* = 0.1\) hardly change: the upper fold moves from 15.649 to 15.645. The
   friction force is directed against the rotation, and thus also against the whirl,
@@ -364,5 +434,9 @@ was missing:
   \(c_\mathrm{GW}\) and \(\Lambda\), which were not varied.
 - Without contact, one fold curve of period 2 in the map has a gap at a state
   [without pure squeeze velocity](../../numerics/accuracy.md#stability-maps).
-- Quasi-periodic and chaotic motions are not calculated, nor are branches that are
-  not connected to the ones shown.
+- The [integration](../../numerics/integration.md#limitations) is only used where no calculated
+  motion is stable, so quasi-periodic and chaotic motions next to a stable one are not
+  shown. The grids have only 10 speeds per range and direction, between which other
+  motions can occur.
+- Branches that are not connected to the ones shown are only found by the integration,
+  as single points.

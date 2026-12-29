@@ -5,6 +5,8 @@
 // branch of its template.
 #include "kernels.hpp"
 
+#include <autowhirl/integrate.hpp>
+
 using autowhirl::bearings::GalerkinBearing;
 using autowhirl::bearings::HybridBearing;
 using autowhirl::bearings::LongBearing;
@@ -30,3 +32,7 @@ template void rhs<Symmetric<GalerkinBearing<3, 1>>>(const double *,
 template void derivatives<Misaligned<ShortBearing>>(const double *,
                                                     const double *, double *,
                                                     double *, double *);
+template std::vector<autowhirl::Interval<Misaligned<ShortBearing>>>
+autowhirl::integrate<Misaligned<ShortBearing>>(
+    const std::array<double, 10> &, std::span<const double, 10>,
+    const autowhirl::IntegrationSettings &);
