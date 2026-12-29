@@ -595,27 +595,29 @@ def positive_range(cosine: Array, sine: Array) -> tuple[float, float]:
     return float(zeros[0]), float(zeros[1])
 
 
-def boundary_errors(
+def boundary_steps(
     eccentricity: float, alpha: float, kappa: float, size: tuple[int, int]
-) -> list[float]:
-    """Return the errors of eq:galerkin-start and of 3 steps of Halley."""
+) -> tuple[Array, Array]:
+    """Return the boundaries of the positive range, and their calculation.
+
+    The rows of the second array are eq:galerkin-start and 3 steps of Halley.
+    """
     cosine, sine = galerkin_coefficients(eccentricity, kappa, size)
     cosine, sine = math.cos(alpha) * cosine, math.sin(alpha) * sine
-    exact = np.array(positive_range(cosine, sine))
     n = np.arange(cosine.size)
     theta = alpha + np.array([1, 3]) * math.pi / 2
     root = math.sqrt(1 - eccentricity**2)
     angle = np.arctan2(root * np.sin(theta), np.cos(theta) + eccentricity)
-    errors = []
-    for _ in range(4):
-        errors.append(np.abs(np.angle(np.exp(1j * (angle - exact)))).max())
+    steps = [angle]
+    for _ in range(3):
         c, s = np.cos(np.outer(angle, n)), np.sin(np.outer(angle, n))
         u = c @ cosine + s @ sine
         u_1 = c @ (n * sine) - s @ (n * cosine)
         u_2 = -c @ (n**2 * cosine) - s @ (n**2 * sine)
         # Half the step of eq:galerkin-halley.
         angle = angle - 2 * np.arctan(u * u_1 / (2 * u_1**2 - u * u_2))
-    return errors
+        steps.append(angle)
+    return np.array(positive_range(cosine, sine)), np.array(steps)
 
 
 def harmonic_integrals(low: float, high: float, order: int) -> Array:

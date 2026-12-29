@@ -208,8 +208,24 @@ S &= -\frac{2}{D^{3/2}}\sum_m s_m^2\,\hat a_m
 \label{eq:galerkin-mean-pressure}
 \end{equation}
 
-The positive range \(\vartheta_1 < \vartheta < \vartheta_2\) is taken as that of the
-mean pressure, so it is the same in all cross-sections.
+The Gümbel condition keeps only the positive pressure. The positive range
+\(\vartheta_1 < \vartheta < \vartheta_2\) is taken as that of the mean pressure, so it is
+the same in all cross-sections. Since \(g^2 > 0\), its boundaries are the two zeros of
+\(U\) in one turn: the pressure becomes positive at \(\vartheta_1\) and negative at
+\(\vartheta_2\),
+
+\begin{equation}
+U(\vartheta_1) = U(\vartheta_2) = 0 , \qquad
+U'(\vartheta_1) > 0 , \qquad U'(\vartheta_2) < 0 .
+\label{eq:galerkin-boundaries}
+\end{equation}
+
+The angle \(\vartheta_2\) is the first zero after \(\vartheta_1\); a full turn is added
+where needed. The coefficients of \(U\) are known from \(\eqref{eq:galerkin-ratios}\),
+\(\eqref{eq:galerkin-corner}\) and the velocity, so each boundary is the solution of one scalar equation. This equation is a
+trigonometric polynomial of degree \(N\), and no formula exists for its zeros. They are
+therefore calculated [numerically](#direct-start-and-correction). That there are exactly
+two holds within the [limits given below](#accuracy).
 
 !!! note "Deviation from the thesis"
     According to the thesis (p. 53) the boundaries are independent of the axial
@@ -226,11 +242,27 @@ mean pressure, so it is the same in all cross-sections.
 
 ### Direct start and correction
 
-For a journal at rest \(U\) contains only sines, and the boundaries are exactly 0 and
-\(\pi\). In general they are the zeros of a trigonometric polynomial of degree
-\(N\), for which no formula exists. For the short bearing the zeros are known in closed form,
-\(\theta = \alpha \pm \tfrac12\pi\), where \(\boldsymbol v\cdot\mathbf m = 0\). In
-Sommerfeld's angle this is
+The boundaries are calculated in two steps: those of the short bearing, for which a
+formula exists, are the start, and Halley's method moves them to the zeros of \(U\).
+
+**Start.** The pressure of the [short bearing](short.md#pressure) is positive where
+\(\boldsymbol v\cdot\mathbf m = v_\varepsilon\cos\theta + v_\gamma\sin\theta < 0\). This
+half of the circumference begins a quarter turn after the direction of
+\(\boldsymbol v\) and ends a quarter turn before it. With
+\(v = \lVert\boldsymbol v\rVert\) its boundaries are
+
+\begin{equation}
+\begin{aligned}
+\cos\theta_1 &= -\frac{v_\gamma}{v} , &
+\sin\theta_1 &= \frac{v_\varepsilon}{v} , \\
+\cos\theta_2 &= \frac{v_\gamma}{v} , &
+\sin\theta_2 &= -\frac{v_\varepsilon}{v} .
+\end{aligned}
+\label{eq:galerkin-short-boundaries}
+\end{equation}
+
+The inverse of the relations below \(\eqref{eq:galerkin-sommerfeld}\) converts both to
+Sommerfeld's angle:
 
 \begin{equation}
 \cos\vartheta = \frac{\cos\theta + \varepsilon}{1 + \varepsilon\cos\theta} ,
@@ -239,21 +271,39 @@ Sommerfeld's angle this is
 \label{eq:galerkin-start}
 \end{equation}
 
-For \(\kappa \ge \tfrac14\) and \(\varepsilon \le 0.95\) this start is at most 0.4 rad from
-the zero. Halley's method corrects it,
+For a journal at rest \(v_\varepsilon = 0\) and \(v_\gamma < 0\), so the start is 0 and
+\(\pi\). Because \(U\) then contains only sines, these are already the exact boundaries.
+
+**Correction.** For \(\kappa \ge \tfrac14\) and \(\varepsilon \le 0.95\) the start is at
+most 0.4 rad from the zero. Halley's method corrects each boundary separately,
 
 \begin{equation}
 \Delta\vartheta = -\frac{2\,U\,U'}{2\,U'^2 - U\,U''} ,
 \label{eq:galerkin-halley}
 \end{equation}
 
-and triples the number of correct digits in each step. With 24 harmonics the errors after one,
+where \(U\) and its derivatives are evaluated at the present \(\vartheta\). It triples the number of correct digits in each step. With 24 harmonics the errors after one,
 two and three steps are at most \(2\cdot10^{-2}\), \(2\cdot10^{-5}\) and
 \(5\cdot10^{-14}\) rad. Three steps are therefore always used, without a test for
 convergence. The derivatives need the same sines and cosines as \(U\). No angle is
 calculated: the kernel turns the pair
 \((\cos\vartheta, \sin\vartheta)\) by \(2\arctan(\tfrac12\Delta\vartheta)\), which is
 a rational operation and equal to \(\Delta\vartheta\) up to its third power.
+
+**Example.** For \(\varepsilon = 0.8\), \(\kappa = \tfrac12\) and a journal that approaches
+the wall with \(v_\varepsilon/v = 0.6\) and \(v_\gamma/v = -0.8\),
+\(\eqref{eq:galerkin-short-boundaries}\) gives \(\theta_1 = 36.87^\circ\) and
+\(\theta_2 = 216.87^\circ\). The boundaries in Sommerfeld's angle are then, in degrees:
+
+| Steps | \(\vartheta_1\) | \(\vartheta_2\) |
+|---|---|---|
+| 0 | 12.6804 | 270.0000 |
+| 1 | 8.2249 | 289.0404 |
+| 2 | 8.1766 | 289.2843 |
+| 3 | 8.1766 | 289.2843 |
+
+They correspond to \(\theta_1 = 24.20^\circ\) and \(\theta_2 = 230.33^\circ\): the positive
+pressure extends over more than half of the circumference.
 
 ## Force
 
@@ -293,8 +343,8 @@ derivative of the force with respect to a variable \(x\) is
 \end{equation}
 
 where \(\mathbf f\) is the vector in \(\eqref{eq:galerkin-force}\) with its factor. The
-boundaries are not constant, but
-\(U(\vartheta_1) = U(\vartheta_2) = 0\) for every value of \(x\). Both last terms are
+boundaries are not constant, but \(U\) is zero there for every value of \(x\)
+\(\eqref{eq:galerkin-boundaries}\). Both last terms are
 thus exactly zero, in contrast to those of boundaries that are chosen in another way, such
 as at the zeros of the pressure in the middle of the bearing. This has two consequences.
 

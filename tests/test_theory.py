@@ -522,13 +522,27 @@ def test_page_lists_axial_functions():
 
 
 def test_boundaries_converge_as_on_page():
-    errors = [
-        theory.boundary_errors(e, math.radians(degrees), kappa, theory.SIZE)
+    ranges = [
+        theory.boundary_steps(e, math.radians(degrees), kappa, theory.SIZE)
         for e in (0.1, 0.5, 0.8, 0.9, 0.95)
         for kappa in (0.25, 0.5, 2)
         for degrees in (1, 45, 90, 120, 130, 150, 165, 179)
     ]
-    assert (np.max(errors, axis=0) < [0.4, 2e-2, 2e-5, 6e-14]).all()
+    errors = [
+        np.abs(np.angle(np.exp(1j * (steps - exact))))
+        for exact, steps in ranges
+    ]
+    assert (np.max(errors, axis=(0, 2)) < [0.4, 2e-2, 2e-5, 6e-14]).all()
+
+
+def test_page_lists_steps_to_boundaries():
+    _, steps = theory.boundary_steps(
+        0.8, math.atan2(-0.8, 0.6), 0.5, theory.SIZE
+    )
+    table = page_table('bearings/galerkin.md', 'Steps')
+    np.testing.assert_allclose(
+        table[:, 1:], np.degrees(steps) % 360, rtol=0, atol=6e-5
+    )
 
 
 def test_mean_pressure_has_two_zeros_as_on_page():
