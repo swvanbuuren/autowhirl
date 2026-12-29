@@ -1,7 +1,7 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 28, 2026-12-29. Phases 0 to 5 are done and released, the last one as v0.7.0.
-Phase 6 is implemented and awaits the user's review.
+Draft 29, 2026-12-29. Phases 0 to 6 are done and released, the last one as v0.8.0.
+Phase 7 is implemented and awaits the user's review.
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -133,8 +133,8 @@ Instead:
 3. **Reach the target.** Continue in unbalance up to the target value at
    fixed speed, then continue in speed.
 
-Time integration is not used to find periodic motions. Phase 7 adds it for the
-motions that AUTO cannot follow (section 9).
+Time integration is not used to find these motions. It serves only where AUTO
+finds no stable motion (section 9).
 
 ## 5. C++ model core
 
@@ -496,7 +496,8 @@ only when it is listed there. A test checks this for the tasks.
   | `--phase` | Choose the angle between the unbalances at both bearings (`mis` only). It replaces the planned `--tilt`: the tilt is a result, not an input | 5 |
   | `--integrate` | Add the quasi-periodic and chaotic motions by time integration, with `--unbalance` or `--sweep` | 7 |
 
-- **`accuracy`** runs the settings study, and **`test:sweep`** compares all 61
+- **`accuracy`** runs the settings study of AUTO, `accuracy:integration` that of the time
+  integration, and **`test:sweep`** compares all 61
   cases of the symmetric and 12 of the misaligned rotor with 2014. They take about two and
   five minutes and are not part of `check`; its
   tests cover the trial cases.
@@ -562,8 +563,7 @@ up on the site.
           demo.md            the "ab" toolchain check
         accuracy.md          settings study results
         derivatives.md       dual numbers and how they check the derivatives
-        integration.md       phase 7: time integration, sections, Lyapunov
-                             exponent
+        integration.md       time integration, sections, Lyapunov exponent
       api/                   generated from docstrings by mkdocstrings
       development/           contributor guide: conventions, adding a model
 
@@ -603,7 +603,7 @@ procedure and the list of sources are in the `documentation` skill.
 directories. In addition, or still planned:
 
     cpp/include/autowhirl/  bearings/, contact/, rotors/,
-                            integrate.hpp (phase 7),
+                            integrate.hpp (time integration),
                             linalg/ (compile-time solvers), dual.hpp
     tests/reference/        compact 2014 data
     studies/                one TOML study file per model task, and the
@@ -629,7 +629,7 @@ directories. In addition, or still planned:
 | `start.py` | Static equilibrium and exact periodic start |
 | `study.py` | Continuation recipes (Hopf, periodic orbits, period-doubling cascade) from a TOML study file; the settings are chosen in `docs/numerics/accuracy.md` |
 | `curves.py` | Two-parameter curves and stability maps |
-| `integration.py` | Phase 7: time integration where no periodic motion is stable, and the type of the motion |
+| `integration.py` | Time integration where no motion of AUTO is stable, and the type of the motion |
 | `branch.py` | `Branch` and `Point` objects: data, stability, bifurcation labels, multipliers |
 | `plotting.py` | The preconfigured plots (below) with mlpyqtgraph: on screen or saved to file |
 | `cli.py` | `autowhirl run studies/x.toml` runs and plots, also behind the model tasks (section 6); `autowhirl plot <result>` plots a stored result again |
@@ -649,7 +649,7 @@ settings:
 | Period-doubling cascade | The same, with all branches in one diagram |
 | Two-parameter curves | Stability map: fold, period-doubling, torus and Hopf curves in the parameter plane |
 | Sweep over cases | Overview grid with one bifurcation diagram per case |
-| Time integration (phase 7) | Points in the bifurcation diagram; sections at selected speeds |
+| Time integration | Points in the bifurcation diagram; sections at selected speeds |
 
 For a rotor with two journals the diagram has a panel per bearing and one for the
 conical share, the orbits become drawings of the moving rotor axis, and the sweep
@@ -686,8 +686,8 @@ needs no window and, with Qt's offscreen platform, no display.
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid. Done: implemented 2026-12-28; all 61 cases match within 0.002 % |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study. Done: theory pages reviewed and models implemented 2026-12-28 |
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results (only those that are valid, finding 9 in section 3); derivatives match dual numbers; default plots show both bearings. Done: implemented 2026-12-28 |
-| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured. Done: implemented for both rotors 2026-12-28; the film of a tilted journal is not included (section 5) |
-| **7. Quasi-periodic and chaotic motions** | Time integration from the results of AUTO, for the speeds at which no calculated motion is stable; the motion as points in the bifurcation diagram; its type from sections and the largest Lyapunov exponent (below) | The checks below pass; the bifurcation diagrams of all models show these motions; the results pages discuss them |
+| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured. Done: v0.8.0, for both rotors, checked 2026-12-29; the film of a tilted journal is not included (section 5) |
+| **7. Quasi-periodic and chaotic motions** | Time integration from the results of AUTO, for the speeds at which no calculated motion is stable; the motion as points in the bifurcation diagram; its type from sections and the largest Lyapunov exponent (below) | The checks below pass; the bifurcation diagrams of all models show these motions; the results pages discuss them. Done: implemented 2026-12-29 |
 | **8. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
 
 A phase is done only when its results are in the documentation (section 7), its
@@ -716,74 +716,36 @@ Trial cases for phase 3:
 ### Quasi-periodic and chaotic motions (phase 7)
 
 AUTO follows periodic motions only. Beyond a torus bifurcation, or in a complete
-cascade of period doublings, the diagrams therefore show no stable motion. Boyaci
-(2011, sec. 3.3) fills such gaps by time integration: he leaves out the transient,
-draws the remaining motion as a cloud of gray points, and separates quasi-periodic from
-chaotic motion by Poincaré sections and the largest Lyapunov exponent. This phase does
-the same, with these choices:
+cascade of period doublings, its diagrams therefore show no stable motion. Boyaci (2011,
+sec. 3.3) fills such gaps by time integration, and so does this phase. The
+[method page](../docs/numerics/integration.md) describes the calculation, its settings and
+its checks. The choices behind it:
 
 - **Only the gaps.** Integrate at the speeds where AUTO has no stable motion. Elsewhere
   AUTO is faster and more accurate. Stable motions that exist next to another one are
   not searched for.
-- **Start from AUTO.** Begin at the solution where stability is lost, and use the last
-  state at one speed as the start of the next. Do this from both sides of a gap: where
-  the two results differ, more than one stable motion exists. Boyaci's run-up from rest
-  is not used, because its result depends on how fast the speed increases.
-- **Own integrator in C++.** `integrate.hpp`, about 60 lines: Dormand-Prince 5(4) with
-  adaptive steps on `std::array`, inlined with the model, without heap allocation. A
-  step ends exactly at each revolution, and a step whose error is not a number is
-  rejected and repeated with a smaller one. One pybind11 function integrates a model over
-  a number of revolutions and returns, for each, the state and the measures of the
-  diagram, and at the end the Lyapunov exponent. Ascent, Boost.Odeint, SUNDIALS and SciPy
-  were considered ([notes](notes/integrators.md)); no new dependency is needed.
-- **Points in the diagram.** Each point is the largest eccentricity ratio of one
-  revolution, behind the curves of AUTO and in the same panels. A motion of period 2 thus
-  gives two points, and the upper one lies on the curve of AUTO. Quasi-periodic motion
-  is light gray and chaotic motion dark gray. For two journals the conical share is
-  calculated over the same time.
-- **Sections.** One point per revolution, at the same angle of the unbalance:
-  separate points mean a periodic, a closed curve a quasi-periodic and a scattered set
-  a chaotic motion.
-- **Lyapunov exponent.** The largest one, from the analytical derivatives, without the two
-  oscillator states that represent the unbalance. It is negative for a periodic, zero for a
-  quasi-periodic and positive for a chaotic motion. Its limits follow from a study of
-  the integration time, like the settings of AUTO.
+- **Start from AUTO,** from both sides of a gap, and go on from the last state. Boyaci's run-up
+  from rest is not used, because its result depends on how fast the speed increases. Most
+  gaps extend to the last speed; the falling speeds then start from the last rising one.
+- **No gap at the wall.** Where a stable branch ends at the largest eccentricity ratio, its
+  motion goes on above it. A trial for the balanced rotor crept towards the wall for
+  hundreds of revolutions, at a high cost and without a result.
+- **Own integrator in C++,** `integrate.hpp`, Dormand-Prince 5(4) inlined with the model.
+  Ascent, Boost.Odeint, SUNDIALS and SciPy were considered ([notes](notes/integrators.md)).
+- **The exponent per revolution,** not per unit of time: for a periodic motion it is then the
+  logarithm of the largest Floquet multiplier, which AUTO calculates independently.
+- **25 speeds per direction** in a gap, and 10 in a sweep, whose diagrams are small. Rising and
+  falling speeds are interleaved, which doubles the resolution at the same cost. Close to the
+  wall the explicit method is slow with Galerkin bearings; an implicit one (Rosenbrock, with the
+  existing derivatives) would be the next step if this ever matters.
+- **Grays in the diagram,** behind the curves of AUTO: light for quasi-periodic, dark for
+  chaotic, black for periodic motions that AUTO did not follow.
 - **Not included:** waterfall diagrams of a run-up, and continuation of quasi-periodic
   motions.
-- **Limits to document.** Without contact the motion can run against the wall;
-  the calculation then stops at the largest eccentricity ratio of the study. A long
-  transient can look like a chaotic motion.
 
-Work order: method page `docs/numerics/integration.md`, `integrate.hpp` with its tests,
-`integration.py`, plots, then the results pages.
-
-Checks:
-
-- on both sides of selected bifurcations the integrated motion agrees with the
-  stability that AUTO reports, and a stable motion with its eccentricity ratio;
-- the exponent of a standard system agrees with its published value;
-- F0 = 6, a = 0.4: chaotic motion between the ends of the cascade that the
-  [results page](../docs/results/symmetric/short.md#cascade-of-period-doublings)
-  estimates at speeds 4.33 and 6.06. Periodic windows can lie in between;
-- a tenth of the tolerance and twice the time give the same type of motion;
-- the integrator converges with its order, agrees with SciPy (which stays a dependency
-  of the tests only) and stops at the wall instead of passing it.
-
-A trial on 2026-12-28 with short bearings, 500 revolutions per speed and SciPy's LSODA
-took 1 to 2 seconds per speed:
-
-| Case | Speed | Integration | AUTO |
-|---|---|---|---|
-| F0 = 6, a = 0.4 | 3.5, 4.1, 6.5 | Period 2, 4, 4 | The same |
-| F0 = 6, a = 0.4 | 4.4, 5.0, 5.8 | Not periodic | Between the ends of the cascade |
-| F0 = 1, a = 0.3 | 10.0 | Period 1 | Torus bifurcation at 10.39 |
-| F0 = 1, a = 0.3 | 12.0, 20.0 | Not periodic | No stable motion |
-| F0 = 2, a = 0.2 | 20.0, 25.0 | Not periodic, eccentricity 0.82 to 0.86 | No stable motion above 13.80 |
-
-A prototype of the C++ integrator then needed 0.05 s for 500 revolutions in such cases,
-0.2 s for the misaligned rotor, and 1 to 1.5 s close to the wall with contact. A hundred
-speeds take seconds instead of minutes. The Lyapunov exponent was not part of either trial
-and takes additional time.
+For F0 = 6, a = 0.4 the chaotic range begins between speeds 4.33 and 4.37 and ends between
+6.05 and 6.08. The [period doublings](../docs/results/symmetric/short.md#cascade-of-period-doublings)
+of AUTO had predicted 4.33 and 6.06.
 
 ### Validation
 
@@ -798,7 +760,7 @@ Validation throughout:
 - **Stability:** time integration with SciPy on the pybind11 model, on both
   sides of selected bifurcations, independent of AUTO. Done over one revolution for
   a period doubling ([Accuracy](../docs/numerics/accuracy.md#independent-check-of-the-stability));
-  phase 7 adds long integrations.
+  the tests of phase 7 add long integrations.
 
 ### Known problems
 
@@ -823,6 +785,7 @@ are described in
 | Plots of a rotor with two journals | [Notes](notes/visualization.md) |
 | Quasi-periodic and chaotic motions by time integration, only where AUTO finds no stable motion | Section 9 |
 | Galerkin bearing: ansatz, boundaries, size | Section 5 |
+| Settings of the time integration, and how a motion is classified | [Method page](../docs/numerics/integration.md) |
 | Own time integrator in C++ instead of a library | [Notes](notes/integrators.md) |
 
 Not recorded elsewhere:

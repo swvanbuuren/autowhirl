@@ -2,8 +2,9 @@
 
 This page shows how the [misaligned rotor](../../theory/rotors/misaligned.md) moves on
 [short bearings](../../theory/bearings/short.md), and what its second journal adds to
-the behavior of the [symmetric rotor](../symmetric/short.md). The motion was calculated
-with AUTO-07p for \(\kappa = \tfrac12\), or \(L/D = 1\), loads of \(F_0^* = 0.5\), 1
+the behavior of the [symmetric rotor](../symmetric/short.md). The equilibria and periodic
+motions were calculated with AUTO-07p, and the quasi-periodic and chaotic ones by
+[integration in time](../../numerics/integration.md), for \(\kappa = \tfrac12\), or \(L/D = 1\), loads of \(F_0^* = 0.5\), 1
 and 2, unbalances from \(a^* = 0\) to 0.3 and speeds from \(\Omega^* = 0.01\) to 30.
 The phase \(\alpha\) between the unbalances at the two bearings is 0, 22.5, 45, 90 or
 180°. The rotor is a homogeneous cylinder with a length of \(12L\) and bearings at a
@@ -116,15 +117,16 @@ and the drawing of the motion do.
 !!! example "Reproduce this result"
 
     ```sh
-    mise run mis:short --load 2 --unbalance 0.3 --phase 180 --show
+    mise run mis:short --load 2 --unbalance 0.3 --phase 180 --integrate --show
     ```
 
-    Takes about 20 seconds. The point where the motions separate is `BP` on the
-    branch `rotation`, and the unequal motion is the branch `rotation-no2`. The figures are
-    `diagram.png`, `orbits.png` and `multipliers.png` in
+    Takes about 25 seconds. The point where the motions separate is `BP` on the
+    branch `rotation`, and the unequal motion is the branch `rotation-no2`. The ranges of the
+    integrated motions are at the end of the output. The figures are
+    `diagram.png`, `orbits.png`, `multipliers.png` and `sections.png` in
     `build/mis-short/load=2_unbalance=0.3_phase=180_kappa=0.5/plots/`.
 
-![Eccentricity ratios of both bearings and conical share against speed for load 2, unbalance 0.3 and opposite phase: from the branch point at speed 7.28 the stable motion has a decreasing eccentricity in bearing 1 and an increasing one in bearing 2](figures/short-opposite-diagram.png)
+![Eccentricity ratios of both bearings and conical share against speed for load 2, unbalance 0.3 and opposite phase: from the branch point at speed 7.28 the stable motion has a decreasing eccentricity in bearing 1 and an increasing one in bearing 2; from speed 13.1 on gray points of a quasi-periodic motion vary strongly in bearing 1 and little in bearing 2](figures/short-opposite-diagram.png)
 
 ![Motion of the rotor at the special points: before the branch point both journals describe the same circle in opposite positions, and after it a small and a large circle](figures/short-opposite-orbits.png)
 
@@ -146,15 +148,25 @@ same path, half a revolution after each other, and the conical share is close to
 A measurement at one bearing can thus show a decreasing amplitude, while the other journal
 approaches the wall.
 
+![Positions of both journals once per revolution at three speeds: a closed curve in bearing 1 and a short, narrow one in bearing 2 at speeds 17.3 and 26.1, and five points in each bearing at 22.0](figures/short-opposite-sections.png)
+
+Above the torus bifurcation the motion is quasi-periodic. It begins with a small variation
+around the unequal motion, which grows with the speed. The two journals take part in it very
+differently: at \(\Omega^* = 17.3\) the journal in bearing 1 whirls on a wide closed curve, while the one in
+bearing 2, which is pressed towards the wall by the unbalance, hardly deviates from its path.
+The rotor thus whirls at one end only. Near \(\Omega^* = 22\) the whirl locks to the rotation, and the motion
+repeats after five revolutions.
+
 ## All loads, unbalances and phases
 
 !!! example "Reproduce this result"
 
     ```sh
-    mise run mis:short --sweep --show
+    mise run mis:short --sweep --integrate --show
     ```
 
-    Takes about 13 minutes. Prints the special points of all 48 cases. The grids are
+    Takes about 15 minutes. Prints the special points of all 48 cases and the ranges of the
+    integrated motions. The grids are
     `overview_load=0.5.png`, `overview_load=1.png` and `overview_load=2.png` in
     `build/mis-short/plots/`. A single case opens with `--load`, `--unbalance` and
     `--phase`, as above.
@@ -203,15 +215,39 @@ is a period doubling; T is a torus bifurcation and B a branch point:
   conical share reaches 0.5 for \(a^* = 0.3\) at 90°. No stable motion of period 2 with a
   share above 0.66 was found.
 
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** is the usual motion above the last stable speed, for all phases. It
+  begins without a jump at the fold of period 2 or at the torus bifurcation in nearly every
+  case. For equal phases it is the motion of the
+  [symmetric rotor](../symmetric/short.md#all-loads-and-unbalances), without any tilt.
+- **Conical share.** The share of the whirl increases with the unbalance and the phase. For \(a^* = 0.1\) the whirl is cylindrical for every phase, with a share of at
+  most 0.01 below 180°. For \(a^* = 0.2\) the share is 0.1, 0.2 and 0.35 to 0.56 at 22.5, 45 and
+  90°, and for \(a^* = 0.3\) it is about 0.5 at 90°.
+- **Opposite, small unbalances.** For \(a^* = 0.1\) and 180° AUTO only finds the torus
+  bifurcation near \(\Omega^* = 2.7\). The integration shows what follows: a motion of period 2
+  with eccentricity ratios above 0.7, which becomes quasi-periodic between
+  \(\Omega^* = 5\) and 9. The conical share falls from 0.1 to 0. The rotor changes from a
+  small conical to a large cylindrical motion.
+- **Opposite, moderate unbalances.** For \(a^* = 0.2\) the motion remains conical, with a share above
+  0.92. The unbalance does not force any cylindrical motion then, and suppresses the
+  cylindrical whirl.
+- **Chaotic motion** occurs only for \(F_0^* = 2\): for \(a^* = 0.3\) and 45° from
+  \(\Omega^* = 26.7\), and for \(a^* = 0.2\) and 180° at single speeds above 21. No
+  cascade precedes it in the calculated branches.
+- **Locked whirl.** For \(F_0^* = 0.5\) and \(a^* = 0.3\) the whirl locks to a period of 2 at 45°,
+  between 20.3 and 24.0, and at 90°, from 20.9.
+
 ## Asperity contact
 
 !!! example "Reproduce this result"
 
     ```sh
-    mise run mis:short --sweep --contact --show
+    mise run mis:short --sweep --contact --integrate --show
     ```
 
-    Takes about 13 minutes. Prints the special points of all 48 cases. The grids are
+    Takes about 17 minutes. Prints the special points of all 48 cases and the ranges of the
+    integrated motions. The grids are
     `overview_load=0.5.png`, `overview_load=1.png` and `overview_load=2.png` in
     `build/mis-short-contact/plots/`.
 
@@ -228,6 +264,8 @@ rotor:
 - **Stable ranges.** All stable ranges of the motions with unbalance agree within 0.02% of
   the speed with those without contact. The stable motions stay below the onset of contact at
   \(\varepsilon \approx 0.94\), except near the first speed.
+- **Integrated motions.** Their types agree at all 860 speeds with those without contact, and their
+  largest eccentricity ratios within 0.002.
 - **Unstable branches.** For \(a^* = 0.1\) and equal phases the first branch of period 2 no
   longer runs against the wall. It continues to a point where another branch crosses.
 - **Whirl without unbalance.** Contact delays the approach to the wall, but does not prevent
@@ -302,5 +340,7 @@ error its equations agree with the ones used here.
   motion becomes unstable first, and the order of the results can change.
 - Only the first period doubling of each motion is followed, so motions of period 4 are
   not shown. Some unstable branches end where another branch crosses them.
-- Quasi-periodic and chaotic motions are not calculated. They are to be expected at the
-  speeds for which no stable motion is shown.
+- The [integration](../../numerics/integration.md#limitations) is only used where no calculated
+  motion is stable, so quasi-periodic and chaotic motions next to a stable one are not
+  shown. The grids have only 10 speeds per range and direction, between which other
+  motions can occur.

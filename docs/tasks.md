@@ -33,6 +33,7 @@ There is one task per combination of rotor and bearing, named
 | `mise run bearings` | None | All | Load capacity, stiffness and damping of a resting journal | [Bearings](results/bearings.md) |
 | `mise run accuracy` | Symmetric | Short | Influence of AUTO's settings on the bifurcation speeds, in about 2 minutes | [Accuracy](numerics/accuracy.md) |
 | `mise run accuracy:galerkin` | Symmetric | Galerkin | Influence of the number of harmonics and axial functions, in about 3 minutes and 1 minute for the first build | [Accuracy](numerics/accuracy.md#size-of-the-galerkin-bearing) |
+| `mise run accuracy:integration` | Symmetric | Short | Influence of the number of revolutions and the tolerance on the motions found by integration in time, in about 1 minute | [Integration in time](numerics/integration.md#settings) |
 | `mise run example` | None: AUTO's demo `ab` | None | Equilibria and periodic orbits of a chemical reactor, as a first example | [Demo model](numerics/auto/demo.md#results) |
 
 ### Options
@@ -45,6 +46,7 @@ There is one task per combination of rotor and bearing, named
 | `--phase <degrees>` | `mis:*` | Use only this [angle](theory/rotors/misaligned.md#assumptions) between the unbalances at the two bearings | 0, 22.5, 45, 90 and 180; with `--map` 0 |
 | `--sweep` | `sym:*`, `mis:*` | Follow the periodic orbits for all loads and the unbalances 0, 0.1, ..., 0.6, in 2 to 6 minutes. For `mis:*`: the unbalances 0 to 0.3 and all phases, in 11 to 19 minutes. Combine it with `--load` for one load | Only the Hopf points |
 | `--map <F0*>` | `sym:*`, `mis:*` | For this load, follow the period doublings, folds and torus bifurcations with speed and unbalance as free parameters, in 1 to 2 minutes, and for `mis:*` in 5 to 14 minutes. Gives a [stability map](results/index.md#reading-the-diagrams) | Only the Hopf points |
+| `--integrate` | `sym:*`, `mis:*` | With `--unbalance` or `--sweep`: where no motion of AUTO is stable, find the periodic, quasi-periodic or chaotic motion by [integration in time](numerics/integration.md). Adds seconds to a case, or up to a few minutes with contact, and 1 to 13 minutes to a sweep | Leave these ranges empty |
 | `--contact` | `sym:*`, `mis:*` | Add [asperity contact](theory/bearings/contact.md) with \(c_\mathrm{GW} = 30\) and \(\Lambda = 50\). A calculation then stops at \(\varepsilon = 0.999\) instead of 0.99, and with Galerkin bearings at 0.995 | No contact |
 | `--friction <mu_c>` | `sym:*`, `mis:*` | Add asperity contact with this [friction coefficient](theory/bearings/contact.md#friction) | 0 |
 | `--kappa <R/L>` | `sym:*`, `mis:*`, `bearings` | Set the [slenderness](theory/scaling.md#quantities) of the bearings; without influence on long bearings | 0.5, which is \(L/D = 1\) |
@@ -56,6 +58,7 @@ mise run sym:short                         # all nine loads
 mise run sym:short --load 3 --show         # one load, with the plot on screen
 mise run sym:short --load 3 --kappa 1      # the same for L/D = 1/2
 mise run sym:short --load 6 --unbalance 0.4 --show   # orbits of one case
+mise run sym:short --load 6 --unbalance 0.4 --integrate   # with chaotic motion
 mise run sym:short --unbalance 0.2         # orbits for all nine loads
 mise run sym:short --sweep                 # all 63 cases
 mise run sym:hybrid --sweep --contact      # the same with another model
@@ -98,14 +101,22 @@ and so on, and with contact with `build/sym-short-contact/`:
 | `sym:short --unbalance`, `--sweep` | `build/sym-short/<case>/plots/`, and for several cases `build/sym-short/plots/overview.png` | `build/sym-short/<case>/` |
 | `sym:short --map` | `build/sym-short/map_load=<F0*>_kappa=<R/L>/plots/` | `curves/` and one directory per unbalance next to the plots |
 | `bearings` | `build/bearings/kappa=<R/L>/plots/` | None |
-| `accuracy`, `accuracy:galerkin` | None | `build/accuracy/`, `build/accuracy-galerkin/` |
+| `accuracy`, `accuracy:galerkin`, `accuracy:integration` | None | `build/accuracy/`, `build/accuracy-galerkin/`, `build/accuracy-integration/` |
 | `example` | `build/example/plots/` | `build/example/ab/`, `build/example/ab-orbits/` |
 
 A case is named after its parameters, such as `load=6_unbalance=0.4_kappa=0.5`, and for
 the misaligned rotor `load=0.5_unbalance=0.1_phase=22.5_kappa=0.5`. A sweep of that
 rotor gives one overview per load, such as `overview_load=0.5.png`. The plots of a case
 are the bifurcation diagram, the orbits at the special points and the Floquet
-multipliers. `result.json` in its directory records the study, the
+multipliers. With `--integrate` there are also sections of the integrated motions, which are
+stored in `motions.npz`, and the output lists them by ranges of speed:
+
+```text
+  integrated: motion, speeds, largest eccentricity
+  rising   chaotic           4.402 -  5.545   0.79094
+```
+
+`result.json` in its directory records the study, the
 versions of the programs and the finished runs; for a map this is `map.json`. If AUTO fails in one case, the
 others continue, and the plots show the branches that were finished.
 

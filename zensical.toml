@@ -55,6 +55,7 @@ nav = [
     ] },
     { "Accuracy" = "numerics/accuracy.md" },
     { "Checking derivatives" = "numerics/derivatives.md" },
+    { "Integration in time" = "numerics/integration.md" },
   ] },
   { "API" = [
     { "autowhirl.auto" = "api/auto.md" },
@@ -63,6 +64,7 @@ nav = [
     { "autowhirl.models" = "api/models.md" },
     { "autowhirl.modes" = "api/modes.md" },
     { "autowhirl.study" = "api/study.md" },
+    { "autowhirl.integration" = "api/integration.md" },
     { "autowhirl.characteristics" = "api/characteristics.md" },
     { "autowhirl.curves" = "api/curves.md" },
     { "autowhirl.plotting" = "api/plotting.md" },

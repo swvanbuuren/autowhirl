@@ -40,4 +40,5 @@ The [symmetric rotor](theory/rotors/symmetric.md) on
 AUTO, and so is the [misaligned rotor](theory/rotors/misaligned.md), whose two
 journals move independently. The [results](results/index.md) show how the motion
 depends on speed, load and unbalance, up to cascades of period doublings and
-stability maps. Quasi-periodic and chaotic motions are the next step.
+stability maps. [Integration in time](numerics/integration.md) adds the quasi-periodic and
+chaotic motions, which AUTO cannot follow.

@@ -23,7 +23,8 @@ namespace autowhirl::rotors {
 // Parameters: speed, load, unbalance, kappa, and those of the contact.
 template <class Bearing, class Contact, bool Unbalanced> struct SymmetricRotor {
   using Force = Journal<Bearing, Contact>;
-  static constexpr std::size_t ndim = Unbalanced ? 6 : 4;
+  static constexpr std::size_t rotor_states = 4;
+  static constexpr std::size_t ndim = rotor_states + (Unbalanced ? 2 : 0);
   static constexpr std::size_t npar = shared_parameters<Contact>;
 
   template <class T>

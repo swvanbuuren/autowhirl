@@ -39,10 +39,11 @@ ends at 30, or where \(\varepsilon\) reaches 0.99 in one of the bearings, and 0.
 !!! example "Reproduce this result"
 
     ```sh
-    mise run mis:long --sweep --contact --show
+    mise run mis:long --sweep --contact --integrate --show
     ```
 
-    Takes about 11 minutes. Prints the special points of all 48 cases. The grids are
+    Takes about 16 minutes. Prints the special points of all 48 cases and the ranges of the
+    integrated motions. The grids are
     `overview_load=0.5.png`, `overview_load=1.png` and `overview_load=2.png` in
     `build/mis-long-contact/plots/`. A single case opens with `--load`, `--unbalance` and
     `--phase`.
@@ -83,6 +84,23 @@ bifurcation:
 - **Unequal journals** occur only for \(F_0^* = 2\), \(a^* = 0.3\) and 180°, at
   \(\Omega^* = 19.51\). They are stable only between a fold at 18.61 and a torus
   bifurcation at 18.64.
+
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** follows the fold of period 2 or the torus bifurcation for every phase and
+  lasts up to the highest speed. For \(a^* \le 0.2\) it is almost cylindrical up to a phase of 45°,
+  with a conical share of at most 0.11. At 90° and \(a^* = 0.3\) the share is 0.35 to 0.75.
+- **Opposite unbalances** do not prevent a large whirl for \(a^* = 0.1\) and 0.2, although they only tilt
+  the rotor. Above the torus bifurcation near 1.93 it whirls with period 2 and an eccentricity ratio
+  above 0.7, and quasi-periodically at higher speeds. The conical share decreases to 0.05 or
+  less near \(\Omega^* = 5.4\): the forced conical motion changes into a cylindrical one. Only for
+  \(F_0^* = 2\) and \(a^* = 0.2\) it increases again, up to 0.4. On short bearings this only
+  happens for \(a^* = 0.1\).
+- **Two motions at one speed.** For \(F_0^* = 0.5\), \(a^* = 0.1\) and 180° the whirl of period 2
+  is kept up to \(\Omega^* = 11\) with rising speed, while the quasi-periodic motion is kept down to
+  6.8 with falling speed.
+- **Chaotic motion** was only found for \(F_0^* = 2\), \(a^* = 0.3\) and 180°, from
+  \(\Omega^* = 20.8\) to 21.9.
 
 ## Return to the motion of period 1
 
@@ -145,4 +163,4 @@ The [map](../index.md#stability-maps) has the two regions that also occur for
   [at small eccentricity](../../theory/bearings/long.md#validity). The results of the
   [hybrid bearing](hybrid.md) are more realistic for this length.
 - The [limitations](short.md#limitations) that concern the rotor, the followed branches and
-  quasi-periodic motions apply here as well.
+  the integrated motions apply here as well.

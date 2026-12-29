@@ -12,8 +12,16 @@ from scipy.integrate import solve_ivp
 from autowhirl import _core
 from autowhirl.auto import Constants, read_solutions, read_spectra, run
 from autowhirl.curves import _closing_line, calculate_map, read_map
+from autowhirl.integration import IntegrationSettings
 from autowhirl.plotting import case_figures, map_figures, overviews
-from autowhirl.study import Case, Study, calculate, read_result, same_place
+from autowhirl.study import (
+    Case,
+    Study,
+    calculate,
+    integrate,
+    read_result,
+    same_place,
+)
 
 STUDY = Study.read(Path(__file__).parents[1] / 'studies' / 'sym-short.toml')
 # Whirl, one pair of period doublings, and a cascade. AUTO misses a period
@@ -118,6 +126,76 @@ def test_multipliers_match_time_integration(
     assert (np.abs(others).max() < 1) == stable
 
 
+# On both sides of the period doubling at speed 2.396.
+@pytest.mark.parametrize(
+    ('name', 'speed'), [('rotation', 2.3), ('period-2', 2.5)]
+)
+def test_integrated_motion_is_the_stable_one_of_auto(results, name, speed):
+    runs = {r.name: r for r in results[2.0, 0.2].runs}
+    branch = runs[name].branch
+    # AUTO begins the branch of period 2 at the doubling, in both directions.
+    index = int(np.argmin(np.abs(branch['speed'] - speed)))
+    assert branch.stable[index]
+    state = (
+        runs['rotation'].solution(runs['rotation'].points('PD')[0]).states[0]
+    )
+    state = [*state[:4], 0, 1]
+    sections, maxima, others = _core.integrate(
+        'sym-short', state, [branch['speed'][index], 2, 0.2, 0.5],
+        skipped=500, recorded=100, tolerance=1e-8, largest_eccentricity=0.99,
+    )  # fmt: skip
+    period = 1 if name == 'rotation' else 2
+    np.testing.assert_allclose(sections[period:], sections[:-period], atol=1e-6)
+    # The largest value at the steps of the integration, not between them.
+    assert maxima[:, 0].max() == pytest.approx(
+        branch['eccentricity'][index], abs=1e-3
+    )
+    # eq:exponent-multiplier; one multiplier of an orbit is always 1.
+    values = next(s for s in runs[name].spectra if s.index == index).values
+    largest = np.sort(np.abs(np.delete(values, np.argmin(np.abs(values - 1)))))[
+        -1
+    ]
+    assert others[:, 1].mean() == pytest.approx(
+        np.log(largest) / period, abs=1e-2
+    )
+
+
+@pytest.fixture(scope='module')
+def integrated(results, directory):
+    return {
+        case: integrate(
+            directory / results[case].case.name, IntegrationSettings()
+        )
+        for case in [(2.0, 0.2), (6.0, 0.4)]
+    }
+
+
+def test_motion_above_the_last_fold_is_quasi_periodic(integrated):
+    motions = integrated[2.0, 0.2].motions
+    assert motions.speeds.min() > 13.797  # the fold of the motion of period 2
+    assert set(motions.types) == {'quasi-periodic'}
+
+
+def test_motion_between_the_ends_of_the_cascade_is_chaotic(integrated):
+    motions = integrated[6.0, 0.4].motions
+    # The ends follow from the Feigenbaum constant: 4.33 and 6.06. A periodic
+    # window begins at 5.55.
+    inside = (motions.speeds > 4.36) & (motions.speeds < 5.5)
+    assert inside.sum() > 20
+    assert set(motions.types[inside]) == {'chaotic'}
+    outside = (motions.speeds < 4.33) | (np.abs(motions.speeds - 6.08) < 0.015)
+    assert set(motions.types[outside]) == {'periodic'}
+
+
+def test_integration_adds_sections_and_points_to_the_plots(integrated):
+    figures = case_figures(integrated[6.0, 0.4])
+    assert 'sections' in figures
+    legend, *_ = figures['diagram'].ci.items
+    assert {'Chaotic', 'Periodic, integrated'} <= {
+        label.text for _, label in legend.items
+    }
+
+
 def test_progress_shows_every_special_point_once(tmp_path, caplog, monkeypatch):
     # Look often enough to see this short run unfinished.
     monkeypatch.setattr('autowhirl.auto.runner._WATCH_INTERVAL', 0.01)
@@ -133,7 +211,7 @@ def test_stored_results_give_the_default_plots(results, directory):
     stored = [read_result(d) for d in sorted(directory.iterdir())]
     assert len(stored) == len(results)
     for result in stored:
-        assert set(case_figures(result)) == {
+        assert set(case_figures(result)) >= {
             'diagram',
             'orbits',
             'multipliers',

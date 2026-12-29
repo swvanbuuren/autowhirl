@@ -44,16 +44,17 @@ other bearings.
 !!! example "Reproduce this result"
 
     ```sh
-    mise run sym:long --sweep --contact --show
-    mise run sym:long --sweep --show                 # without contact
+    mise run sym:long --sweep --contact --integrate --show
+    mise run sym:long --sweep --integrate --show           # without contact
     ```
 
-    Takes about 1.5 minutes each. Prints the special points of all 63 cases. The
+    Takes about 4 minutes with and 2.5 minutes without contact. Prints the special points of all
+    63 cases and the ranges of the integrated motions. The
     grids are `build/sym-long-contact/plots/overview.png` and
     `build/sym-long/plots/overview.png`. A single case opens with `--load` and
     `--unbalance`.
 
-![Grid of 63 bifurcation diagrams with contact for the long bearing: branches of period 2 for unbalances up to 0.4 and torus bifurcations for larger unbalances](figures/long-contact-overview.png)
+![Grid of 63 bifurcation diagrams with contact for the long bearing: branches of period 2 for unbalances up to 0.4 and torus bifurcations for larger unbalances, followed by gray points of quasi-periodic motions, and for heavy loads by black points of a motion of period 1](figures/long-contact-overview.png)
 
 - **Small unbalance, \(a^* = 0.1\).** Up to \(F_0^* = 5\) a pair of period doublings
   lies near the speed at which whirl begins. For \(F_0^* \ge 6\) the motion of period 1
@@ -67,14 +68,34 @@ other bearings.
   \(F_0^* = 0.5\) at \(a^* = 0.5\) and up to 1 at 0.6, the motion remains stable. The bifurcations move to
   lower speeds with increasing load: for \(a^* = 0.6\) from 15.5 for
   \(F_0^* = 2\) to 4.16 for 8.
-- **No cascade.** No motion of period 4 was found.
+- **No cascade.** AUTO found no branch of period 4.
 - **Influence of contact.** Without contact the motion of period 2 at
   \(a^* = 0.1\) runs against the wall for all loads up to 5. With contact these branches
   close, or for \(F_0^* = 0.5\) continue to the last speed, with an eccentricity
   ratio of at most 0.988. The whirl without unbalance reaches 0.999 between
   \(\Omega^* = 7.2\) and 14.4, at the lowest speed for the heaviest load.
 
+The points show how the rotor moves where no branch is stable:
+
+- **Quasi-periodic whirl** is the usual motion for \(a^* \le 0.3\). It begins at the fold of period 2
+  or at the torus bifurcation of period 1 and in most cases lasts up to the highest speed. For
+  \(a^* = 0.1\) the journal then moves close to the wall, with an eccentricity ratio of up to 0.996.
+- **Whirl of period 2 without a branch.** For \(F_0^* \ge 6\) and \(a^* = 0.1\), where AUTO only
+  finds a torus bifurcation, the rotor whirls with period 2 between
+  \(\Omega^* \approx 2.8\) and 8.4, and quasi-periodically above that. The eccentricity ratio is
+  already 0.94 or more at the lowest of these speeds, so the loss of stability is a jump.
+- **Jump to period 1.** With a large unbalance the quasi-periodic range is short. The rotor
+  then moves with period 1 at an eccentricity ratio between 0.95 and 0.995. This happens for
+  \(F_0^* \ge 5\) at \(a^* = 0.3\), for \(F_0^* \ge 3\) at 0.4 and for \(F_0^* \ge 2\) from
+  0.5. For \(F_0^* \ge 6\) and \(a^* = 0.6\) it follows directly after the torus bifurcation.
+- **Chaotic motion** was found at only one or two speeds per case, for \(F_0^* \ge 3\) and
+  \(a^* \ge 0.3\), between \(\Omega^* = 3.6\) and 20.3. It does not follow a cascade, but occurs among
+  quasi-periodic motions and motions of period 3 to 13, before the rotor changes to period 1.
+
 ![The same grid without contact: the branches of period 2 for unbalance 0.1 end at the wall](figures/long-overview.png)
+
+Without contact many of the integrated motions of heavy rotors reach \(\varepsilon = 0.99\), where the
+integration stops. The remaining ones agree with those above, apart from single speeds.
 
 ## Stability map
 
@@ -111,5 +132,9 @@ The curves of period doubling, which form the closed region of the first map, co
   [hybrid bearing](hybrid.md) are more realistic for this length.
 - With contact, results above \(\varepsilon \approx 0.94\) depend on the values of
   \(c_\mathrm{GW}\) and \(\Lambda\), which were not varied.
-- Quasi-periodic and chaotic motions are not calculated, nor are branches that are
-  not connected to the ones shown.
+- The [integration](../../numerics/integration.md#limitations) is only used where no calculated
+  motion is stable, so quasi-periodic and chaotic motions next to a stable one are not
+  shown. The grids have only 10 speeds per range and direction, between which other
+  motions can occur.
+- Branches that are not connected to the ones shown are only found by the integration,
+  as single points.

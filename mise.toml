@@ -159,11 +159,12 @@ flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
 flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
 flag "--sweep" help="Follow the orbits for all loads and unbalances (2 to 3 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load (1 minute)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/sym-short.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/sym-short.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks."sym:long"]
 description = 'Symmetric rotor on long bearings: Hopf points, orbits, bifurcations'
@@ -175,11 +176,12 @@ flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5; no influence on long
 flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
 flag "--sweep" help="Follow the orbits for all loads and unbalances (2 to 3 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load (1 minute)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/sym-long.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/sym-long.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks."sym:hybrid"]
 description = 'Symmetric rotor on hybrid bearings: Hopf points, orbits, bifurcations'
@@ -191,11 +193,12 @@ flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
 flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
 flag "--sweep" help="Follow the orbits for all loads and unbalances (2 to 3 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load (1 minute)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/sym-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/sym-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks."sym:galerkin"]
 description = 'Symmetric rotor on Galerkin bearings: Hopf points, orbits, bifurcations'
@@ -207,11 +210,12 @@ flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
 flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
 flag "--sweep" help="Follow the orbits for all loads and unbalances (6 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load (1 minute)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/sym-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/sym-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks."mis:short"]
 description = 'Misaligned rotor on short bearings: Hopf points, orbits, bifurcations'
@@ -224,11 +228,12 @@ flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, su
 flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
 flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (11 to 19 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (5 to 7 minutes)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/mis-short.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/mis-short.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks."mis:long"]
 description = 'Misaligned rotor on long bearings: Hopf points, orbits, bifurcations'
@@ -241,11 +246,12 @@ flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, su
 flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
 flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (11 to 19 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (5 to 7 minutes)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/mis-long.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/mis-long.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks."mis:hybrid"]
 description = 'Misaligned rotor on hybrid bearings: Hopf points, orbits, bifurcations'
@@ -258,11 +264,12 @@ flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, su
 flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
 flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (11 to 19 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (5 to 7 minutes)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/mis-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/mis-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks."mis:galerkin"]
 description = 'Misaligned rotor on Galerkin bearings: Hopf points, orbits, bifurcations'
@@ -275,11 +282,12 @@ flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, su
 flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
 flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (16 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (14 minutes)"
+flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/mis-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/mis-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks.bearings]
 description = 'Load capacity, stiffness and damping of all bearings'
@@ -306,6 +314,12 @@ run = [
   'uv run --no-sync python studies/galerkin_size.py',
 ]
 
+[tasks."accuracy:integration"]
+description = 'Settings study of the integration in time: revolutions and tolerance'
+shell = 'tools/limited.sh sh -o errexit -c'
+depends = ['build:auto', 'sync']
+run = 'uv run --no-sync python studies/integration_settings.py'
+
 [tasks.bench]
 description = 'Time the kernels, and report their compile time and code size'
 shell = 'tools/limited.sh sh -o errexit -c'
@@ -327,8 +341,8 @@ run = [
   for bearing in short long hybrid galerkin; do
     study=studies/sym-$bearing.toml
     uv run --no-sync autowhirl run "$study"
-    uv run --no-sync autowhirl run "$study" --sweep
-    uv run --no-sync autowhirl run "$study" --sweep --contact
+    uv run --no-sync autowhirl run "$study" --sweep --integrate
+    uv run --no-sync autowhirl run "$study" --sweep --contact --integrate
     uv run --no-sync autowhirl run "$study" --map 2 --contact
     cp "build/sym-$bearing/plots/equilibria.png" "$figures/$bearing-equilibria.png"
     cp "build/sym-$bearing/plots/overview.png" "$figures/$bearing-overview.png"
@@ -338,6 +352,11 @@ run = [
     done
   done
   uv run --no-sync autowhirl run studies/sym-short.toml --load 2 --unbalance 0.1 --friction 0.15
+  # Single cases have more speeds than those of a sweep.
+  uv run --no-sync autowhirl run studies/sym-short.toml --load 2 --unbalance 0.2 --integrate
+  uv run --no-sync autowhirl run studies/sym-short.toml --load 6 --unbalance 0.4 --integrate
+  cp build/sym-short/load=2_unbalance=0.2_kappa=0.5/plots/sections.png "$figures/short-doubling-sections.png"
+  cp build/sym-short/load=6_unbalance=0.4_kappa=0.5/plots/sections.png "$figures/short-cascade-sections.png"
   for plot in diagram orbits multipliers; do
     copy() { cp "build/$1/plots/$plot.png" "$figures/short-$2-$plot.png"; }
     copy sym-short/load=1_unbalance=0_kappa=0.5 whirl
@@ -352,7 +371,9 @@ run = [
   ''',
   '''
   figures=docs/results/misaligned/figures
-  uv run --no-sync autowhirl run studies/mis-short.toml --sweep
+  uv run --no-sync autowhirl run studies/mis-short.toml --sweep --integrate
+  uv run --no-sync autowhirl run studies/mis-short.toml --load 2 --unbalance 0.3 --phase 180 --integrate
+  cp build/mis-short/load=2_unbalance=0.3_phase=180_kappa=0.5/plots/sections.png "$figures/short-opposite-sections.png"
   uv run --no-sync autowhirl run studies/mis-short.toml --map 2 --phase 90
   for load in 0.5 1 2; do
     cp "build/mis-short/plots/overview_load=$load.png" "$figures/short-overview-$load.png"
@@ -360,7 +381,7 @@ run = [
   for bearing in short long hybrid galerkin; do
     study=studies/mis-$bearing.toml
     uv run --no-sync autowhirl run "$study"
-    uv run --no-sync autowhirl run "$study" --sweep --contact
+    uv run --no-sync autowhirl run "$study" --sweep --contact --integrate
     cp "build/mis-$bearing/plots/equilibria.png" "$figures/$bearing-equilibria.png"
     for load in 0.5 1 2; do
       cp "build/mis-$bearing-contact/plots/overview_load=$load.png" "$figures/$bearing-contact-overview-$load.png"

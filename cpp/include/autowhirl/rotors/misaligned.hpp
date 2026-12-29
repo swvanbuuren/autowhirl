@@ -25,7 +25,8 @@ namespace autowhirl::rotors {
 template <class Bearing, class Contact, bool Unbalanced>
 struct MisalignedRotor {
   using Force = Journal<Bearing, Contact>;
-  static constexpr std::size_t ndim = Unbalanced ? 10 : 8;
+  static constexpr std::size_t rotor_states = 8;
+  static constexpr std::size_t ndim = rotor_states + (Unbalanced ? 2 : 0);
   static constexpr std::size_t npar = 10;
 
   template <class T>
