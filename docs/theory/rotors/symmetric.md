@@ -36,8 +36,9 @@ the equations of motion read (thesis eq. 6.1)
 \end{equation}
 
 where \(F^*_x\) and \(F^*_y\) are the force components of one bearing, for example
-of the [short](../bearings/short.md#force), the [long](../bearings/long.md#force)
-or the [hybrid bearing](../bearings/hybrid.md#force). They depend on
+of the [short](../bearings/short.md#force), the [long](../bearings/long.md#force),
+the [hybrid](../bearings/hybrid.md#force) or the
+[Galerkin bearing](../bearings/galerkin.md#force). They depend on
 \(\boldsymbol\varepsilon\), \(\boldsymbol\varepsilon'\) and \(\Omega^*\).
 [Asperity contact](../bearings/contact.md#force) adds its force to that of the
 lubricant film.
@@ -183,29 +184,32 @@ Van de Vrande (2001, sec. 5.2) gives the same speeds for the first three loads:
 For light and moderate loads the frequency is close to half the speed, hence
 the name half-speed whirl. For heavy loads the ratio decreases. The
 eccentricity at the Hopf point then approaches 0.756. Above this value the
-equilibrium is stable at any speed; San Andrés (2010) gives 0.75. Since the
+equilibrium is stable at any speed; San Andrés (2010) gives 0.75. For the
+[Galerkin bearing](../bearings/galerkin.md) with \(L/D = 1\) the limit is 0.823. Since the
 eccentricity decreases with increasing speed, every load has a Hopf point.
 
-### Long and hybrid bearings
+### Other bearings
 
 The next table gives the Hopf points for the
-[long](../bearings/long.md) and the [hybrid bearing](../bearings/hybrid.md),
-calculated in the same way. Those of the long bearing do not depend on
-\(\kappa\); the hybrid bearing has \(\kappa = \tfrac12\).
+[long](../bearings/long.md), the [hybrid](../bearings/hybrid.md) and the
+[Galerkin bearing](../bearings/galerkin.md), calculated in the same way. Those of the
+long bearing do not depend on \(\kappa\); the others have \(\kappa = \tfrac12\).
 
-| Load \(F_0^*\) | Long: \(\Omega^*_\mathrm{H}\) | \(\omega^*/\Omega^*_\mathrm{H}\) | Hybrid: \(\Omega^*_\mathrm{H}\) | \(\omega^*/\Omega^*_\mathrm{H}\) |
-|---|---|---|---|---|
-| 0.5 | 1.95566 | 0.4998 | 2.53725 | 0.5014 |
-| 1 | 1.95940 | 0.4991 | 2.50794 | 0.5051 |
-| 2 | 1.97398 | 0.4966 | 2.42902 | 0.5144 |
-| 4 | 2.02730 | 0.4877 | 2.33237 | 0.5214 |
-| 8 | 2.18819 | 0.4637 | 2.36888 | 0.4991 |
-| 20 | 2.70910 | 0.4026 | 2.92091 | 0.3981 |
-| 100 | 7.22241 | 0.1623 | 8.79658 | 0.1324 |
+| Load \(F_0^*\) | Long: \(\Omega^*_\mathrm{H}\) | \(\omega^*/\Omega^*_\mathrm{H}\) | Hybrid: \(\Omega^*_\mathrm{H}\) | \(\omega^*/\Omega^*_\mathrm{H}\) | Galerkin: \(\Omega^*_\mathrm{H}\) | \(\omega^*/\Omega^*_\mathrm{H}\) |
+|---|---|---|---|---|---|---|
+| 0.5 | 1.95566 | 0.4998 | 2.53725 | 0.5014 | 2.53950 | 0.5005 |
+| 1 | 1.95940 | 0.4991 | 2.50794 | 0.5051 | 2.52621 | 0.5015 |
+| 2 | 1.97398 | 0.4966 | 2.42902 | 0.5144 | 2.50007 | 0.5018 |
+| 4 | 2.02730 | 0.4877 | 2.33237 | 0.5214 | 2.52954 | 0.4868 |
+| 8 | 2.18819 | 0.4637 | 2.36888 | 0.4991 | 2.78999 | 0.4333 |
+| 20 | 2.70910 | 0.4026 | 2.92091 | 0.3981 | 3.96680 | 0.3012 |
+| 100 | 7.22241 | 0.1623 | 8.79658 | 0.1324 | 14.49372 | 0.0822 |
 
-For \(F_0^* = 1\) the hybrid bearing agrees within 1% with the Hopf point at
-2.526 that the thesis (sec. 6.1.2) gives for a finite bearing, whereas the short
-bearing is 8% too high. For the long bearing and \(F_0^* = 2\), van de Vrande
+The Galerkin bearing gives the values of the thesis (sec. 6.1.2) for a finite bearing:
+2.526 for \(F_0^* = 1\), and 2.5 at \(\varepsilon = 0.31\) for \(F_0^* = 2\). For loads up
+to 2 the hybrid bearing agrees with them within 3%, whereas the short bearing is up to 9% too
+high. For heavier loads the hybrid bearing is up to 40% too low, because it carries too
+much load. For the long bearing and \(F_0^* = 2\), van de Vrande
 (2001, p. 63) reads 1.97 from the bifurcation diagram, as in the table, but
 states 1.9594 for the linearized system. The latter is the value for
 \(F_0^* = 1\).

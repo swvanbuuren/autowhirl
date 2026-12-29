@@ -45,7 +45,7 @@ struct user_function_list {
   auto_icnd_t *icnd;
   auto_fopt_t *fopt;
   auto_pvls_t *pvls;
-  int uses_fortran;
+  int uses_fortran{};
 };
 
 extern const user_function_list user;

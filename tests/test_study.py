@@ -11,7 +11,7 @@ from scipy.integrate import solve_ivp
 
 from autowhirl import _core
 from autowhirl.auto import Constants, read_solutions, read_spectra, run
-from autowhirl.curves import calculate_map, read_map
+from autowhirl.curves import _closing_line, calculate_map, read_map
 from autowhirl.plotting import case_figures, map_figures, overviews
 from autowhirl.study import Case, Study, calculate, read_result, same_place
 
@@ -177,6 +177,24 @@ def test_map_joins_the_period_doublings_of_other_unbalances(map_directory):
     ]
     # The accuracy that the studies require.
     assert sorted(speeds) == pytest.approx(expected, rel=1e-3)
+
+
+@pytest.mark.parametrize(
+    ('width', 'closes'),
+    [
+        pytest.param(0.5, True, id='closed-curve'),
+        pytest.param(1e-3, False, id='narrow-wedge'),
+    ],
+)
+def test_only_a_closed_curve_ends_at_its_beginning(width, closes):
+    """The beginning lies on one side of an ellipse, passed twice."""
+    angle = np.linspace(0.5, 0.5 + 3 * np.pi, 200)
+    points = np.column_stack(
+        (2 + np.cos(angle), 2 + width * np.sin(angle), np.full(200, 2.0))
+    )
+    if not closes:
+        points = points[: np.argmax(angle > 2 * np.pi)]
+    assert (_closing_line(points) is not None) is closes
 
 
 def test_stored_map_gives_the_default_plots(map_directory):

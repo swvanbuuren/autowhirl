@@ -29,9 +29,9 @@ template <class Bearing, class Contact> struct Journal {
   // Element [i][j]: component i (x or y) for state or parameter j. The force
   // does not depend on the load and the unbalance.
   struct Derivatives {
-    bearings::Vector<double> force;
-    std::array<std::array<double, 4>, 2> state;
-    std::array<std::array<double, npar>, 2> parameter;
+    bearings::Vector<double> force{};
+    std::array<std::array<double, 4>, 2> state{};
+    std::array<std::array<double, npar>, 2> parameter{};
   };
 
   template <class T>

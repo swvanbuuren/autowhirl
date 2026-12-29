@@ -1,0 +1,19 @@
+# Misaligned rotor on Galerkin bearings: the cases of the 2014 analysis.
+# Run it with `mise run mis:galerkin`; docs/tasks.md lists the options.
+model = 'mis-galerkin'
+kappa = 0.5  # L/D = 1
+loads = [0.5, 1, 2]
+unbalances = [0, 0.1, 0.2, 0.3]
+phases = [0, 22.5, 45, 90, 180]  # degrees, between the unbalances
+
+first_speed = 0.01
+last_speed = 30.0
+largest_eccentricity = 0.99
+doublings = 1  # each level more takes several times longer
+
+[rotor]
+span = 10  # relative to the length of a bearing
+length = 12
+
+[plots]
+overview_speeds = [0, 20]

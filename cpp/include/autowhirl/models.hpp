@@ -6,6 +6,7 @@
 #include <meta>
 #include <string_view>
 
+#include <autowhirl/bearings/galerkin.hpp>
 #include <autowhirl/bearings/hybrid.hpp>
 #include <autowhirl/bearings/long.hpp>
 #include <autowhirl/bearings/short.hpp>
@@ -15,6 +16,9 @@
 #include <autowhirl/rotors/symmetric.hpp>
 
 namespace autowhirl::models {
+
+// Harmonics and axial functions, chosen in docs/numerics/accuracy.md.
+using Galerkin = bearings::GalerkinBearing<24, 4>;
 
 template <class Bearing>
 using Symmetric = rotors::SymmetricRotor<Bearing, contact::NoContact, true>;
@@ -62,6 +66,11 @@ inline constexpr std::array all{
     Model{"sym-hybrid-contact", ^^SymmetricContact<bearings::HybridBearing>},
     Model{"sym-hybrid-contact-balanced",
           ^^SymmetricContactBalanced<bearings::HybridBearing>},
+    Model{"sym-galerkin", ^^Symmetric<Galerkin>},
+    Model{"sym-galerkin-balanced", ^^SymmetricBalanced<Galerkin>},
+    Model{"sym-galerkin-contact", ^^SymmetricContact<Galerkin>},
+    Model{"sym-galerkin-contact-balanced",
+          ^^SymmetricContactBalanced<Galerkin>},
     Model{"mis-short", ^^Misaligned<bearings::ShortBearing>},
     Model{"mis-short-balanced", ^^MisalignedBalanced<bearings::ShortBearing>},
     Model{"mis-short-contact", ^^MisalignedContact<bearings::ShortBearing>},
@@ -77,11 +86,44 @@ inline constexpr std::array all{
     Model{"mis-hybrid-contact", ^^MisalignedContact<bearings::HybridBearing>},
     Model{"mis-hybrid-contact-balanced",
           ^^MisalignedContactBalanced<bearings::HybridBearing>},
+    Model{"mis-galerkin", ^^Misaligned<Galerkin>},
+    Model{"mis-galerkin-balanced", ^^MisalignedBalanced<Galerkin>},
+    Model{"mis-galerkin-contact", ^^MisalignedContact<Galerkin>},
+    Model{"mis-galerkin-contact-balanced",
+          ^^MisalignedContactBalanced<Galerkin>},
+};
+
+// Other sizes of the Galerkin bearing, for studies/galerkin_size.py.
+inline constexpr std::array galerkin_sizes{
+    Model{"sym-galerkin-12-4", ^^Symmetric<bearings::GalerkinBearing<12, 4>>},
+    Model{"sym-galerkin-balanced-12-4",
+          ^^SymmetricBalanced<bearings::GalerkinBearing<12, 4>>},
+    Model{"sym-galerkin-16-4", ^^Symmetric<bearings::GalerkinBearing<16, 4>>},
+    Model{"sym-galerkin-balanced-16-4",
+          ^^SymmetricBalanced<bearings::GalerkinBearing<16, 4>>},
+    Model{"sym-galerkin-20-4", ^^Symmetric<bearings::GalerkinBearing<20, 4>>},
+    Model{"sym-galerkin-balanced-20-4",
+          ^^SymmetricBalanced<bearings::GalerkinBearing<20, 4>>},
+    Model{"sym-galerkin-24-2", ^^Symmetric<bearings::GalerkinBearing<24, 2>>},
+    Model{"sym-galerkin-balanced-24-2",
+          ^^SymmetricBalanced<bearings::GalerkinBearing<24, 2>>},
+    Model{"sym-galerkin-24-3", ^^Symmetric<bearings::GalerkinBearing<24, 3>>},
+    Model{"sym-galerkin-balanced-24-3",
+          ^^SymmetricBalanced<bearings::GalerkinBearing<24, 3>>},
+    Model{"sym-galerkin-24-4", ^^Symmetric<bearings::GalerkinBearing<24, 4>>},
+    Model{"sym-galerkin-balanced-24-4",
+          ^^SymmetricBalanced<bearings::GalerkinBearing<24, 4>>},
+    Model{"sym-galerkin-32-6", ^^Symmetric<bearings::GalerkinBearing<32, 6>>},
+    Model{"sym-galerkin-balanced-32-6",
+          ^^SymmetricBalanced<bearings::GalerkinBearing<32, 6>>},
 };
 
 // The type of a model; an unknown name does not compile.
 consteval std::meta::info find(std::string_view name) {
   for (const auto &model : all)
+    if (model.name == name)
+      return model.type;
+  for (const auto &model : galerkin_sizes)
     if (model.name == name)
       return model.type;
   throw "unknown model";

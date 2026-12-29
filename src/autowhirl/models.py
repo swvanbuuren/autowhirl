@@ -34,6 +34,8 @@ class Model:
         name: name of the model, which its AUTO executables begin with.
         title: description for plots and messages.
         journals: number of journals that move independently.
+        largest_eccentricity: eccentricity ratio up to which the bearing model
+            is valid, also with contact.
         measures: AUTO's numbers of what is stored of each solution, next to
             the largest eccentricity ratio.
         panels: what the bifurcation diagram shows, a panel for each: column
@@ -43,6 +45,7 @@ class Model:
     name: str
     title: str
     journals: int
+    largest_eccentricity: float
     measures: tuple[int, ...] = ()
     panels: Mapping[str, str]
 
@@ -65,23 +68,35 @@ class Model:
         )
 
 
-_BEARINGS = ('short', 'long', 'hybrid')
+# How titles write the names.
+BEARINGS = frozendict(
+    {
+        'short': 'short',
+        'long': 'long',
+        'hybrid': 'hybrid',
+        'galerkin': 'Galerkin',
+    }
+)
+# Closer to the wall the harmonics are too few (docs/numerics/accuracy.md).
+_LARGEST_ECCENTRICITY = frozendict({'galerkin': 0.995})
 
 MODELS = frozendict(
     {
         f'sym-{bearing}': Model(
             name=f'sym-{bearing}',
-            title=f'Symmetric rotor on {bearing} bearings',
+            title=f'Symmetric rotor on {adjective} bearings',
             journals=1,
+            largest_eccentricity=_LARGEST_ECCENTRICITY.get(bearing, 1.0),
             panels=frozendict({'eccentricity': 'Eccentricity ratio ε'}),
         )
-        for bearing in _BEARINGS
+        for bearing, adjective in BEARINGS.items()
     }
     | {
         f'mis-{bearing}': Model(
             name=f'mis-{bearing}',
-            title=f'Misaligned rotor on {bearing} bearings',
+            title=f'Misaligned rotor on {adjective} bearings',
             journals=2,
+            largest_eccentricity=_LARGEST_ECCENTRICITY.get(bearing, 1.0),
             measures=(ECCENTRICITY_1, ECCENTRICITY_2, CONICAL_SHARE),
             panels=frozendict(
                 {
@@ -91,6 +106,6 @@ MODELS = frozendict(
                 }
             ),
         )
-        for bearing in _BEARINGS
+        for bearing, adjective in BEARINGS.items()
     }
 )

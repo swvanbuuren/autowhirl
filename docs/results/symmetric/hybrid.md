@@ -2,8 +2,9 @@
 
 This page shows how the [symmetric rotor](../../theory/rotors/symmetric.md) moves on
 [hybrid bearings](../../theory/bearings/hybrid.md), the most accurate of the
-analytical bearing models for \(L/D = 1\). The loads and unbalances are the same as on
-[short bearings](short.md), with \(\kappa = \tfrac12\). A branch begins at
+analytical bearing models for \(L/D = 1\). The [Galerkin bearing](galerkin.md) is more accurate.
+The loads and unbalances are the same as on [short bearings](short.md), with
+\(\kappa = \tfrac12\). A branch begins at
 \(\Omega^* = 0.1\) and ends at 30, or where \(\varepsilon\) reaches 0.99, and 0.999
 with [asperity contact](../../theory/bearings/contact.md) (\(c_\mathrm{GW} = 30\),
 \(\Lambda = 50\), no friction).
@@ -33,7 +34,7 @@ other bearings.
   more than on short and on long bearings, because the hybrid bearing carries less load
   than both.
 - **Comparison.** The values agree in all digits with the
-  [table on the theory page](../../theory/rotors/symmetric.md#long-and-hybrid-bearings),
+  [table on the theory page](../../theory/rotors/symmetric.md#other-bearings),
   which was calculated without AUTO. For \(F_0^* = 1\) the speed 2.508 is within 1% of
   the value of the thesis for a finite bearing, 2.526.
 - **Onset of whirl.** As on short bearings, the bifurcation is subcritical for
@@ -116,9 +117,10 @@ motion of period 1 becomes unstable.
 
 - The load of the hybrid bearing at rest is up to about 30% too large, and for a journal
   that moves away from the wall the [error](../../theory/bearings/hybrid.md#validity) of the
-  force is larger.
-- One fold curve in the map, on the right branch of period 2 near
-  \(\Omega^* = 3\), is incomplete, and with contact AUTO stops on one of the two branches of
+  force is larger. The [comparison](comparison.md) shows the effect on the results: the Hopf
+  speed is up to 15% too low, and the motion of period 2 is stable up to a speed that is too high.
+- Two fold curves in the map, on the right branch of period 2 near
+  \(\Omega^* = 3\), are incomplete, and with contact AUTO stops on one of the two branches of
   period 4 for \(F_0^* = 8\) and \(a^* = 0.3\). In both cases the orbit passes a state
   [without pure squeeze velocity](../../numerics/accuracy.md#stability-maps). The
   other branch of period 4 covers the same motions.

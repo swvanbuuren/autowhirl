@@ -10,6 +10,7 @@ Every run gets a fresh directory with:
 """
 
 import os
+import resource
 import shutil
 import subprocess
 import time
@@ -28,6 +29,7 @@ from autowhirl.branch import Branch
 BIN_DIR_VARIABLE = 'AUTOWHIRL_BIN_DIR'
 _DEFAULT_BIN_DIR = Path(__file__).parents[3] / 'build' / 'release' / 'bin'
 _TIMEOUT, _WATCH_INTERVAL = 600.0, 0.5  # seconds
+_MEMORY = 2 * 1024**3  # bytes; the runs of all studies need less than 0.1 GB
 
 
 class AutoError(RuntimeError):
@@ -83,7 +85,8 @@ def run(
     """Run AUTO for a model and read the branches it computed.
 
     Gives a warning if AUTO stopped because it did not converge; the branches
-    then end too early. A run is stopped after ten minutes.
+    then end too early. A run is stopped after ten minutes, and cannot use more
+    than 2 GB of memory.
 
     Args:
         model: model name; the executable is `auto-<model>`.
@@ -121,6 +124,7 @@ def run(
             [executable], cwd=workdir, stdout=output, stderr=subprocess.STDOUT
         ) as process,
     ):
+        resource.prlimit(process.pid, resource.RLIMIT_AS, (_MEMORY, _MEMORY))
         try:
             _wait(process, branch_file, watch)
         except subprocess.TimeoutExpired as error:

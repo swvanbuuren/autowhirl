@@ -13,6 +13,15 @@
 
 namespace autowhirl::contact {
 
+namespace detail {
+
+// The film thickness at a node is 1 - eps * cosine.
+struct Node {
+  double cosine{}, weight{};
+};
+
+} // namespace detail
+
 // For a rotor without contact.
 struct NoContact {
   static constexpr std::size_t npar = 0;
@@ -75,10 +84,8 @@ private:
   static constexpr double shift = 1.123;
 
   // Half of the nodes of eq:contact-quadrature, without the two where
-  // sin(theta) = 0. The film thickness is 1 - eps * cosine.
-  struct Node {
-    double cosine, weight;
-  };
+  // sin(theta) = 0.
+  using Node = detail::Node;
   static constexpr int intervals = 64;
   static constexpr auto nodes = [] {
     std::array<Node, intervals / 2 - 1> result{};
@@ -95,7 +102,7 @@ private:
 
   // K and its derivatives (eq:contact-integral-derivatives).
   template <class T> struct Integral {
-    T k, by_eccentricity, by_clearance;
+    T k{}, by_eccentricity{}, by_clearance{};
   };
 
   template <bool Derivatives, class T>

@@ -13,6 +13,7 @@ from autowhirl.start import equilibrium
 LOAD, KAPPA = 2.0, 0.5
 SHORT = partial(theory.short_partials, kappa=KAPPA)
 HYBRID = partial(theory.hybrid_partials, kappa=KAPPA)
+GALERKIN = partial(theory.galerkin_partials, kappa=KAPPA)
 
 
 def test_derivatives_have_one_row_per_equation():
@@ -49,6 +50,7 @@ def test_rotor_rests_in_the_equilibrium(model, speed, contact):
         ('sym-short', 6, SHORT),
         ('sym-long-balanced', 4, theory.long_partials),
         ('sym-hybrid-balanced', 4, HYBRID),
+        ('sym-galerkin-balanced', 4, GALERKIN),
     ],
 )
 def test_auto_finds_the_hopf_point_with_the_supplied_derivatives(

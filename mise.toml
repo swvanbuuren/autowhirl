@@ -30,6 +30,9 @@ CMAKE_GENERATOR = "Ninja"
 BUILD_DIR = "{{config_root | canonicalize}}/build/release"
 AUTOWHIRL_BIN_DIR = "{{config_root | canonicalize}}/build/release/bin"
 
+# Tasks that compile or calculate run with limited memory (`shell`). Without it a
+# compiler or a calculation that needs too much freezes the computer.
+
 [tasks.doctor]
 description = 'Check the toolchain and the host packages'
 run = 'bash tools/doctor.sh'
@@ -42,10 +45,12 @@ run = 'cd -P . && cmake --preset release'
 
 [tasks.sync]
 description = 'Install Python, the Python tools and the package (builds the module)'
+shell = 'tools/limited.sh sh -o errexit -c'
 run = 'uv sync --all-groups'
 
 [tasks.build]
 description = 'Build AUTO, the model executables and the Python module'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['configure']
 run = [
   'cmake --build "$BUILD_DIR"',
@@ -54,6 +59,7 @@ run = [
 
 [tasks."build:auto"]
 description = 'Build only AUTO and the model executables, not the C++ tests'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['configure']
 run = 'cmake --build "$BUILD_DIR" --target cpp/auto/all'
 
@@ -72,6 +78,7 @@ run = [
 
 [tasks.test]
 description = 'Run the C++ tests (CTest) and the Python tests (pytest)'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build']
 run = [
   'ctest --test-dir "$BUILD_DIR" --output-on-failure',
@@ -80,25 +87,29 @@ run = [
 
 [tasks."test:sweep"]
 description = 'Compare all cases of 2014 with the results of that year'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 run = 'uv run --no-sync pytest -m sweep'
 
 [tasks."test:sanitize"]
-description = 'Run the C++ tests with ASan, UBSan and the static analyzer of GCC'
+description = 'Run the C++ tests with ASan and UBSan, and the static analyzer of GCC'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['configure']
 run = [
+  'cmake --build "$BUILD_DIR" --target analyzed',
   'cmake --build "$BUILD_DIR" --target tests_sanitized',
   '"$BUILD_DIR/cpp/tests/tests_sanitized"',
 ]
 
 [tasks.lint]
-description = 'ruff, ty, clang-format, shellcheck and arbitre checks'
+description = 'ruff, ty, clang-format, shellcheck, arbitre and C++ safety checks'
 depends = ['sync']
 run = [
   'uv run --no-sync ruff check',
   'uv run --no-sync ruff format --check',
   'uv run --no-sync ty check',
   'git ls-files --cached --others --exclude-standard "cpp/*.hpp" "cpp/*.cpp" | xargs -r uv run --no-sync clang-format --dry-run --Werror',
+  'git ls-files --cached --others --exclude-standard "cpp/*.hpp" "cpp/*.cpp" | xargs -r tools/check_cpp.sh',
   'git ls-files --cached --others --exclude-standard "tools/*.sh" | xargs -r shellcheck',
   'arbitre',
 ]
@@ -119,16 +130,19 @@ run = [
 
 [tasks.docs]
 description = 'Build the documentation site into site/'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['sync']
 run = 'uv run --no-sync zensical build --clean'
 
 [tasks."docs:serve"]
 description = 'Serve the documentation with live reload'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['sync']
 run = 'uv run --no-sync zensical serve'
 
 [tasks.example]
 description = 'Run the AUTO demo "ab" and plot it'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 usage = 'flag "--show" help="Open the plots in a window, to zoom and inspect"'
 run = 'uv run --no-sync python examples/ab_demo.py ${usage_show:+--show}'
@@ -137,6 +151,7 @@ run = 'uv run --no-sync python examples/ab_demo.py ${usage_show:+--show}'
 # options (dev/PLAN.md section 6).
 [tasks."sym:short"]
 description = 'Symmetric rotor on short bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 usage = '''
 flag "--load <load>" help="Only this load F0* (default: 0.5 to 8)"
@@ -152,6 +167,7 @@ run = 'uv run --no-sync autowhirl run studies/sym-short.toml ${usage_load:+--loa
 
 [tasks."sym:long"]
 description = 'Symmetric rotor on long bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 usage = '''
 flag "--load <load>" help="Only this load F0* (default: 0.5 to 8)"
@@ -167,6 +183,7 @@ run = 'uv run --no-sync autowhirl run studies/sym-long.toml ${usage_load:+--load
 
 [tasks."sym:hybrid"]
 description = 'Symmetric rotor on hybrid bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 usage = '''
 flag "--load <load>" help="Only this load F0* (default: 0.5 to 8)"
@@ -180,8 +197,25 @@ flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
 run = 'uv run --no-sync autowhirl run studies/sym-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
+[tasks."sym:galerkin"]
+description = 'Symmetric rotor on Galerkin bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
+depends = ['build:auto', 'sync']
+usage = '''
+flag "--load <load>" help="Only this load F0* (default: 0.5 to 8)"
+flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
+flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
+flag "--sweep" help="Follow the orbits for all loads and unbalances (6 minutes)"
+flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load (1 minute)"
+flag "--contact" help="Add asperity contact"
+flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
+flag "--show" help="Open the plots in a window, to zoom and inspect"
+'''
+run = 'uv run --no-sync autowhirl run studies/sym-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+
 [tasks."mis:short"]
 description = 'Misaligned rotor on short bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 usage = '''
 flag "--load <load>" help="Only this load F0* (default: 0.5, 1 and 2)"
@@ -198,6 +232,7 @@ run = 'uv run --no-sync autowhirl run studies/mis-short.toml ${usage_load:+--loa
 
 [tasks."mis:long"]
 description = 'Misaligned rotor on long bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 usage = '''
 flag "--load <load>" help="Only this load F0* (default: 0.5, 1 and 2)"
@@ -214,6 +249,7 @@ run = 'uv run --no-sync autowhirl run studies/mis-long.toml ${usage_load:+--load
 
 [tasks."mis:hybrid"]
 description = 'Misaligned rotor on hybrid bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 usage = '''
 flag "--load <load>" help="Only this load F0* (default: 0.5, 1 and 2)"
@@ -228,24 +264,67 @@ flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
 run = 'uv run --no-sync autowhirl run studies/mis-hybrid.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
+[tasks."mis:galerkin"]
+description = 'Misaligned rotor on Galerkin bearings: Hopf points, orbits, bifurcations'
+shell = 'tools/limited.sh sh -o errexit -c'
+depends = ['build:auto', 'sync']
+usage = '''
+flag "--load <load>" help="Only this load F0* (default: 0.5, 1 and 2)"
+flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
+flag "--unbalance <unbalance>" help="Follow the orbits for this unbalance a*, such as 0.2"
+flag "--phase <phase>" help="Only this angle between the unbalances at both bearings, in degrees (default: 0 to 180)"
+flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (16 minutes)"
+flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (14 minutes)"
+flag "--contact" help="Add asperity contact"
+flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
+flag "--show" help="Open the plots in a window, to zoom and inspect"
+'''
+run = 'uv run --no-sync autowhirl run studies/mis-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+
+[tasks.bearings]
+description = 'Load capacity, stiffness and damping of all bearings'
+shell = 'tools/limited.sh sh -o errexit -c'
+depends = ['sync']
+usage = '''
+flag "--kappa <kappa>" help="Slenderness R/L (default: 0.5)"
+flag "--show" help="Open the plots in a window, to zoom and inspect"
+'''
+run = 'uv run --no-sync autowhirl bearings ${usage_kappa:+--kappa "$usage_kappa"} ${usage_show:+--show}'
+
 [tasks.accuracy]
 description = 'Settings study: how AUTO settings change the bifurcation speeds'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build:auto', 'sync']
 run = 'uv run --no-sync python studies/accuracy.py'
 
+[tasks."accuracy:galerkin"]
+description = 'Size study: how many harmonics the Galerkin bearing needs'
+shell = 'tools/limited.sh sh -o errexit -c'
+depends = ['build:auto', 'sync']
+run = [
+  'cmake --build "$BUILD_DIR" --target galerkin-sizes',
+  'uv run --no-sync python studies/galerkin_size.py',
+]
+
 [tasks.bench]
 description = 'Time the kernels, and report their compile time and code size'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build']
 run = 'bash tools/bench.sh'
 
 [tasks."docs:figures"]
 description = 'Run the example and the models, and update their diagrams in the documentation'
+shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['example']
 run = [
   'cp build/example/plots/ab*.png docs/numerics/auto/figures/',
   '''
+  uv run --no-sync autowhirl bearings
+  for plot in capacity stiffness damping; do
+    cp "build/bearings/kappa=0.5/plots/$plot.png" "docs/results/figures/bearings-$plot.png"
+  done
   figures=docs/results/symmetric/figures
-  for bearing in short long hybrid; do
+  for bearing in short long hybrid galerkin; do
     study=studies/sym-$bearing.toml
     uv run --no-sync autowhirl run "$study"
     uv run --no-sync autowhirl run "$study" --sweep
@@ -278,7 +357,7 @@ run = [
   for load in 0.5 1 2; do
     cp "build/mis-short/plots/overview_load=$load.png" "$figures/short-overview-$load.png"
   done
-  for bearing in short long hybrid; do
+  for bearing in short long hybrid galerkin; do
     study=studies/mis-$bearing.toml
     uv run --no-sync autowhirl run "$study"
     uv run --no-sync autowhirl run "$study" --sweep --contact
@@ -287,12 +366,12 @@ run = [
       cp "build/mis-$bearing-contact/plots/overview_load=$load.png" "$figures/$bearing-contact-overview-$load.png"
     done
   done
-  for bearing in long hybrid; do
+  for bearing in long hybrid galerkin; do
     uv run --no-sync autowhirl run "studies/mis-$bearing.toml" --map 2 --phase 90 --contact
   done
   for plot in map onset; do
     cp "build/mis-short/map_load=2_phase=90_kappa=0.5/plots/$plot.png" "$figures/short-$plot.png"
-    for bearing in long hybrid; do
+    for bearing in long hybrid galerkin; do
       cp "build/mis-$bearing-contact/map_load=2_phase=90_kappa=0.5/plots/$plot.png" "$figures/$bearing-$plot.png"
     done
   done
@@ -328,8 +407,11 @@ run = [
   'mise run sym:short',
   'mise run sym:long',
   'mise run sym:hybrid --contact',
+  'mise run sym:galerkin --contact',
   'mise run mis:short',
   'mise run mis:long',
   'mise run mis:hybrid --contact',
+  'mise run mis:galerkin --contact',
+  'mise run bearings',
   'mise run docs',
 ]

@@ -10,12 +10,15 @@ per combination:
 | [Symmetric](../theory/rotors/symmetric.md) | [Short](../theory/bearings/short.md) | [Equilibria, whirl, period doubling and the influence of load and unbalance](symmetric/short.md) | `mise run sym:short` |
 | Symmetric | [Long](../theory/bearings/long.md) | [The same cases on long bearings](symmetric/long.md) | `mise run sym:long` |
 | Symmetric | [Hybrid](../theory/bearings/hybrid.md) | [The same cases on hybrid bearings](symmetric/hybrid.md) | `mise run sym:hybrid` |
+| Symmetric | [Galerkin](../theory/bearings/galerkin.md) | [The same cases on bearings of finite length](symmetric/galerkin.md) | `mise run sym:galerkin` |
 | [Misaligned](../theory/rotors/misaligned.md) | Short | [Cylindrical and conical whirl, and the influence of the phase between two unbalances](misaligned/short.md) | `mise run mis:short` |
 | Misaligned | Long | [The same cases on long bearings](misaligned/long.md) | `mise run mis:long` |
 | Misaligned | Hybrid | [The same cases on hybrid bearings](misaligned/hybrid.md) | `mise run mis:hybrid` |
+| Misaligned | Galerkin | [The same cases on bearings of finite length](misaligned/galerkin.md) | `mise run mis:galerkin` |
 
-[Comparison of the bearings](symmetric/comparison.md) shows what the choice of the
-bearing model changes for the symmetric rotor. Each page also contains results with
+[Load, stiffness and damping of the bearings](bearings.md) compares the bearing models
+without a rotor, and [Comparison of the bearings](symmetric/comparison.md) shows what the
+choice of the bearing model changes for the symmetric rotor. Each page also contains results with
 [asperity contact](../theory/bearings/contact.md).
 
 The accuracy of the calculations is treated in

@@ -8,9 +8,9 @@ Bifurcation analysis of rigid rotors on journal bearings with
 - **Python** (`autowhirl`) prepares and runs AUTO, reads its output and
   post-processes the results.
 
-The models covered are analytical short, long and hybrid journal bearings
-with asperity contact, on a symmetric or misaligned rigid rotor, and later a
-finite bearing solved with Galerkin's method. Every model is documented with
+The models covered are analytical short, long and hybrid journal bearings, and a
+bearing of finite length solved with Galerkin's method, all with optional asperity contact,
+on a symmetric or misaligned rigid rotor. Every model is documented with
 its equations before it is implemented.
 
 ## Quick start
@@ -33,10 +33,11 @@ for a rotor on short bearings. To work on autowhirl itself, see
 ## Status
 
 The [symmetric rotor](theory/rotors/symmetric.md) on
-[short](theory/bearings/short.md), [long](theory/bearings/long.md) and
-[hybrid bearings](theory/bearings/hybrid.md) is implemented, with optional
+[short](theory/bearings/short.md), [long](theory/bearings/long.md),
+[hybrid](theory/bearings/hybrid.md) and
+[Galerkin bearings](theory/bearings/galerkin.md) is implemented, with optional
 [asperity contact](theory/bearings/contact.md) and with analytical derivatives for
 AUTO, and so is the [misaligned rotor](theory/rotors/misaligned.md), whose two
 journals move independently. The [results](results/index.md) show how the motion
 depends on speed, load and unbalance, up to cascades of period doublings and
-stability maps. A finite bearing is the next step.
+stability maps. Quasi-periodic and chaotic motions are the next step.

@@ -19,8 +19,9 @@ lazy from mlpyqtgraph.axes import Axis2D
 lazy from pyqtgraph.Qt import QtWidgets
 
 from autowhirl.branch import Branch, SpecialPoint
+from autowhirl.characteristics import Characteristics, characteristics
 from autowhirl.curves import StabilityMap
-from autowhirl.models import MODELS
+from autowhirl.models import BEARINGS, MODELS
 from autowhirl.modes import mode_name
 from autowhirl.study import Result, Run, same_place
 
@@ -47,6 +48,8 @@ _LINES = frozendict(
 _SIZE = (1000, 600)
 _LEGEND_HEIGHT = 30
 _SPEED = 'Speed Ω*'
+_ECCENTRICITY = 'Eccentricity ratio ε'
+_BEARING_PANEL = (450, 330)
 _COLUMNS = 4  # panels next to each other
 _STABLE_COLOR = (215, 215, 215)
 _PANEL = 300  # size of a panel in pixels
@@ -151,7 +154,7 @@ def equilibria(results: Sequence[Result]) -> pg.GraphicsLayoutWidget:
     """
     figure = bifurcation_diagram(
         [result.branches[0] for result in results],
-        {'eccentricity': 'Eccentricity ratio ε'},
+        {'eccentricity': _ECCENTRICITY},
         xlabel=_SPEED,
         names=[f'F₀* = {result.case.load:g}' for result in results],
     )
@@ -294,6 +297,79 @@ def stability_map(result: StabilityMap) -> pg.GraphicsLayoutWidget:
     return figure
 
 
+def bearing_figures(kappa: float) -> dict[str, pg.GraphicsLayoutWidget]:
+    """Compare the steady state of all bearings, for one slenderness.
+
+    The figures show the load capacity with the path of the equilibrium, the
+    stiffness and the damping coefficients (thesis figs. 5.16 to 5.18).
+    """
+    eccentricities = np.linspace(0.002, 0.97, 485)
+    bearings = {
+        name.capitalize(): characteristics(bearing, eccentricities, kappa)
+        for bearing, name in BEARINGS.items()
+    }
+    capacity = _new_figure(2 * _BEARING_PANEL[0], _BEARING_PANEL[1])
+    legend = _add_legend(capacity, row=0, colspan=2)
+    axis = _new_axis(_ECCENTRICITY, 'Load capacity F*')
+    equilibrium = _new_axis('ε<sub>x</sub>', 'ε<sub>y</sub>')
+    for name, values in bearings.items():
+        axis.add(eccentricities, values.load)
+        legend.addItem(axis.listDataItems()[-1], name)
+        equilibrium.add(*values.position.T)
+    equilibrium.add(*_circle(), color='k', width=1)
+    equilibrium.getViewBox().setAspectLocked()
+    equilibrium.getViewBox().setRange(xRange=(0, 1), yRange=(-1, 0))
+    _set_logarithmic(axis)
+    capacity.ci.addItem(axis, row=1, col=0)
+    capacity.ci.addItem(equilibrium, row=1, col=1)
+    return {
+        'capacity': capacity,
+        'stiffness': _coefficients(eccentricities, bearings, 'stiffness', 'k'),
+        'damping': _coefficients(eccentricities, bearings, 'damping', 'b'),
+    }
+
+
+def _coefficients(
+    eccentricities: npt.NDArray[np.float64],
+    bearings: Mapping[str, Characteristics],
+    quantity: str,
+    symbol: str,
+) -> pg.GraphicsLayoutWidget:
+    """Draw the magnitude of four coefficients, dashed where negative."""
+    figure = _new_figure(*(2 * size for size in _BEARING_PANEL))
+    legend = _add_legend(figure, row=0, colspan=2)
+    for (i, row), (j, column) in itertools.product(
+        enumerate('xy'), enumerate('xy')
+    ):
+        axis = _new_axis(
+            _ECCENTRICITY,
+            f'{quantity.capitalize()} |{symbol}<sub>{row}{column}</sub>*|',
+        )
+        for number, (name, values) in enumerate(bearings.items()):
+            curve = getattr(values, quantity)[:, i, j]
+            for style, sign in (('-', 1), ('--', -1)):
+                axis.add(
+                    eccentricities,
+                    np.where(sign * curve > 0, np.abs(curve), np.nan),
+                    style=style,
+                    color=axis.get_line_color(number),
+                )
+            if i == j == 0:
+                legend.addItem(axis.listDataItems()[-2], name)
+        if i == j == 0:
+            axis.add(np.empty(0), np.empty(0), style='--', color='k')
+            legend.addItem(axis.listDataItems()[-1], 'Negative')
+        _set_logarithmic(axis)
+        figure.ci.addItem(axis, row=1 + i, col=j)
+    return figure
+
+
+def _set_logarithmic(axis: Axis2D) -> None:
+    """Use a logarithmic vertical axis from 0.1 to 100, as in the thesis."""
+    axis.setLogMode(y=True)
+    axis.getViewBox().setRange(xRange=(0, 1), yRange=(-1, 2))
+
+
 def _orbits(
     runs: Mapping[int, Run],
     draw: Callable[[Axis2D, npt.NDArray[np.float64], int], None],
@@ -302,7 +378,7 @@ def _orbits(
     shown: list[SpecialPoint] = []
     panels = []
     for i, run in runs.items():
-        for point in run.points('PD', 'TR', 'LP', 'BP', 'UZ'):
+        for point in run.points('PD', 'TR', 'LP', 'BP', 'UZ', 'MX'):
             # A doubled branch begins and ends at a point of its parent.
             if not any(same_place(point, other) for other in shown):
                 shown.append(point)

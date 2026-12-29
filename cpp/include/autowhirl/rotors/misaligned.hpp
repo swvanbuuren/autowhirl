@@ -113,7 +113,7 @@ struct MisalignedRotor {
 private:
   // eq:misaligned-rotor-unbalance for the unbalance and speed 1.
   template <class T> struct Directions {
-    bearings::Vector<T> first, second;
+    bearings::Vector<T> first{}, second{};
   };
   template <class T>
   static Directions<T> directions(std::span<const T, ndim> u, const T &angle) {

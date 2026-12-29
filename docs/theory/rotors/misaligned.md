@@ -6,8 +6,9 @@ make the same motion. This page extends the
 for two journals, splits them into a cylindrical and a conical motion, and derives
 the autonomous form for AUTO-07p with its derivatives. The motion that follows
 from the equations is shown in the results for
-[short](../../results/misaligned/short.md), [long](../../results/misaligned/long.md) and
-[hybrid bearings](../../results/misaligned/hybrid.md).
+[short](../../results/misaligned/short.md), [long](../../results/misaligned/long.md),
+[hybrid](../../results/misaligned/hybrid.md) and
+[Galerkin bearings](../../results/misaligned/galerkin.md).
 
 ## Assumptions
 
@@ -21,9 +22,8 @@ from the equations is shown in the results for
   \(\ell\). The displacement of each journal is therefore linear in the angles.
 - Within one bearing the journal is treated as parallel to the bearing axis. The film
   force follows from the eccentricity in the middle of the bearing, and the moment of
-  the film pressure is neglected. This is justified for \(\ell \gg L\): the
-  eccentricity varies over the length of a bearing by only \(L/\ell\) of the
-  difference between the two journals.
+  the film pressure is neglected. This is justified for \(\ell \gg L\) and a journal
+  that is not close to the wall ([below](#tilt-within-a-bearing)).
 - The unbalance consists of two equal parts, one in the plane of each bearing, with an
   angle \(\alpha\) between them.
 - The load \(F_0\), including the weight, acts midway between the bearings in the
@@ -35,7 +35,8 @@ Let \(\boldsymbol\varepsilon_1\) and \(\boldsymbol\varepsilon_2\) be the eccentr
 vectors of the journals, and \(\boldsymbol F^*_1\) and \(\boldsymbol F^*_2\) the forces
 that the bearings exert on them. Each depends only on the motion of its own journal,
 for example as for the [short](../bearings/short.md#force), the
-[long](../bearings/long.md#force) or the [hybrid bearing](../bearings/hybrid.md#force),
+[long](../bearings/long.md#force), the [hybrid](../bearings/hybrid.md#force) or the
+[Galerkin bearing](../bearings/galerkin.md#force),
 with the force of the [asperity contact](../bearings/contact.md#force) added to it. The
 motion of the rotor is the sum of two parts:
 
@@ -161,6 +162,31 @@ forces of the two bearings on \(\boldsymbol\delta\) and \(-\boldsymbol\delta\) d
 cancel, which leaves a cylindrical motion with twice the frequency. Its amplitude is of the
 order \(\lVert\boldsymbol\delta\rVert^2\), so that \(\chi \to 1\) only for a small
 motion.
+
+### Tilt within a bearing
+
+The eccentricity varies over the length of a bearing by \(2\boldsymbol\delta/\beta\). In the
+work of the film forces on the tilt, the moment \(\boldsymbol M^*\) of the pressure in
+the direction of the displacement, divided by \(L\), acts together with the force as
+\(\boldsymbol F^* + 2\boldsymbol M^*/\beta\). The table gives the change
+of this sum with respect to the force of an aligned journal, relative to that force, from a
+finite-difference solution of the [Reynolds equation](../reynolds.md#governing-equation)
+with this film. It holds for \(\beta = 10\), \(\kappa = \tfrac12\) and resting journals, which
+are displaced along the same line by \(\varepsilon\) and \(\varepsilon - 2\delta\):
+
+| Bearing 1, \(\varepsilon\) | \(\delta = 0.1\) | \(\delta = \varepsilon\) |
+|---|---|---|
+| 0.3 | 0.0006 | 0.0023 |
+| 0.5 | 0.0007 | 0.0063 |
+| 0.7 | 0.0012 | 0.024 |
+| 0.8 | 0.0021 | 0.066 |
+| 0.9 | 0.0060 | 0.59 |
+
+The second column has journals with opposite displacements, as in a purely conical motion. For
+small motions, and thus for the Hopf points, the assumption has no visible influence. The
+force on a journal in a large conical motion is underestimated by more than
+5% from \(\varepsilon \approx 0.8\), because one end of the journal comes closer to the wall
+than its middle.
 
 ## AUTO form
 
@@ -288,14 +314,14 @@ The table gives the Hopf points of the conical motion, from the eigenvalues of
 \(\eqref{eq:misaligned-rotor-dfdu}\) without AUTO, for \(g = 2.0725\),
 \(\gamma = 0.01036\) and \(\kappa = \tfrac12\):
 
-| Conical, \(F_0^*\) | Short: \(\Omega^*\) | \(\omega^*/\Omega^*\) | Long: \(\Omega^*\) | \(\omega^*/\Omega^*\) | Hybrid: \(\Omega^*\) | \(\omega^*/\Omega^*\) |
-|---|---|---|---|---|---|---|
-| 0.5 | 4.01560 | 0.5005 | 2.84412 | 0.4999 | 3.69936 | 0.5007 |
-| 1 | 4.00012 | 0.5018 | 2.84671 | 0.4996 | 3.67732 | 0.5026 |
-| 2 | 3.94630 | 0.5065 | 2.85696 | 0.4984 | 3.60560 | 0.5086 |
-| 4 | 3.81504 | 0.5173 | 2.89616 | 0.4938 | 3.46235 | 0.5188 |
-| 8 | 3.69766 | 0.5210 | 3.03025 | 0.4791 | 3.39533 | 0.5135 |
-| 20 | 4.01214 | 0.4653 | 3.55879 | 0.4318 | 3.86935 | 0.4402 |
+| Conical, \(F_0^*\) | Short: \(\Omega^*\) | \(\omega^*/\Omega^*\) | Long: \(\Omega^*\) | \(\omega^*/\Omega^*\) | Hybrid: \(\Omega^*\) | \(\omega^*/\Omega^*\) | Galerkin: \(\Omega^*\) | \(\omega^*/\Omega^*\) |
+|---|---|---|---|---|---|---|---|---|
+| 0.5 | 4.01560 | 0.5005 | 2.84412 | 0.4999 | 3.69936 | 0.5007 | 3.69833 | 0.5002 |
+| 1 | 4.00012 | 0.5018 | 2.84671 | 0.4996 | 3.67732 | 0.5026 | 3.68778 | 0.5009 |
+| 2 | 3.94630 | 0.5065 | 2.85696 | 0.4984 | 3.60560 | 0.5086 | 3.65774 | 0.5021 |
+| 4 | 3.81504 | 0.5173 | 2.89616 | 0.4938 | 3.46235 | 0.5188 | 3.63607 | 0.4978 |
+| 8 | 3.69766 | 0.5210 | 3.03025 | 0.4791 | 3.39533 | 0.5135 | 3.81888 | 0.4649 |
+| 20 | 4.01214 | 0.4653 | 3.55879 | 0.4318 | 3.86935 | 0.4402 | 4.99608 | 0.3516 |
 
 For every load in the table the [cylindrical motion](symmetric.md#equilibrium-and-its-stability)
 becomes unstable first. The conical Hopf point then lies on an equilibrium that is

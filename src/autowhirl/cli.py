@@ -16,9 +16,11 @@ from pathlib import Path
 lazy import pyqtgraph as pg
 
 from autowhirl.auto import AutoError, find_executable
+from autowhirl.characteristics import characteristics
 from autowhirl.curves import calculate_map, read_map
-from autowhirl.models import MODELS
+from autowhirl.models import BEARINGS, MODELS
 from autowhirl.plotting import (
+    bearing_figures,
     case_figures,
     equilibria,
     map_figures,
@@ -87,13 +89,21 @@ def _parser() -> argparse.ArgumentParser:
     )
     run.set_defaults(command=_run)
 
+    bearings = commands.add_parser(
+        'bearings', help='compare load, stiffness and damping of the bearings'
+    )
+    bearings.add_argument(
+        '--kappa', type=float, default=0.5, help='slenderness R/L'
+    )
+    bearings.set_defaults(command=_bearings)
+
     plot = commands.add_parser('plot', help='plot stored results again')
     plot.add_argument(
         'result', type=Path, help='directory of one case, or of a whole study'
     )
     plot.set_defaults(command=_plot)
 
-    for command in (run, plot):
+    for command in (run, bearings, plot):
         command.add_argument(
             '--show', action='store_true', help='open the plots in a window'
         )
@@ -236,6 +246,21 @@ def _report(result: Result) -> None:
                 f'{point.values["speed"]:10.5f} '
                 f'{point.values["eccentricity"]:9.5f}'
             )
+
+
+def _bearings(args: argparse.Namespace) -> None:
+    eccentricities = (0.1, 0.3, 0.5, 0.7, 0.9)
+    print(
+        'Load capacity for eccentricity', *(f'{e:9g}' for e in eccentricities)
+    )
+    for bearing in BEARINGS:
+        load = characteristics(bearing, eccentricities, args.kappa).load
+        print(f'{bearing:30}', *(f'{value:9.4f}' for value in load))
+    _finish(
+        bearing_figures(args.kappa),
+        OUTPUT / 'bearings' / f'kappa={args.kappa:g}',
+        show_figures=args.show,
+    )
 
 
 def _plot(args: argparse.Namespace) -> None:

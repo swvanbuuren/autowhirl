@@ -7,10 +7,14 @@ with published values and with the tables on the pages.
 
 import math
 from collections.abc import Callable
+from functools import cache
 from typing import NamedTuple
 
 import numpy as np
 import numpy.typing as npt
+from scipy.optimize import brentq
+from scipy.sparse import diags_array, eye_array, kron, sparray
+from scipy.sparse.linalg import spsolve
 
 type Array = npt.NDArray[np.float64]
 type Force = Callable[[Array, Array, float, float], Array]
@@ -486,7 +490,356 @@ def mean_impedances(position: Array, kappa: float) -> tuple[Array, Array]:
     return short, long
 
 
+@cache
+def axial_eigenvalues(count: int) -> tuple[Array, Array]:
+    """Return beta^2 and s^2 of eq:galerkin-axial."""
+    x, weights = np.polynomial.legendre.leggauss(2 * count + 2)
+    z, weights = x / 2, weights / 2
+    even = z[:, None] ** (2 * np.arange(count))
+    shape = (0.25 - z[:, None] ** 2) * even
+    slope = (
+        -2 * z[:, None] * even
+        + (0.25 - z[:, None] ** 2)
+        * np.array([2 * j * z ** max(2 * j - 1, 0) for j in range(count)]).T
+    )
+    mass = np.linalg.cholesky(shape.T * weights @ shape)
+    inverse = np.linalg.inv(mass)
+    values, vectors = np.linalg.eigh(
+        inverse @ (slope.T * weights @ slope) @ inverse.T
+    )
+    return values, (vectors.T @ inverse @ (weights @ shape)) ** 2
+
+
+# Harmonics N and axial functions M. The error is below 1e-4 for eccentricity
+# ratios up to 0.9 and kappa = 1/2.
+SIZE = (24, 4)
+
+
+def galerkin_operator(eccentricity: float, order: int) -> tuple[Array, Array]:
+    """Return g u' + 2 g' u of cos(n x) and of sin(n x), in columns.
+
+    The rows are the coefficients of sin and of cos (eq:galerkin-operator).
+    """
+    e = eccentricity
+    of_cosine = np.zeros((order + 2, order + 1))
+    of_sine = np.zeros((order + 2, order + 1))
+    for n in range(order + 1):
+        for row, value in (
+            (n, -n),
+            (n + 1, e * (n / 2 + 1)),
+            (n - 1, e * (n / 2 - 1)),
+        ):
+            # sin(-x) = -sin(x) and cos(-x) = cos(x)
+            of_cosine[abs(row), n] += value if row >= 0 else -value
+            of_sine[abs(row), n] -= value
+    of_cosine[0] = 0
+    return of_cosine, of_sine
+
+
+def galerkin_coefficients(
+    eccentricity: float, kappa: float, size: tuple[int, int]
+) -> tuple[Array, Array]:
+    """Return the coefficients of C and S (eq:galerkin-mean-pressure).
+
+    The systems are solved without using their structure.
+    """
+    order, modes = size
+    d = (1 - eccentricity) * (1 + eccentricity)
+    of_cosine, of_sine = galerkin_operator(eccentricity, order)
+    norm = np.ones(order + 2)
+    norm[0] = 2
+    even = of_cosine.T @ of_cosine
+    odd = (of_sine.T * norm @ of_sine)[1:, 1:]
+    even_right, odd_right = np.zeros(order + 1), np.zeros(order)
+    even_right[:2] = -2 * eccentricity, 1
+    odd_right[0] = math.sqrt(d)
+    cosine, sine = np.zeros((2, order + 1))
+    for beta2, s2 in zip(*axial_eigenvalues(modes), strict=True):
+        shift = kappa**2 * beta2 * d
+        scale = -2 * s2 / d**2
+        cosine += scale * np.linalg.solve(
+            even + shift * np.diag(norm[:-1]), even_right
+        )
+        sine[1:] += scale * np.linalg.solve(
+            odd + shift * np.eye(order), odd_right
+        )
+    return cosine, sine
+
+
+@cache
+def circle(order: int) -> tuple[Array, Array, Array]:
+    """Return angles around the circle, with cos(n x) and sin(n x) in rows."""
+    # Not from 0, where a journal at rest has a zero.
+    angle = np.linspace(-1, 2 * math.pi - 1, 1441)
+    products = np.outer(angle, np.arange(order + 1))
+    return angle, np.cos(products), np.sin(products)
+
+
+def positive_range(cosine: Array, sine: Array) -> tuple[float, float]:
+    """Return where a Fourier series is positive, from its only two zeros."""
+    n = np.arange(cosine.size)
+    grid, cosines, sines = circle(cosine.size - 1)
+    values = cosines @ cosine + sines @ sine
+    before = np.flatnonzero((values[:-1] > 0) != (values[1:] > 0))
+    if before.size != 2:
+        message = f'{before.size} zeros instead of 2'
+        raise ValueError(message)
+    zeros = grid[before]
+    for _ in range(5):
+        c, s = np.cos(np.outer(zeros, n)), np.sin(np.outer(zeros, n))
+        zeros = zeros - (c @ cosine + s @ sine) / (
+            c @ (n * sine) - s @ (n * cosine)
+        )
+    if values[before[0]] > 0:
+        return float(zeros[1]) - 2 * math.pi, float(zeros[0])
+    return float(zeros[0]), float(zeros[1])
+
+
+def boundary_errors(
+    eccentricity: float, alpha: float, kappa: float, size: tuple[int, int]
+) -> list[float]:
+    """Return the errors of eq:galerkin-start and of 3 steps of Halley."""
+    cosine, sine = galerkin_coefficients(eccentricity, kappa, size)
+    cosine, sine = math.cos(alpha) * cosine, math.sin(alpha) * sine
+    exact = np.array(positive_range(cosine, sine))
+    n = np.arange(cosine.size)
+    theta = alpha + np.array([1, 3]) * math.pi / 2
+    root = math.sqrt(1 - eccentricity**2)
+    angle = np.arctan2(root * np.sin(theta), np.cos(theta) + eccentricity)
+    errors = []
+    for _ in range(4):
+        errors.append(np.abs(np.angle(np.exp(1j * (angle - exact)))).max())
+        c, s = np.cos(np.outer(angle, n)), np.sin(np.outer(angle, n))
+        u = c @ cosine + s @ sine
+        u_1 = c @ (n * sine) - s @ (n * cosine)
+        u_2 = -c @ (n**2 * cosine) - s @ (n**2 * sine)
+        # Half the step of eq:galerkin-halley.
+        angle = angle - 2 * np.arctan(u * u_1 / (2 * u_1**2 - u * u_2))
+    return errors
+
+
+def harmonic_integrals(low: float, high: float, order: int) -> Array:
+    """Integrate cos(n x) and sin(n x), in columns, for n from -1 to order."""
+    n = np.arange(-1, order + 1)
+    divisor = np.where(n == 0, 1, n)
+
+    def primitive(x: float) -> Array:
+        return np.column_stack(
+            (
+                np.where(n == 0, x, np.sin(n * x) / divisor),
+                np.where(n == 0, 0, -np.cos(n * x) / divisor),
+            )
+        )
+
+    return primitive(high) - primitive(low)
+
+
+def galerkin_matrix(
+    eccentricity: float,
+    alpha: float | None,
+    kappa: float,
+    size: tuple[int, int] = SIZE,
+) -> Array:
+    """Return the matrix M of eq:galerkin-force.
+
+    alpha is the angle from the eccentricity to the squeeze velocity. Without
+    it, half of the full film is the value at rest.
+    """
+    e = eccentricity
+    d = (1 - e) * (1 + e)
+    cosine, sine = galerkin_coefficients(e, kappa, size)
+    if alpha is None:
+        integrals = harmonic_integrals(0, 2 * math.pi, cosine.shape[-1]) / 2
+    else:
+        integrals = harmonic_integrals(
+            *positive_range(math.cos(alpha) * cosine, math.sin(alpha) * sine),
+            cosine.size,
+        )
+    # Products with cos(x) and sin(x) as sums of harmonics.
+    below, same, above = integrals[:-2], integrals[1:-1], integrals[2:]
+    cos_c, cos_s = ((above + below) / 2).T
+    sin_c, sin_s = (
+        (above[:, 1] - below[:, 1]) / 2,
+        (below[:, 0] - above[:, 0]) / 2,
+    )
+    root = math.sqrt(d)
+    return (
+        3
+        * root
+        * np.array(
+            [
+                [
+                    cosine @ (cos_c - e * same[:, 0]),
+                    sine @ (cos_s - e * same[:, 1]),
+                ],
+                [root * cosine @ sin_c, root * sine @ sin_s],
+            ]
+        )
+    )
+
+
+def galerkin_force(
+    position: Array,
+    squeeze: Array,
+    kappa: float,
+    size: tuple[int, int] = SIZE,
+) -> Array:
+    """Return eq:galerkin-force along x and y."""
+    along = position / math.hypot(*position)
+    frame = np.column_stack((along, ROTATE @ along))
+    v = frame.T @ squeeze
+    alpha = math.atan2(v[1], v[0])
+    matrix = galerkin_matrix(math.hypot(*position), alpha, kappa, size)
+    return frame @ matrix @ v
+
+
+def galerkin_partials(
+    position: Array, squeeze: Array, kappa: float
+) -> tuple[Array, Array, Array]:
+    """Return the force and its derivatives for position and velocity.
+
+    That for the velocity is the matrix of eq:galerkin-force; the other one is a
+    central difference, whose error is about 1e-9.
+    """
+    along = position / math.hypot(*position)
+    frame = np.column_stack((along, ROTATE @ along))
+    v = frame.T @ squeeze
+    matrix = galerkin_matrix(
+        math.hypot(*position), math.atan2(v[1], v[0]), kappa
+    )
+    step = 1e-5
+    by_position = np.column_stack(
+        [
+            (
+                galerkin_force(position + step * unit, squeeze, kappa)
+                - galerkin_force(position - step * unit, squeeze, kappa)
+            )
+            / (2 * step)
+            for unit in np.eye(2)
+        ]
+    )
+    return (
+        frame @ matrix @ v,
+        by_position,
+        frame @ matrix @ frame.T,
+    )
+
+
+def thesis_coefficients(
+    eccentricity: float, kappa: float, size: tuple[int, int]
+) -> tuple[Array, Array]:
+    """Return the coefficients of thesis eq. 4.28, one row per axial mode.
+
+    The harmonics are those of theta, up to `order`, and the axial functions
+    cos(beta z). The matrices are thesis eq. 4.31 with Psi = 0.
+    """
+    order, modes = size
+    e = eccentricity
+    n = np.arange(order + 1)
+    film = np.zeros(2 * order + 4)
+    film[:4] = 2 + 3 * e**2, 3 * e + 0.75 * e**3, 1.5 * e**2, 0.25 * e**3
+    near = film[np.abs(n[:, None] - n)]
+    far = film[n[:, None] + n]
+    stiffness = np.outer(n, n)
+    cosine, sine = np.zeros((2, modes, order + 1))
+    for m in range(modes):
+        beta = math.pi * (2 * m + 1)
+        right = np.zeros(order + 1)
+        right[1] = -16 * (-1) ** m / beta
+        cosine[m] = np.linalg.solve(
+            stiffness * (near - far) + (kappa * beta) ** 2 * (near + far),
+            right,
+        )
+        sine[m, 1:] = np.linalg.solve(
+            (stiffness * (near + far) + (kappa * beta) ** 2 * (near - far))[
+                1:, 1:
+            ],
+            right[1:],
+        )
+    return cosine, sine
+
+
+def thesis_force(
+    eccentricity: float,
+    alpha: float,
+    kappa: float,
+    size: tuple[int, int],
+    sections: int | None = None,
+) -> Array:
+    """Return the force of the ansatz of the thesis at squeeze velocity 1.
+
+    The components are those along and across the eccentricity. The pressure
+    boundaries are the zeros of the mean pressure over the length, or with
+    `sections` those of the pressure in this number of cross-sections.
+    """
+    cosine, sine = thesis_coefficients(eccentricity, kappa, size)
+    cosine, sine = math.cos(alpha) * cosine, math.sin(alpha) * sine
+    beta = math.pi * (2 * np.arange(size[1]) + 1)
+    if sections is None:
+        shapes = [(1.0, 2 * (-1) ** np.arange(size[1]) / beta)]
+    else:
+        x, weights = np.polynomial.legendre.leggauss(sections)
+        shapes = [
+            (w / 2, np.cos(beta * (node + 1) / 4))
+            for node, w in zip(x, weights, strict=True)
+        ]
+    force = np.zeros(2)
+    for weight, shape in shapes:
+        c, s = shape @ cosine, shape @ sine
+        integrals = harmonic_integrals(*positive_range(c, s), cosine.shape[-1])
+        below, above = integrals[:-2], integrals[2:]
+        force += weight * np.array(
+            [
+                c @ (above + below)[:, 0] + s @ (above + below)[:, 1],
+                c @ (above - below)[:, 1] + s @ (below - above)[:, 0],
+            ]
+        )
+    return 1.5 * force
+
+
 CONTACT_FIT = {1.5: (3.851, 0.478, 1.123), 2.5: (23.375, 0.454, 1.563)}
+
+
+def tilted_force(eccentricity: float, tilt: float) -> Array:
+    """Return the force and the moment of a tilted journal at rest.
+
+    The eccentricity ratio varies by `tilt` over the length of the bearing. The
+    finite differences cover the whole length, for kappa = 1/2 and the speed 1.
+    """
+    around, along = 240, 48
+    step = 2 * math.pi / around
+    theta = np.linspace(0, 2 * math.pi, around, endpoint=False)[:, None]
+    faces = np.linspace(-0.5, 0.5, along + 1)
+    z = (faces[1:] + faces[:-1]) / 2
+
+    def mobility(x: Array, y: Array) -> sparray:
+        return diags_array(
+            ((1 + (eccentricity + tilt * y) * np.cos(x)) ** 3).ravel()
+        )
+
+    # The gradients between the points: around the circle, and from end to end,
+    # where the pressure is zero at half a step from the first and last point.
+    turn = diags_array(
+        (1.0, 1.0), offsets=(1, 1 - around), shape=(around, around)
+    )
+    by_theta = kron(turn - eye_array(around), eye_array(along)) / step
+    by_z = diags_array((1.0, -1.0), offsets=(0, -1), shape=(along + 1, along))
+    # With kappa = 1/2.
+    by_z = kron(eye_array(around), by_z) * along / 2
+    ends = np.ones(along + 1)
+    ends[[0, -1]] = 2
+    matrix = (
+        by_theta.T @ mobility(theta + step / 2, z) @ by_theta
+        + by_z.T
+        @ mobility(theta, faces)
+        @ diags_array(np.tile(ends, around))
+        @ by_z
+    )
+    right = (eccentricity + tilt * z) * np.sin(theta)
+    pressure = np.maximum(spsolve(matrix.tocsc(), right.ravel()), 0)
+    line = 3 * step / along * pressure.reshape(around, along)
+    directions = np.hstack((np.cos(theta), np.sin(theta)))
+    return np.array([line.sum(1) @ directions, line @ z @ directions])
 
 
 def height_integral(distance: float, power: float) -> float:
@@ -551,7 +904,12 @@ def rotor_hopf(
             position = np.array([0.0, -e])
             return partials(position, -speed / 2 * ROTATE @ position)[0]
 
-        e = bisect(lambda e: math.hypot(*fluid(e)) - load / 2, 1e-9, 1 - 1e-9)
+        e = brentq(
+            lambda e: math.log(2 * math.hypot(*fluid(e)) / load),
+            1e-4,
+            1 - 1e-4,
+            xtol=1e-14,
+        )
         across, along = fluid(e)
         turn = math.atan2(across, along)
         position = e * np.array([math.sin(turn), -math.cos(turn)])
@@ -570,7 +928,7 @@ def rotor_hopf(
     def growth(speed: float) -> float:
         return max(v.real for v in state(speed)[1] if v.imag > 0)
 
-    speed = bisect(growth, low, high)
+    speed = brentq(growth, low, high, xtol=1e-11)
     position, values = state(speed)
     whirl = max((v for v in values if v.imag > 0), key=lambda v: v.real).imag
     return speed, math.hypot(*position), whirl

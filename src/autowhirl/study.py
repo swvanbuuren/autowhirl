@@ -315,7 +315,10 @@ class Study(BaseModel):
     @property
     def stop_eccentricity(self) -> float:
         """Eccentricity ratio at which a calculation stops."""
-        return (self.contact or self).largest_eccentricity
+        return min(
+            (self.contact or self).largest_eccentricity,
+            MODELS[self.model].largest_eccentricity,
+        )
 
     def cases(self) -> list[Case]:
         """Return all combinations of load, unbalance and phase.

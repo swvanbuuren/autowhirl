@@ -78,4 +78,11 @@ def test_kernels_call_only_elementary_functions(functions):
         for m in map(RELOCATION.search, lines)
         if m
     }
-    assert called - set(functions) == {'atan2', 'exp', 'sincos', 'sqrt'}
+    # memset: arrays start with zeros, which costs the Galerkin bearing 3%.
+    assert called - set(functions) == {
+        'atan2',
+        'exp',
+        'memset',
+        'sincos',
+        'sqrt',
+    }

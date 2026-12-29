@@ -26,9 +26,6 @@ programs and a pybind11 module), Python for everything else.
   about the method in `docs/numerics/`) shows and discusses them, each with the
   `mise run` command that reproduces it (`documentation` skill). Theory pages
   hold no results of AUTO.
-- `archive/` holds the 2014 code and results. It is git-ignored and
-  read-only: use it as reference, never import from it or edit it. Tests use
-  data extracted into `tests/reference/`.
 - The Galerkin bearing is derived from the thesis theory and implemented
   with template metaprogramming.
 - Python 3.15. Load the `python-standards` skill before writing or reviewing
@@ -44,6 +41,13 @@ programs and a pybind11 module), Python for everything else.
   changing compiler flags. Prefer modern language features (expansion
   statements, reflection, concepts) over hand-written template machinery; see
   `dev/PLAN.md` section 5.
+- Protect the computer: compile, test and calculate only with `mise run <task>`,
+  or `mise exec -- tools/limited.sh <command>`, which limit the memory. One
+  heavy job at a time, and watch long ones. An unlimited compiler has frozen
+  the computer (`dev/notes/kernels.md`).
+- Safety before speed: initialize everything, no exceptions for a kernel.
+  `tools/check_cpp.sh` and `mise run test:sanitize` must stay clean; never
+  exempt code from them.
 - Tests: load the `testing` skill before adding or changing a test, in C++
   (Catch2) or Python (pytest). Only necessary tests, one aspect each.
 - Implement only what the plan or spec asks for, in the shortest form that is
