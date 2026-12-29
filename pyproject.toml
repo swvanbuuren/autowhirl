@@ -80,7 +80,6 @@ unused-ignore-comment = "error"
 [tool.ruff]
 line-length = 80
 indent-width = 4
-extend-exclude = ["archive"]
 
 [tool.ruff.lint]
 preview = true

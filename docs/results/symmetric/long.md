@@ -33,7 +33,7 @@ other bearings.
 - **Small eccentricity.** At the Hopf point \(\varepsilon\) is between 0.03 and
   0.37. The long bearing carries more load at small eccentricity than the short one.
 - **Comparison.** The values agree in all digits with the
-  [table on the theory page](../../theory/rotors/symmetric.md#long-and-hybrid-bearings),
+  [table on the theory page](../../theory/rotors/symmetric.md#other-bearings),
   which was calculated without AUTO.
 - **Supercritical onset.** The whirl that begins at the Hopf point has no fold for any
   of the loads. Its amplitude grows without a jump, but quickly: the branch

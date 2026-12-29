@@ -7,7 +7,8 @@ therefore combine both into an approximation for bearings of finite length, here
 called the hybrid bearing. It remains a closed-form solution. This page states
 the combination, the frame in which it is applied, and its derivatives. The
 [results](../../results/symmetric/hybrid.md) show the motion of a rotor on such
-bearings.
+bearings. The [Galerkin bearing](galerkin.md) is more accurate, but takes about ten times
+as long to evaluate.
 
 ## Validity
 

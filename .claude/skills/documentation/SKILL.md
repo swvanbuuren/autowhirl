@@ -38,8 +38,7 @@ page. Then list the sources of the page and read them, not a memory of them:
 - **The thesis contains typos.** Read [thesis-errata.md](thesis-errata.md) and
   derive every equation again before using it. Where the page deviates from
   the thesis, it says so.
-- **Cite the thesis by its link above, with the equation number.** Published
-  pages never refer to `archive/`: readers cannot open it.
+- **Cite the thesis by its link above, with the equation number.**
 - Never fill a gap with an assumption. If the sources disagree or are
   silent, tell the user.
 

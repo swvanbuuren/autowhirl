@@ -288,7 +288,7 @@ def _follow(
 ) -> npt.NDArray[np.float64]:
     """Follow the curve through a bifurcation in both directions.
 
-    Returns no points if AUTO does not converge there, which happens where the
+    Returns no points if AUTO cannot leave the start, which happens where the
     orbit passes a state without pure squeeze velocity
     (docs/numerics/accuracy.md#stability-maps).
     """
@@ -331,18 +331,19 @@ def _follow(
                 directory / name,
                 start=first.solutions_file,
             )
-        points = _points(directory / name)
+        points = _one_way(directory / name)
         stuck.append(
             result.branches[0].special_points()[-1].type == 'MX'
-            and len(_one_way(directory / name)) == len(points)
+            and len(points) == len(result.branches[0])
         )
         if _closing_line(points):
             break
-    if all(stuck):
+    points = _read_curve(directory)
+    if all(stuck) and (np.ptp(points, axis=0) < _SAME * points[0]).all():
         return np.empty((0, len(_COORDINATES)))
     if any(stuck):
         warnings.warn(f'{directory}: this curve is incomplete', stacklevel=2)
-    return _read_curve(directory)
+    return points
 
 
 def _points(workdir: Path) -> npt.NDArray[np.float64]:
@@ -394,10 +395,15 @@ def _distances(
 
 
 def _closing_line(points: npt.NDArray[np.float64]) -> int | None:
-    """Return the line between points where a curve is back at its beginning."""
+    """Return the line between points where a curve is back at its beginning.
+
+    A closed curve returns in the direction in which it began. A narrow wedge
+    passes its beginning in the opposite direction, and goes on.
+    """
+    step = np.diff(points / np.maximum(np.abs(points[0]), 0.1), axis=0)
     near = _distances(points[0], points) < _SAME
     left = np.flatnonzero(~near)
     if not len(left):
         return None
-    back = np.flatnonzero(near[left[0] :])
+    back = np.flatnonzero(near[left[0] :] & (step[left[0] :] @ step[0] > 0))
     return int(left[0] + back[0]) if len(back) else None

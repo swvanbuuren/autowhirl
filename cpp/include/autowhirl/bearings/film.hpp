@@ -17,11 +17,11 @@ template <class T> using Vector = std::array<T, 2>;
 template <class T> using Matrix = std::array<std::array<T, 2>, 2>;
 
 template <class T> struct ForceDerivatives {
-  Vector<T> force;
-  Matrix<T> position;
-  Matrix<T> velocity;
-  Vector<T> speed;
-  Vector<T> kappa;
+  Vector<T> force{};
+  Matrix<T> position{};
+  Matrix<T> velocity{};
+  Vector<T> speed{};
+  Vector<T> kappa{};
 };
 
 namespace detail {
@@ -30,22 +30,22 @@ namespace detail {
 // (eq:squeeze-frame). Its component along t is proportional to eps_t; `t` is
 // that component without this factor.
 template <class T> struct Impedance {
-  T n, t;
+  T n{}, t{};
 };
 
 // With the partial derivatives of the force for the position and the pure
 // squeeze velocity, and that for kappa.
 template <class T> struct ImpedanceDerivatives {
   Impedance<T> impedance;
-  Matrix<T> position;
-  Matrix<T> velocity;
-  Vector<T> kappa;
+  Matrix<T> position{};
+  Matrix<T> velocity{};
+  Vector<T> kappa{};
 };
 
 // Without pure squeeze velocity the derivative of the force with respect to it
 // is -(across 1 + slope eps eps^T).
 template <class T> struct Damping {
-  T across, slope;
+  T across{}, slope{};
 };
 
 // The J-th derivative of (g(s) - its first Skip terms) / s^Skip, with
@@ -89,9 +89,9 @@ template <class T> bool needs_series(const T &n, const T &d) {
 // The pure squeeze velocity v (eq:pure-squeeze-velocity) and the frame along
 // it (eq:squeeze-frame): t = S n = (-n_y, n_x).
 template <class T> struct SqueezeFrame {
-  T size;
-  bool at_rest; // v = 0, so the frame has no direction
-  Vector<T> n;
+  T size{};
+  bool at_rest{}; // v = 0, so the frame has no direction
+  Vector<T> n{};
 };
 
 template <class T>
@@ -106,6 +106,21 @@ SqueezeFrame<T> squeeze_frame(const Vector<T> &position,
     return {.size = 0.0, .at_rest = true, .n = {}};
   const T size = sqrt(square);
   return {.size = size, .at_rest = false, .n = {-vx / size, -vy / size}};
+}
+
+// The force depends on position and speed also through the pure squeeze
+// velocity (eq:short-bearing-derivatives).
+template <class T>
+void add_chain_rule(ForceDerivatives<T> &result, const Vector<T> &position,
+                    const T &speed) {
+  const auto &[x, y] = position;
+  // Row (a, b) of F_v gives row (b, -a) of F_v S.
+  template for (constexpr std::size_t i : {0uz, 1uz}) {
+    const auto &[a, b] = result.velocity[i];
+    result.position[i][0] -= 0.5 * speed * b;
+    result.position[i][1] += 0.5 * speed * a;
+    result.speed[i] = -0.5 * (b * x - a * y);
+  }
 }
 
 } // namespace detail
@@ -152,14 +167,7 @@ template <class Film> struct FilmBearing {
       by_velocity = matrix_from_frame(T{1.0}, normal, w_velocity);
       by_kappa = from_frame(size, normal, w_kappa);
     }
-    // The pure squeeze velocity depends on position and speed. Row (a, b) of
-    // F_v gives row (b, -a) of F_v S.
-    template for (constexpr std::size_t i : {0uz, 1uz}) {
-      const auto &[a, b] = by_velocity[i];
-      by_position[i][0] -= 0.5 * speed * b;
-      by_position[i][1] += 0.5 * speed * a;
-      by_speed[i] = -0.5 * (b * x - a * y);
-    }
+    detail::add_chain_rule(result, position, speed);
     return result;
   }
 

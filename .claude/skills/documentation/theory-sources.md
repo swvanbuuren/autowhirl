@@ -9,7 +9,7 @@ skips every DOI that occurs here.
 | Source | DOI or link | Follow | Used for |
 |---|---|---|---|
 | van Buuren (2013), thesis | 10.5445/ksp/1000036099 | yes | Everything; errors in [thesis-errata.md](thesis-errata.md) |
-| van de Vrande (2001), thesis | 10.6100/ir550147 | yes | Short, long and hybrid bearing (ch. 4); symmetric rotor on short bearings with our scaling and κ = 1/2 (sec. 5.2): Hopf speeds 2.7563, 2.7353, 2.6712, period doublings, folds. Two problems: eq. 4.17 (hybrid) has poles for a moving journal; the Hopf speed 1.9594 on p. 63 belongs to F₀* = 1, not 2 |
+| van de Vrande (2001), thesis | 10.6100/ir550147 | yes | Short, long and hybrid bearing (ch. 4); finite bearing for L/D = 1 by finite differences: load, stiffness and damping (figs. 4.7 to 4.9; the PDF holds the curves as vector graphics, so their coordinates can be extracted; ours agree within 1%); symmetric rotor on short bearings with our scaling and κ = 1/2 (sec. 5.2): Hopf speeds 2.7563, 2.7353, 2.6712, period doublings, folds. Two problems: eq. 4.17 (hybrid) has poles for a moving journal; the Hopf speed 1.9594 on p. 63 belongs to F₀* = 1, not 2 |
 | Childs, Moes, van Leeuwen (1977) | 10.1115/1.3453021 | no: over 100, search by subject | Pure squeeze velocity, impedance (eqs. 3 to 19), limits of the Ocvirk solution (p. 199); long bearing (eqs. 10 to 12, 20 to 22). Combines short and long bearing as mobility vectors (p. 202) |
 | Hollis, Taylor (1986) | 10.1115/1.3261158 | yes | Sub- and supercritical whirl on short bearings. Only the abstract was accessible |
 | van Breemen (2016), MSc thesis | https://repository.tudelft.nl/file/File_63f2b171-2a2d-4cb7-8132-f34787825b51 | no | Type of the Hopf bifurcation (fig. 4.2). Pressure boundaries fixed at 0 and π; its Γ is 2/F₀* for κ = 1/2 |
@@ -39,8 +39,8 @@ nothing that changes a page. "Not accessible" is to be tried again.
 | Numerical continuation applied to nonlinear rotor dynamics (2016) | 10.1016/j.piutam.2016.03.032 | van de Vrande | Not accessible |
 | Stellmach et al. (2026) | 10.2139/ssrn.7635278 | van Buuren | Porous gas bearings; nothing |
 | Misaligned turbulent gas bearings (2026) | 10.30678/fjt.176240 | van Buuren | Abstract only: the download gives no PDF. Misalignment within the bearing, gas film; nothing |
-| Porous misaligned crankshaft bearing (2023) | 10.1051/meca/2022027 | van Buuren | Abstract only: the download gives no PDF. Misalignment within the bearing; for phase 6 |
-| Chatzisavvas (2018), thesis | 10.26083/tuprints-00007780 | van Buuren | Not accessible; for phase 6 (Galerkin bearing) |
+| Porous misaligned crankshaft bearing (2023) | 10.1051/meca/2022027 | van Buuren | Abstract only: the download gives no PDF. Misalignment within the bearing; tilted film |
+| Chatzisavvas (2018), thesis | 10.26083/tuprints-00007780 | van Buuren | Not accessible, tried again 2026-12-28 (bot check); Galerkin bearing |
 | Marian (2021), thesis | 10.25593/978-3-96147-440-0 | van Buuren | Not accessible; surface textures |
 | Rübel (2009), thesis | 10.11588/heidok.00009914 | Hollis | Short bearing valid up to L/R = 1, that is L/D = 1/2 (sec. 5.1.6): agrees |
 | Rabinowitsch fluid, short bearings (2025) | 10.3390/lubricants13050194 | Hollis | Non-Newtonian; nothing |
@@ -50,18 +50,24 @@ nothing that changes a page. "Not accessible" is to be tried again.
 | Continuation of quasi-periodic solutions (2024) | 10.1007/s11071-024-10616-9 | Hollis | Short bearing only; nothing |
 | Nonlinear stability of long bearings by continuation (2013) | 10.1016/j.mechmachtheory.2013.10.002 | Hollis | Not accessible; long bearing, so try again first |
 | Short and long bearings, laminar and turbulent (2017) | 10.1016/j.apm.2017.04.013 | Hollis | Not accessible; long bearing |
-| Flexible rotors on journal bearings, parts I and II (2017) | 10.1115/1.4037730, 10.1115/1.4037731 | Hollis | Abstract only; finite bearings, for phase 6 |
+| Flexible rotors on journal bearings, parts I and II (2017) | 10.1115/1.4037730, 10.1115/1.4037731 | Hollis | Abstract only; finite bearings |
 | Hysteresis loop by continuation (2014) | 10.1177/0954406214538618 | Hollis | Abstract only; short bearing, folds of the whirl as on the results page |
-| Flexible rotors on journal bearings (2017), thesis | 10.14288/1.0344002 | Hollis | Abstract only; finite bearings, for phase 6 |
+| Flexible rotors on journal bearings (2017), thesis | 10.14288/1.0344002 | Hollis | Abstract only; finite bearings |
 | Limit cycle predictions of a journal-bearing system (1990) | 10.1115/1.2899561 | Hollis | Abstract only; nothing |
 | Dissertation, LSU (2005) | 10.31390/gradschool_dissertations.1243 | Hollis | Download failed |
 | Two papers in Nonlinear Dynamics (2023, 2024) | 10.1007/s11071-023-08788-x, 10.1007/s11071-024-10019-w | Hollis | Download failed |
-| Finite length, high eccentricity (2011) | 10.1007/s11071-010-9706-6 | Found by search | Download failed; finite bearing, for phase 6 |
-| Models for finite bearings | 10.1115/1.4000389, 10.1115/1.2834144, 10.1115/1.4031753, 10.1115/1.4025760 | Moes, Bosma | Not read; compare with the hybrid bearing in phase 6 |
+| Finite length, high eccentricity (2011) | 10.1007/s11071-010-9706-6 | Found by search | Download failed; finite bearing |
+| Models for finite bearings | 10.1115/1.4000389, 10.1115/1.2834144, 10.1115/1.4031753, 10.1115/1.4025760 | Moes, Bosma | Not read; approximations, superseded by the Galerkin bearing |
 | Oil whirl in a hydrodynamic journal bearing (2019) | 10.1007/s40430-019-1724-9 | van Buuren | Not accessible; oil whirl, so try again first |
 | Mobility method with non-Newtonian fluid (2020) | 10.1007/s12239-020-0123-7 | van Buuren | Not accessible; engine bearings |
 | Dimples in porous journal bearings (2025) | 10.1177/13506501251345197 | van Buuren | Not accessible; outside our models |
 | Transient gas storage in porous bearings (2026) | 10.2139/ssrn.7550203 | van Buuren | Not read; outside our models |
+| Pfeil, Duvigneau, Woschke (2023) | 10.24425/bpasts.2023.148252 | Found by search | Finite bearing with the Gümbel condition; exact in the axial direction, finite elements around the circumference. Neglects the tilt within the bearing, as we do, and names it as an open problem. Agrees with the Galerkin page |
+| Pfeil et al. (2021, 2023), earlier work of the previous row | 10.1002/pamm.202100028, 10.1016/j.ijmecsci.2023.108164 | Found by search | Not accessible |
+
+No publication was found that uses the Sommerfeld angle in Galerkin's method. That part of the
+Galerkin page rests on its derivation and on the numerical checks in `tests/test_theory.py`
+(2026-12-28).
 
 OpenAlex misses citations: the rows of 2013 and 2014 came from
 Semantic Scholar. For a new page, also use "cited by" in Google Scholar or

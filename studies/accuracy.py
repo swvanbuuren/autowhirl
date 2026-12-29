@@ -42,15 +42,16 @@ VARIATIONS = {
 type Points = list[tuple[str, float, float]]
 
 
-def bifurcations(case: Case, settings: Settings) -> tuple[Points, float]:
+def bifurcations(
+    study: Study, case: Case, settings: Settings, directory: Path
+) -> tuple[Points, float]:
     """Return the bifurcations of the orbits, and the time in seconds."""
-    name = '_'.join(f'{v:g}' for v in dataclasses.astuple(settings))
     start = time.perf_counter()
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')  # coarse settings are meant to fail
         try:
             result = calculate(
-                STUDY, case, OUTPUT / name / case.name, settings=settings
+                study, case, directory / case.name, settings=settings
             )
         except AutoError:
             return [], time.perf_counter() - start
@@ -90,6 +91,12 @@ def shifts(points: Points, reference: Points) -> list[float | None]:
     ]
 
 
+def _run(job: tuple[Settings, Case]) -> tuple[Points, float]:
+    settings, case = job
+    name = '_'.join(f'{v:g}' for v in dataclasses.astuple(settings))
+    return bifurcations(STUDY, case, settings, OUTPUT / name)
+
+
 def main() -> None:
     """Run all variations and print one line per setting."""
     default = Settings()
@@ -104,8 +111,7 @@ def main() -> None:
     unique = list(dict.fromkeys(settings))  # the default occurs three times
     jobs = list(itertools.product(unique, CASES))
     with ProcessPoolExecutor(os.process_cpu_count()) as pool:
-        outcomes = pool.map(bifurcations, *_columns(jobs))
-        results = dict(zip(jobs, outcomes, strict=True))
+        results = dict(zip(jobs, pool.map(_run, jobs), strict=True))
     print('intervals  tolerance  step   largest shift  missing  time (s)')
     for setting in unique:
         found = [
@@ -122,12 +128,6 @@ def main() -> None:
             f'{setting.largest_step:5g} {largest:15.1e} '
             f'{found.count(None):4} of {len(found)} {seconds:9.1f}'
         )
-
-
-def _columns(
-    jobs: list[tuple[Settings, Case]],
-) -> tuple[list[Case], list[Settings]]:
-    return [case for _, case in jobs], [setting for setting, _ in jobs]
 
 
 if __name__ == '__main__':

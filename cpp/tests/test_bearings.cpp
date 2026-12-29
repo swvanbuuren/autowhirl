@@ -9,6 +9,7 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <autowhirl/bearings/galerkin.hpp>
 #include <autowhirl/bearings/hybrid.hpp>
 #include <autowhirl/bearings/long.hpp>
 #include <autowhirl/bearings/short.hpp>
@@ -17,6 +18,7 @@
 #include "reference.hpp"
 
 using autowhirl::Dual;
+using autowhirl::bearings::GalerkinBearing;
 using autowhirl::bearings::HybridBearing;
 using autowhirl::bearings::LongBearing;
 using autowhirl::bearings::ShortBearing;
@@ -27,6 +29,9 @@ using Catch::Matchers::WithinRel;
 namespace {
 
 using std::numbers::pi;
+
+// The size of tools/make_reference_force.py.
+using Galerkin = GalerkinBearing<24, 4>;
 
 // The largest difference between two groups of values, relative to the
 // largest reference value: single elements can be zero.
@@ -49,9 +54,10 @@ std::array<double, 4> flat(const autowhirl::bearings::Matrix<double> &m) {
 // What differs between the bearings. The impedances are those for
 // 4 kappa^2 = 1.
 struct Expected {
-  const char *reference;
-  double center; // eq:short-bearing-center and the like
-  double wall;   // when leaving the wall: 8/15 from I_nn, 3 4/3 from H_nn
+  const char *reference{};
+  double center{}; // eq:short-bearing-center and the like
+  double wall{};   // when leaving the wall: 8/15 from I_nn, 3 4/3 from H_nn
+  double accuracy = 1e-11; // at the center
 };
 
 template <class Bearing> constexpr Expected expected{};
@@ -62,13 +68,20 @@ constexpr Expected expected<LongBearing>{"long_bearing.csv", 3.0 * pi, 4.0};
 template <>
 constexpr Expected expected<HybridBearing>{"hybrid_bearing.csv", 0.75 * pi,
                                            1.0 / (15.0 / 8.0 + 1.0 / 4.0)};
+// The kernel moves a centered journal to an eccentricity of 1e-8. No value
+// for a journal that touches the wall.
+template <>
+constexpr Expected expected<Galerkin>{.reference = "galerkin_bearing.csv",
+                                      .center = {},
+                                      .wall = {},
+                                      .accuracy = 1e-7};
 
 } // namespace
 
 // 40-digit numerical integration, up to an eccentricity of 0.9999 and in all
 // directions of the squeeze velocity (tools/make_reference_force.py).
 TEMPLATE_TEST_CASE("bearings: force and derivatives match the integrals", "",
-                   ShortBearing, LongBearing, HybridBearing) {
+                   ShortBearing, LongBearing, HybridBearing, Galerkin) {
   for (const auto &row : read_reference<20>(expected<TestType>.reference)) {
     const auto &[x, y, vx, vy, speed, kappa, fx, fy, e00, e01, e10, e11, v00,
                  v01, v10, v11, s0, s1, k0, k1] = row;
@@ -81,7 +94,10 @@ TEMPLATE_TEST_CASE("bearings: force and derivatives match the integrals", "",
         TestType::force_derivatives(position, velocity, speed, kappa);
 
     // The accuracy that the page states for the functions.
-    const double limit = std::hypot(x, y) < 0.995 ? 1e-11 : 3e-10;
+    const double eccentricity = std::hypot(x, y);
+    const double limit = eccentricity < 1e-7    ? expected<TestType>.accuracy
+                         : eccentricity < 0.995 ? 1e-11
+                                                : 3e-10;
     CHECK(error(force, {fx, fy}) < limit);
     CHECK(error(all.force, {fx, fy}) < limit);
     CHECK(error(flat(all.position), {e00, e01, e10, e11}) < limit);
@@ -94,7 +110,7 @@ TEMPLATE_TEST_CASE("bearings: force and derivatives match the integrals", "",
 // Derivatives of the implemented force, on both sides of the switch to the
 // series at s = 0.1.
 TEMPLATE_TEST_CASE("bearings: derivatives match dual numbers", "", ShortBearing,
-                   LongBearing, HybridBearing) {
+                   LongBearing, HybridBearing, Galerkin) {
   const double s = GENERATE(0.05, 0.0999, 0.1001, 0.5);
   const double angle = GENERATE(0.0, 0.4, 2.0, 4.0);
   // Squeeze velocity along the angle, eps_n = 0.9 against it.
@@ -125,10 +141,10 @@ TEMPLATE_TEST_CASE("bearings: derivatives match dual numbers", "", ShortBearing,
   }
 }
 
-// eq:short-bearing-zero-velocity and eq:long-bearing-zero-velocity are the mean
-// of the limits from opposite directions.
+// eq:short-bearing-zero-velocity, eq:long-bearing-zero-velocity and
+// eq:galerkin-rest are the mean of the limits from opposite directions.
 TEMPLATE_TEST_CASE("bearings: derivatives without squeeze velocity", "",
-                   ShortBearing, LongBearing) {
+                   ShortBearing, LongBearing, Galerkin) {
   const Vector<double> position{0.3, -0.5};
   const double speed = 2.0;
   const double kappa = 0.5;
@@ -196,6 +212,39 @@ TEST_CASE("hybrid bearing: contains the short and the long bearing") {
               force.template operator()<LongBearing>(1e-4)) < 1e-7);
 }
 
+// eq:galerkin-center
+TEST_CASE("Galerkin bearing: a centered journal has the exact damping") {
+  const double kappa = GENERATE(0.25, 0.5, 2.0);
+  const auto result =
+      Galerkin::force_derivatives<double>({0, 0}, {0, 0}, 3.0, kappa);
+
+  const double c = 3 * pi * (1 - 2 * kappa * std::tanh(0.5 / kappa));
+  // Four axial functions fall short by 2e-12 for the longest bearing.
+  CHECK(error(flat(result.velocity), {-c, 0, 0, -c}) < 1e-11);
+  CHECK(error(flat(result.position), {0, -1.5 * c, 1.5 * c, 0}) <
+        expected<Galerkin>.accuracy);
+}
+
+TEST_CASE("Galerkin bearing: contains the short and the long bearing") {
+  const Vector<double> position{0.3, -0.5};
+  const auto damping = [&]<class Bearing>(double kappa) {
+    // Whirl with half the speed: at rest in the rotating frame.
+    return flat(Bearing::template force_derivatives<double>(
+                    position, {0.5, 0.3}, 2.0, kappa)
+                    .velocity);
+  };
+
+  // Exact for L/D -> 0, up to terms of the order 1 / kappa^2.
+  CHECK(error(damping.template operator()<Galerkin>(1e4),
+              damping.template operator()<ShortBearing>(1e4)) < 1e-7);
+  // For L/D -> infinity four polynomials fall short of the constant pressure
+  // by 1 / ((M + 1) (2 M + 1)).
+  auto limit = damping.template operator()<LongBearing>(1e-4);
+  std::ranges::transform(limit, limit.begin(),
+                         [](double x) { return x * (1 - 1.0 / 45); });
+  CHECK(error(damping.template operator()<Galerkin>(1e-4), limit) < 1e-6);
+}
+
 TEMPLATE_TEST_CASE("bearings: the force is finite when leaving the wall", "",
                    ShortBearing, LongBearing, HybridBearing) {
   const auto force =
@@ -205,7 +254,7 @@ TEMPLATE_TEST_CASE("bearings: the force is finite when leaving the wall", "",
 }
 
 TEMPLATE_TEST_CASE("bearings: outside the bearing the force is not a number",
-                   "", ShortBearing, LongBearing, HybridBearing) {
+                   "", ShortBearing, LongBearing, HybridBearing, Galerkin) {
   const Vector<double> velocity =
       GENERATE(Vector<double>{0.5, 0.0}, Vector<double>{-0.5, 0.0});
   const auto force = TestType::force({1.01, 0.0}, velocity, 0.0, 0.5);

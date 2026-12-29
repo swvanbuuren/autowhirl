@@ -6,15 +6,19 @@
 
 Usage: uv run --script tools/make_reference_force.py
 
-Writes `<bearing>_bearing.csv` in `tests/reference/` for the short, the long
-and the hybrid bearing. The forces are numerical integrals over the pressure
-and the derivatives are central differences of them, so the values depend
-neither on the closed forms nor on the derivatives in the C++ kernels.
+Writes `<bearing>_bearing.csv` in `tests/reference/` for the short, the long,
+the hybrid and the Galerkin bearing. The forces are numerical integrals over the
+pressure and the derivatives are central differences of them, so the values
+depend neither on the closed forms nor on the derivatives in the C++ kernels.
+For the Galerkin bearing the linear systems are also assembled by numerical
+integration of the weak form, and solved without use of their structure.
 """
 
 import csv
 import itertools
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
+from functools import cache
 from pathlib import Path
 
 from mpmath import mp, mpf
@@ -23,6 +27,7 @@ mp.dps = 40
 # The error of a central difference: 1e-26 from the step and 1e-27 from
 # rounding, before the factors that grow towards the wall.
 STEP = mpf('1e-13')
+HARMONICS, AXIAL = 24, 4  # as in cpp/tests/test_bearings.cpp
 OUTPUT = Path(__file__).parent.parent / 'tests' / 'reference'
 COLUMNS = (
     'x', 'y', 'vx', 'vy', 'speed', 'kappa',
@@ -63,6 +68,112 @@ def integrate(
     return [value.real, value.imag]
 
 
+@cache
+def axial_functions() -> list[tuple[mpf, mpf]]:
+    """Return beta^2 and s^2 of eq:galerkin-axial."""
+    size = range(AXIAL)
+    functions = [
+        lambda z, i=i: (mpf(1) / 4 - z * z) * z ** (2 * i) for i in size
+    ]
+
+    def integral(function: Callable[[mpf], mpf]) -> mpf:
+        return mp.quad(function, [-0.5, 0.5])
+
+    mass, slopes = (
+        mp.matrix(
+            [
+                [integral(lambda z, a=a, b=b: a(z) * b(z)) for a in group]
+                for b in group
+            ]
+        )
+        for group in (
+            functions,
+            [lambda z, f=f: mp.diff(f, z) for f in functions],
+        )
+    )
+    inverse = mp.cholesky(mass) ** -1
+    values, vectors = mp.eigsy(inverse * slopes * inverse.T)
+    sums = vectors.T * inverse * mp.matrix([integral(f) for f in functions])
+    return [(values[i], sums[i] ** 2) for i in size]
+
+
+def mean_pressure(
+    e: mpf, kappa: mpf, along: mpf, across: mpf
+) -> Callable[[mpf], mpf]:
+    """Return U of eq:galerkin-mean-pressure for a squeeze velocity.
+
+    The matrices are integrals of eq:galerkin-operator with the trapezoidal
+    rule, which is exact for trigonometric polynomials.
+    """
+    d = 1 - e * e
+    count = 2 * HARMONICS + 4
+    angles = [2 * mp.pi * i / count for i in range(count)]
+    # Each function with its derivative; the cosines and the sines decouple.
+    cosines = [
+        (lambda t, n=n: mp.cos(n * t), lambda t, n=n: -n * mp.sin(n * t))
+        for n in range(HARMONICS + 1)
+    ]
+    sines = [
+        (lambda t, n=n: mp.sin(n * t), lambda t, n=n: n * mp.cos(n * t))
+        for n in range(1, HARMONICS + 1)
+    ]
+    terms = []
+    for basis, load in (
+        (cosines, lambda t: along * (mp.cos(t) - e)),
+        (sines, lambda t: across * mp.sqrt(d) * mp.sin(t)),
+    ):
+        value = mp.matrix([[u(t) for t in angles] for u, _ in basis])
+        slope = mp.matrix(
+            [
+                [
+                    (1 - e * mp.cos(t)) * u_t(t) + 2 * e * mp.sin(t) * u(t)
+                    for t in angles
+                ]
+                for u, u_t in basis
+            ]
+        )
+        right = value * mp.matrix([-2 * mp.sqrt(d) * load(t) for t in angles])
+        stiffness = d ** mpf(2.5) * slope * slope.T
+        mass = d ** mpf(3.5) * value * value.T
+        total = mp.zeros(len(basis), 1)
+        for eigenvalue, weight in axial_functions():
+            matrix = stiffness + kappa**2 * eigenvalue * mass
+            total += weight * mp.lu_solve(matrix, right)
+        terms += zip(total, [u for u, _ in basis], strict=True)
+    return lambda t: mp.fsum(factor * u(t) for factor, u in terms)
+
+
+def galerkin(position: list[mpf], velocity: list[mpf], kappa: mpf) -> list[mpf]:
+    """Return the force of the Galerkin bearing (eq:galerkin-force)."""
+    e = mp.hypot(*position)
+    c, s = [x / e for x in position] if e else (mpf(1), mpf(0))
+    a, b = velocity
+    along, across = a * c + b * s, b * c - a * s
+    root = mp.sqrt(1 - e * e)
+    mean = mean_pressure(e, kappa, along, across)
+
+    # In the middle between the zeros of the short bearing, where m . v = 0,
+    # the mean pressure is positive, and on the opposite side negative.
+    low, high = (
+        mp.atan2(root * y, x + e * mp.hypot(x, y))
+        for x, y in ((-across, along), (across, -along))
+    )
+    if high < low:
+        high += 2 * mp.pi
+    middle = (low + high) / 2
+    start, end = (
+        mp.findroot(mean, bracket, solver='anderson', maxsteps=100)
+        for bracket in ((middle - mp.pi, middle), (middle, middle + mp.pi))
+    )
+
+    def integrand(t: mpf) -> mpf:
+        return mean(t) * mp.mpc(mp.cos(t) - e, root * mp.sin(t))
+
+    value = 3 * root * mp.quad(integrand, mp.linspace(start, end, 5))
+    value *= mp.mpc(c, s)
+    return [value.real, value.imag]
+
+
 def force(bearing: str, state: list[mpf]) -> list[mpf]:
     """Return the force of eq:bearing-force for one of the bearings."""
     x, y, vx, vy, speed, kappa = state
@@ -76,6 +187,8 @@ def force(bearing: str, state: list[mpf]) -> list[mpf]:
         scale = 2 + x * x + y * y
         w = [(2 * a + along * x) / scale, (2 * b + along * y) / scale]
         return [3 * value for value in integrate([x, y], w, short=False)]
+    if bearing == 'galerkin':
+        return galerkin([x, y], [a, b], kappa)
     return combine(a, b, force('short', state), force('long', state))
 
 
@@ -120,10 +233,14 @@ def row(bearing: str, state: tuple[float, ...]) -> list[mpf]:
     ]
 
 
-def states() -> list[tuple[float, ...]]:
-    """Return positions up to the wall, each with 12 squeeze directions."""
+def states(bearing: str) -> list[tuple[float, ...]]:
+    """Return positions up to the wall, each with 12 squeeze directions.
+
+    The Galerkin bearing ends where the series with 24 harmonics does.
+    """
+    wall = (0.95, 0.98) if bearing == 'galerkin' else (0.99, 0.9999)
     result = []
-    for eccentricity in (0.0, 1e-8, 0.1, 0.5, 0.9, 0.99, 0.9999):
+    for eccentricity in (0.0, 1e-8, 0.1, 0.5, 0.9, *wall):
         x, y = 0.6 * eccentricity, -0.8 * eccentricity
         for step in range(12):
             angle = 2 * mp.pi * (step + mpf('0.3')) / 12
@@ -142,13 +259,13 @@ def states() -> list[tuple[float, ...]]:
 def main() -> None:
     """Write the reference data."""
     with ProcessPoolExecutor() as pool:
-        for bearing in ('short', 'long', 'hybrid'):
-            rows = pool.map(row, itertools.repeat(bearing), states())
+        for bearing in ('short', 'long', 'hybrid', 'galerkin'):
+            rows = pool.map(row, itertools.repeat(bearing), states(bearing))
             path = OUTPUT / f'{bearing}_bearing.csv'
             with path.open('w', encoding='utf-8', newline='') as file:
                 writer = csv.writer(file, lineterminator='\n')
                 writer.writerow(COLUMNS)
-                for state, values in zip(states(), rows, strict=True):
+                for state, values in zip(states(bearing), rows, strict=True):
                     writer.writerow(
                         [repr(v) for v in state]
                         + [mp.nstr(v, 17) for v in values]

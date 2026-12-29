@@ -1,13 +1,13 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 26, 2026-12-28. Phase 0 is done, released as v0.1.0; phases 1 to 4 are
-implemented, and so is phase 5, except for the user's review (section 9).
+Draft 28, 2026-12-29. Phases 0 to 5 are done and released, the last one as v0.7.0.
+Phase 6 is implemented and awaits the user's review.
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
 
-Rebuild the 2014 analysis as new code. The legacy setup is reference
-material only: nothing from it is copied in, wrapped or called.
+Rebuild the 2014 analysis as new code. Nothing from the old setup is copied in,
+wrapped or called.
 
 - **C++:** the rotor and bearing models, built as AUTO-07p equation programs
   and as a pybind11 module.
@@ -55,36 +55,12 @@ Out of scope:
 - **Bulk contact beyond zero film thickness** (for example Hertzian). The
   Greenwood-Williamson asperity contact is enough for now.
 
-## 3. Reference material in `archive/`
+## 3. Findings from the 2014 setup
 
-`archive/` is git-ignored and read-only. Nothing in the new code may depend
-on it at run time; tests use compact data extracted from it (section 9).
+From compiling the 2014 code and reading its results. Compact reference data
+extracted from them is in `tests/reference/`.
 
-| What | Where in `archive/` | Use | Needed until |
-|---|---|---|---|
-| Numerical pressure integration | `legacy_matlab/integrate_simpson/` | Independent force check | Phase 6 |
-
-The primary source for the theory pages, the thesis, is published and
-therefore cited by its link (see Sources), not as archive material.
-
-### References to `archive/` are temporary
-
-Readers cannot open `archive/`, so references to it are useful only while the
-2014 behavior is being reproduced. Published pages in `docs/` never refer to
-it. Everywhere else:
-
-- When the new code reproduces the behavior of a file, and at the latest at
-  the end of the phase in the last column above, remove its row and all
-  references to it. What must remain (equations, reference data) then lives in
-  `docs/theory/` and `tests/reference/`.
-- After phase 6, remove what is left: this section, the lines on `archive/` in
-  `CLAUDE.md`, the project skills, `.gitignore` and `pyproject.toml`. `git grep -n -e archive -e legacy` finds them.
-
-### Findings to design around
-
-From compiling the legacy header and reading the 2014 results:
-
-1. **The legacy Jacobian is correct** (finite-difference check to about 3e-6),
+1. **The Jacobian of 2014 is correct** (finite-difference check to about 3e-6),
    so it can serve as a test oracle.
 2. **Singular states are mishandled:** NaN force at zero squeeze velocity, and
    a wrong zero force at zero eccentricity.
@@ -182,7 +158,7 @@ Header-only C++26 under `cpp/include/autowhirl/`.
   force and its Jacobian. It has no sign branch and no singularity at zero
   eccentricity; the page gives the value at zero squeeze velocity and the
   series for a journal that moves away from the wall. A Python version agrees
-  with the legacy force to 2e-12 and with its Jacobian to 3e-11 (relative).
+  with the force of 2014 to 2e-12 and with its Jacobian to 3e-11 (relative).
 - **Two consumers of the same headers:** the AUTO executables, and a pybind11
   module for start solutions, tests, time integration and plotting orbits.
 
@@ -200,7 +176,7 @@ shorter or clearer:
 | Packs in structured bindings, pack indexing | Work with states and coefficients without tuple helpers |
 | Concepts, explicit object parameters (`this auto`) | State what a bearing, contact or rotor type must provide; static polymorphism without CRTP |
 | `std::mdspan` with `m[i, j]` | Matrices such as `dfdu` and `dfdp`, with AUTO's column-major layout |
-| `std::simd` | Candidate for the contact quadrature; use it only if measurement shows a gain |
+| `std::simd` | Galerkin bearing: the axial functions are calculated side by side, 1.6 times faster ([notes](notes/kernels.md)). Not used elsewhere |
 
 - **Reflection needs `-freflection`** in GCC 16. It is set on `autowhirl_core`,
   so every consumer of the headers gets it.
@@ -271,7 +247,7 @@ accuracy comes from the formulas, so each theory page states:
 
 - Derivatives agree with dual numbers to near rounding error. The high-precision
   reference below is the second, independent check. The short bearing is also
-  compared with the legacy Jacobian.
+  compared with the Jacobian of 2014.
 - Force and derivatives agree with a high-precision reference over the whole
   range, including close to the singular states and to the wall.
 - A test inspects the compiled kernel (`tests/test_kernels.py`): no loops, and no
@@ -320,71 +296,49 @@ before the wall, depending on the surface roughness:
 
 ### Galerkin bearing (phase 6)
 
-From thesis sec. 4.3, for the solid bearing (Ψ = 0, no `A_nm`):
+The [theory page](../docs/theory/bearings/galerkin.md) holds the equations, and
+`bearings/galerkin.hpp` the kernel. The choices:
 
-- **Aligned journal (eq. 4.31).** For each axial mode j = 1..M there are two
-  linear systems of size N+1, for the sine coefficients a_nj and the cosine
-  coefficients b_nj. The matrices are symmetric positive definite with only
-  three nonzero diagonals on each side of the main diagonal.
-- **One kernel, fully unrolled.** N and M are compile-time constants. The
-  kernel follows the rules above from the journal state to the force and its
-  Jacobian:
-  1. **Assembly.** The integrals of the basis functions are known in closed
-     form, so the matrix entries are fixed polynomials in ε with `constexpr`
-     coefficients. Only nonzero entries of the band are generated.
-  2. **Factorization and solution.** Positive definite matrices need no
-     pivoting, so the operation sequence is known at compile time. A banded
-     LDLᵀ (Cholesky without square roots) and both substitutions are generated
-     as straight-line code. A nonpositive pivot (possible only for ε ≥ 1) is
-     reported, not hidden.
-  3. **Pressure boundaries.** Preferably solved analytically (side note
-     below). Otherwise the zeros of the pressure come from Newton's method
-     with the analytical pressure derivative and a good start value. The
-     number of steps is fixed at compile time and chosen by measurement; the
-     remaining residual is checked.
-  4. **Force.** The pressure series is integrated in closed form between the
-     boundaries, with sin(nθ) and cos(nθ) from unrolled recurrences.
-- **Analytical Jacobian.** Differentiate the linear systems (thesis
-  eq. 4.42): F ∂a = ∂c − (∂F) a. This reuses the factorization of step 2, so
-  each derivative costs only a substitution. The solution is linear in speed
-  and squeeze velocities, which makes those derivatives cheaper still. The
-  theory page compares this with the adjoint form, which needs one extra
-  solution per force component instead of one per variable, and picks the
-  one with the fewest operations. The boundary terms in eqs. 4.40 and 4.41
-  vanish where the pressure is zero.
-- **To settle on the theory page: pressure boundaries.** The thesis takes them
-  as independent of the axial coordinate for an aligned journal. With
-  squeeze motion and M > 1 the axial modes generally have different zeros, so
-  this looks like an approximation. Derive it, measure its effect, and keep
-  force and Jacobian consistent with the choice.
-- **Side note: analytical pressure boundaries.** Investigate this before
-  building the iteration of step 3. A direct solution has no start value, no
-  convergence test and a fixed cost, so it could be faster and more robust.
-  - The short and long bearing already have closed-form boundaries (thesis
-    sec. 4.2), so their kernels need no iteration.
-  - For the Galerkin bearing, the pressure at one axial position is a
-    trigonometric polynomial of degree N in θ. In steady state only sine
-    terms remain, so θ = 0 and θ = π are exact zeros.
-  - With squeeze motion the zeros are the roots of an ordinary polynomial of
-    degree 2N. A general formula exists only up to degree 4 (N ≤ 2), so look
-    for extra structure: the sine and cosine parts are each fixed functions
-    of θ and ε, scaled by the wedge and the squeeze term.
-  - If no exact solution exists, use a direct approximation: the closed-form
-    short- or long-bearing boundary as start value, followed by a fixed
-    number of unrolled correction steps.
-  - Compare the options on accuracy, time and robustness, especially near the
-    wall, where a truncated series can have extra zeros. An approximate
-    boundary has little effect on the force: the pressure is zero there, so
-    the force error is of second order in the boundary error.
-- **Misaligned journal (eq. 4.33)** couples the systems into one of size
-  2NM. It follows after the aligned case, with the same approach: the
-  elimination order and the fill-in are determined at compile time, and the
-  number of axial strips for the pressure boundaries is fixed. If measurement
-  shows that full unrolling is slower at this size, unroll in blocks and
-  record that decision here.
-- **Validation:** limits against the short and long bearing for small and
-  large L/D, thesis figures in sec. 5.1 and 5.3, and numerical pressure
-  integration.
+- **Another ansatz than the thesis.** The weak form is that of thesis eq. 4.24 to 4.31, but
+  the circumferential functions are harmonics of the Sommerfeld angle, not of θ, and the
+  axial functions are polynomials that are orthogonal in both integrals. The systems
+  then have two diagonals on each side instead of three, the axial functions do not
+  couple, and fewer functions give the same accuracy near the wall, because the
+  Sommerfeld angle resolves the pressure peak. Sine and cosine part share one LDLᵀ
+  factorization.
+- **Pressure boundaries.** Zeros of the pressure averaged over the bearing length, so they do
+  not depend on the axial coordinate, as in the thesis. A direct solution does not exist:
+  the zeros are the roots of a polynomial of degree 2N. The boundaries of the short
+  bearing are the start, and three steps of Halley's method follow, always the same number.
+  The error falls from at most 0.4 to 5e-14 rad.
+- **Derivatives include the boundaries.** Their derivatives multiply the averaged pressure at
+  the boundary, which is zero, so the terms vanish exactly and the Jacobian needs no
+  derivative of the angles. The tests differentiate through the iteration with dual
+  numbers and find the same result.
+- **Size: N = 24 and M = 4,** chosen with the study of
+  [accuracy](../docs/numerics/accuracy.md#size-of-the-galerkin-bearing).
+- **Eccentricity limit 0.995,** also with contact. Closer to the wall the truncated series can
+  have extra zeros.
+- **Everything unrolled,** about 1 µs for the force and 1.8 µs with all derivatives
+  ([notes](notes/kernels.md)).
+
+**Not included: the film of a journal that tilts within its bearing** (thesis eq. 4.32 to
+4.35), decided by the user on 2026-12-29.
+The misaligned rotor uses the aligned bearing at each journal, as with the other bearing types.
+The tilt couples the axial functions, so the system has size 2NM = 192 instead of
+2M systems of size N.
+Its [effect](../docs/theory/rotors/misaligned.md#tilt-within-a-bearing) for the rotor of the
+studies, whose bearings are ten bearing lengths apart (β = 10):
+
+| Eccentricity ratio of both journals, in opposite directions | Change of the force |
+|---|---|
+| up to 0.5 | below 1% |
+| 0.7 | 2.4% |
+| 0.8 | 6.6% |
+| 0.9 | 59% |
+
+At the Hopf points it is about 0.1%. It therefore matters only for a large conical motion
+near the wall.
 
 ### Speed and accuracy
 
@@ -500,8 +454,13 @@ Consequences and limits:
   the standard library (`_GLIBCXX_ASSERTIONS`). The checks cost nothing
   measurable in the `ab` model. Kernels use fixed-size spans with constant
   indices, for which the compiler removes them.
-- **`mise run test:sanitize`** runs the C++ tests with AddressSanitizer, UBSan
-  and `-fanalyzer`. ThreadSanitizer follows if threads are ever used.
+- **`mise run test:sanitize`** runs the C++ tests with AddressSanitizer and UBSan, and
+  GCC's `-fanalyzer` on `analyze.cpp` only, because it needs too much memory for the
+  other files. ThreadSanitizer follows if threads are ever used.
+- **Safety rules** that the compiler does not check are checked by `tools/check_cpp.sh`.
+- **Memory limit:** all tasks together get 60% of the memory (`tools/limited.sh`), and a run
+  of AUTO 2 GB. An unlimited compiler froze a computer
+  ([notes](notes/kernels.md#the-freeze-of-2026-12-28)).
 - **Not used:** clang-tidy and cppcheck cannot parse reflection. FuzzTest needs
   Clang, and the kernels take no untrusted input; tests over a fixed grid of
   states, including the singular ones, take its place.
@@ -657,14 +616,13 @@ directories. In addition, or still planned:
     .claude/skills/         project skills for Claude Code (only location
                             Claude Code loads them from)
     CLAUDE.md               instructions for Claude Code, loaded every session
-    archive/                legacy material, ignored by git
 
 ### Python package
 
 | Module | Job |
 |---|---|
 | `auto/constants.py` | AUTO constants as a validated pydantic model; writes `fort.2` |
-| `auto/files.py` | Read and write AUTO solution and branch files (`fort.3`, `fort.7`, `fort.8`, `fort.9`, and the legacy `b.*`, `s.*`, `d.*`) |
+| `auto/files.py` | Read and write AUTO solution and branch files (`fort.3`, `fort.7`, `fort.8`, `fort.9`, and the older `b.*`, `s.*`, `d.*`) |
 | `auto/runner.py` | Work directory, executable, timeout, logs, and a function to watch the branch during the run |
 | `models.py` | Model registry: executable name, title, number of journals, parameter names, and the quantities of the bifurcation diagram |
 | `modes.py` | Cylindrical and conical motion: conical share at a Hopf point |
@@ -724,17 +682,16 @@ needs no window and, with Qt's offscreen platform, no display.
 |---|---|---|
 | **0. Skeleton and toolchain** | `mise.toml`, uv project, CMake with AUTO at a pinned commit, Zensical site with math, git hooks, release tooling, AUTO's `ab` demo as a C++ model run from Python | Done: v0.1.0 |
 | **1. Theory and reference data** | Theory pages: scaling, Reynolds, short bearing, symmetric rotor, AUTO form. Extraction script into `tests/reference/`, file readers, `Branch`, `plotting.py` with 2D export and the bifurcation diagram | Pages reviewed; 2014 diagrams redrawn from the extracted data; `mise run example` saves the diagram of the AUTO demo, also in CI. Done: pages reviewed 2026-12-27 |
-| **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module. Hopf study in AUTO (below). Tasks `example`, `sym:short` and `bench` | Force and Jacobian match legacy; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass; the Hopf study matches the theory page and is documented. Done: implemented 2026-12-28 |
+| **2. Short bearing and symmetric rotor** | C++ core with the compile-time kernel approach, analytical derivatives passed to AUTO (`JAC=1`), dual numbers for the tests, pybind11 module. Hopf study in AUTO (below). Tasks `example`, `sym:short` and `bench` | Force and Jacobian match 2014; singular states correct; `dfdp` correct for speed, unbalance and load; all kernel checks (section 5) pass; the Hopf study matches the theory page and is documented. Done: implemented 2026-12-28 |
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid. Done: implemented 2026-12-28; all 61 cases match within 0.002 % |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study. Done: theory pages reviewed and models implemented 2026-12-28 |
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results (only those that are valid, finding 9 in section 3); derivatives match dual numbers; default plots show both bearings. Done: implemented 2026-12-28 |
-| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured |
+| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured. Done: implemented for both rotors 2026-12-28; the film of a tilted journal is not included (section 5) |
 | **7. Quasi-periodic and chaotic motions** | Time integration from the results of AUTO, for the speeds at which no calculated motion is stable; the motion as points in the bifurcation diagram; its type from sections and the largest Lyapunov exponent (below) | The checks below pass; the bifurcation diagrams of all models show these motions; the results pages discuss them |
 | **8. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
 
 A phase is done only when its results are in the documentation (section 7), its
-known problems (below) are solved and the references to `archive/` that it no
-longer needs are gone (section 3).
+known problems (below) are solved.
 
 Hopf study for phase 2, run by `mise run sym:short`: the first use of the
 analytical derivatives inside AUTO, before the 2014 cases of phase 3.
@@ -832,11 +789,11 @@ and takes additional time.
 
 Validation throughout:
 
-- **Forces:** the legacy short-bearing header as oracle, finite differences,
+- **Forces:** the 2014 short-bearing header as oracle, finite differences,
   the classical static attitude angle, numerical pressure integration, and
   the limits stated on each theory page.
 - **Bifurcations:** compact 2014 reference data (special points and sampled
-  branches as CSV, well under 1 MB), extracted from `archive/` by a script.
+  branches as CSV, well under 1 MB).
   Points above eccentricity 0.99 are excluded from the comparison.
 - **Stability:** time integration with SciPy on the pybind11 model, on both
   sides of selected bifurcations, independent of AUTO. Done over one revolution for
@@ -865,13 +822,14 @@ are described in
 | Preconfigured plots for every study recipe and example | Section 8 |
 | Plots of a rotor with two journals | [Notes](notes/visualization.md) |
 | Quasi-periodic and chaotic motions by time integration, only where AUTO finds no stable motion | Section 9 |
+| Galerkin bearing: ansatz, boundaries, size | Section 5 |
 | Own time integrator in C++ instead of a library | [Notes](notes/integrators.md) |
 
 Not recorded elsewhere:
 
 - **Hybrid bearing:** short and long
   bearing are combined along and across the squeeze velocity, not along and
-  across the eccentricity as in van de Vrande's eq. 4.17 and the legacy MEX code.
+  across the eccentricity as in van de Vrande's eq. 4.17 and the MEX code of 2014.
   Those have poles for a moving journal. For a journal at rest both agree. The C++
   models were compared with the 2014 code in 4000 random states: the hybrid
   bearing agrees within 5e-14 at rest, and the long bearing within 3e-13 in every
@@ -884,8 +842,6 @@ Not recorded elsewhere:
   the tools. No custom agents: they start without the context of the session.
 - **Python data** that needs validation (constants, study files, user input) uses
   pydantic; plain records and array containers use frozen dataclasses.
-
-No questions are open. New ones go here.
 
 ## Sources
 

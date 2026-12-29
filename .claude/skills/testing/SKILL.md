@@ -46,7 +46,8 @@ frameworks of our own.
 ## C++: Catch2, `cpp/tests/`
 
 - One file per model or component, `test_<name>.cpp`, listed in
-  `cpp/tests/CMakeLists.txt`. The same files are built with sanitizers.
+  `cpp/tests/CMakeLists.txt`. The same files are built with sanitizers. A new
+  model is also added to `analyze.cpp` for the static analyzer.
 - `static_assert` for everything known at compile time; it needs no test case.
 - `CHECK_THAT(x, WithinRel(expected, tol))`, `WithinAbs` around zero. `CHECK`
   by default, `REQUIRE` only if the rest makes no sense after a failure.
@@ -66,4 +67,4 @@ frameworks of our own.
   identifies the problem.
 - Share an expensive AUTO run through a module-scoped fixture.
 - No mocks: run the real executable or read a small real file.
-- Reference data comes from `tests/reference/`, never from `archive/`.
+- Reference data comes from `tests/reference/`.

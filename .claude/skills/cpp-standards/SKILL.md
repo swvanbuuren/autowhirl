@@ -17,7 +17,10 @@ features to prefer; read it before working on a model.
 |---|---|
 | Strict warnings, all of them errors | `autowhirl_core` in `CMakeLists.txt` |
 | Bounds and precondition checks in the standard library, also in release builds (`_GLIBCXX_ASSERTIONS`) | `autowhirl_core` |
-| AddressSanitizer, UBSan with division by zero, `-fanalyzer` | `mise run test:sanitize` |
+| No uninitialized variables, unsafe casts, manual memory or suppressed warnings | `tools/check_cpp.sh`, in `mise run lint` and the git hooks |
+| AddressSanitizer, UBSan with division by zero | `mise run test:sanitize`, target `tests_sanitized` |
+| `-fanalyzer` | `mise run test:sanitize`, target `analyzed` (only `cpp/tests/analyze.cpp`) |
+| All tasks together use at most 60% of the memory | `tools/limited.sh`, in `mise.toml` |
 | Format | `mise run format` |
 
 - Fix the cause. Never silence a warning with a cast that hides a real
@@ -39,8 +42,9 @@ features to prefer; read it before working on a model.
   removes the bounds check on a constant index.
 - **Bounds checks stay on.** Avoid one only in a kernel where a measurement
   shows its cost, and then through constant indices, not `data()[i]`.
-- **Initialize every variable** at its definition; `const` or `constexpr` by
-  default.
+- **Initialize every variable** at its definition, also members and the arrays
+  of a kernel that are filled later; `const` or `constexpr` by default. Never
+  `[[indeterminate]]`: it saved 3% and removed the protection.
 - **Lifetimes:** never return or store a span or reference to a local or a
   temporary.
 - **No undefined behavior for speed:** no `reinterpret_cast`, `const_cast`,
@@ -56,6 +60,21 @@ features to prefer; read it before working on a model.
 - Write the numerically stable form from the theory page and cite its equation
   label. Do not rearrange it for speed without repeating the accuracy checks.
 - Measure before and after an optimization, and keep it only if it helps.
+
+## Resources
+
+Compile-time work has a price: a compiler has filled the memory of the computer
+until it froze (`dev/notes/kernels.md`). Therefore:
+
+- Compile, test and calculate only through `mise run`, or with
+  `mise exec -- tools/limited.sh <command>` for anything without a task. A new
+  task that does so gets the `shell` line of the others.
+- Never add `-fanalyzer` to a target with unrolled code or Catch2. Add each new
+  bearing, contact or rotor to `cpp/tests/analyze.cpp`, templates in the smallest
+  size that contains all branches.
+- After a change of an unrolled kernel, look at the time and memory of its
+  compilation (`/usr/bin/time -v`, `mise run bench`). More than 1.5 GB for one file is a defect.
+- Do not start a second heavy job next to a sweep.
 
 ## Style
 

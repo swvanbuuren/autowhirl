@@ -132,11 +132,13 @@ The [map](../index.md#stability-maps) has the same structure as that for
 - **Conical motion.** The region begins at \(a^* = 0.025\) and closes at 0.228, near
   \(\Omega^* = 10\). A curve of torus bifurcations leaves it at \(a^* = 0.21\). The motion of
   period 1 is already unstable there.
-- **Incomplete curves.** Three fold curves of period 2 end within the map, because AUTO did not
+- **Incomplete curves.** Four fold curves of period 2 end within the map, because AUTO did not
   converge there; the command gives a warning for them.
 
 ## Limitations
 
-- The hybrid bearing is an [approximation](../../theory/bearings/hybrid.md) of a finite bearing.
+- The hybrid bearing is an [approximation](../../theory/bearings/hybrid.md) of a finite bearing; the
+  [Galerkin bearing](galerkin.md) is more accurate. The largest difference concerns opposite
+  unbalances with \(a^* = 0.2\) and \(F_0^* \ge 1\), whose stable range is much smaller there.
 - The [limitations](short.md#limitations) that concern the rotor, the followed branches and
   quasi-periodic motions apply here as well.

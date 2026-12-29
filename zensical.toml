@@ -18,6 +18,7 @@ nav = [
       { "Long bearing" = "theory/bearings/long.md" },
       { "Finite bearings" = [
         { "Hybrid bearing" = "theory/bearings/hybrid.md" },
+        { "Galerkin bearing" = "theory/bearings/galerkin.md" },
       ] },
       { "Asperity contact" = "theory/bearings/contact.md" },
     ] },
@@ -28,16 +29,19 @@ nav = [
   ] },
   { "Results" = [
     "results/index.md",
+    { "Bearings" = "results/bearings.md" },
     { "Symmetric rotor" = [
       { "Short bearings" = "results/symmetric/short.md" },
       { "Long bearings" = "results/symmetric/long.md" },
       { "Hybrid bearings" = "results/symmetric/hybrid.md" },
+      { "Galerkin bearings" = "results/symmetric/galerkin.md" },
       { "Comparison of the bearings" = "results/symmetric/comparison.md" },
     ] },
     { "Misaligned rotor" = [
       { "Short bearings" = "results/misaligned/short.md" },
       { "Long bearings" = "results/misaligned/long.md" },
       { "Hybrid bearings" = "results/misaligned/hybrid.md" },
+      { "Galerkin bearings" = "results/misaligned/galerkin.md" },
     ] },
   ] },
   { "Numerics" = [
@@ -59,6 +63,7 @@ nav = [
     { "autowhirl.models" = "api/models.md" },
     { "autowhirl.modes" = "api/modes.md" },
     { "autowhirl.study" = "api/study.md" },
+    { "autowhirl.characteristics" = "api/characteristics.md" },
     { "autowhirl.curves" = "api/curves.md" },
     { "autowhirl.plotting" = "api/plotting.md" },
     { "autowhirl.cli" = "api/cli.md" },

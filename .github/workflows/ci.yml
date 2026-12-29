@@ -72,12 +72,18 @@ jobs:
         run: mise run sym:long
       - name: Symmetric rotor on hybrid bearings, with contact
         run: mise run sym:hybrid --contact
+      - name: Symmetric rotor on Galerkin bearings, with contact
+        run: mise run sym:galerkin --contact
       - name: Misaligned rotor on short bearings
         run: mise run mis:short
       - name: Misaligned rotor on long bearings
         run: mise run mis:long
       - name: Misaligned rotor on hybrid bearings, with contact
         run: mise run mis:hybrid --contact
+      - name: Misaligned rotor on Galerkin bearings, with contact
+        run: mise run mis:galerkin --contact
+      - name: Characteristics of the bearings
+        run: mise run bearings
 
   docs:
     name: Build docs

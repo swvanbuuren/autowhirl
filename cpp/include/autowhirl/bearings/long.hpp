@@ -63,10 +63,10 @@ private:
   // The frame along the modified velocity w (eq:long-bearing-velocity) in that
   // along v, for v of size 1.
   template <class T> struct Frame {
-    T scale;          // 1 / (2 + eps^2)
-    T turn_n, turn_t; // its vector n
-    T size;           // of w
-    T n, t;           // components of the eccentricity in it
+    T scale{};            // 1 / (2 + eps^2)
+    T turn_n{}, turn_t{}; // its vector n
+    T size{};             // of w
+    T n{}, t{};           // components of the eccentricity in it
   };
 
   template <class T>
@@ -110,8 +110,8 @@ private:
   // Derivatives of the function H (eq:long-bearing-function), as those of I
   // for the short bearing: nt is without its factor eps_t.
   template <class T> struct Integrals {
-    T nn, nt;
-    T tt, nnn, nnt, ntt;
+    T nn{}, nt{};
+    T tt{}, nnn{}, nnt{}, ntt{};
   };
 
   template <bool ThirdOrder, class T>

@@ -24,7 +24,10 @@ def page_table(page: str, corner: str) -> np.ndarray:
     )
     rows = itertools.takewhile(lambda line: line[:1] == '|', lines[start + 2 :])
     return np.array(
-        [[float(cell) for cell in row.strip('| ').split('|')] for row in rows]
+        [
+            [float(cell.strip() or 'nan') for cell in row.strip('|').split('|')]
+            for row in rows
+        ]
     )
 
 
@@ -100,6 +103,12 @@ def test_heavily_loaded_equilibrium_is_always_stable():
     assert theory.hopf(1e4)[1] == pytest.approx(0.756, abs=5e-4)
 
 
+def test_heavily_loaded_galerkin_bearing_is_always_stable_as_on_page():
+    galerkin = partial(theory.galerkin_partials, kappa=0.5)
+    eccentricity = theory.rotor_hopf(1e3, galerkin, 1.0, 1e3)[1]
+    assert eccentricity == pytest.approx(0.823, abs=5e-4)
+
+
 def test_bifurcation_changes_type_at_load_on_page():
     assert theory.lyapunov(1.25, theory.force) > 0
     assert theory.lyapunov(1.27, theory.force) < 0
@@ -164,7 +173,9 @@ def differences(function, point):
     )
 
 
-@pytest.mark.parametrize('bearing', [long, theory.hybrid_partials])
+@pytest.mark.parametrize(
+    'bearing', [long, theory.hybrid_partials, theory.galerkin_partials]
+)
 def test_partials_equal_central_differences(bearing):
     state = np.array([0.3, -0.5, 0.2, 0.7])
     _, by_position, by_squeeze = bearing(state[:2], state[2:], 0.5)
@@ -289,12 +300,16 @@ def test_combination_along_eccentricity_has_pole_as_on_page():
     assert before * after < 0
 
 
-def test_page_lists_calculated_hopf_points_of_long_and_hybrid():
+def test_page_lists_calculated_hopf_points_of_other_bearings():
     rows = page_table('rotors/symmetric.md', r'Load \(F_0^*\)')
     for load, *values in rows:
         expected = [
             (speed, whirl / speed)
-            for bearing in (long, theory.hybrid_partials)
+            for bearing in (
+                long,
+                theory.hybrid_partials,
+                theory.galerkin_partials,
+            )
             for speed, _, whirl in [
                 theory.rotor_hopf(
                     load, lambda x, v, b=bearing: b(x, v, 0.5), 1.0, 6 + load
@@ -303,8 +318,8 @@ def test_page_lists_calculated_hopf_points_of_long_and_hybrid():
         ]
         # Half a unit in the last digit that the page prints.
         np.testing.assert_allclose(
-            np.reshape(values, (2, 2)) - expected,
-            np.zeros((2, 2)),
+            np.reshape(values, (3, 2)) - expected,
+            np.zeros((3, 2)),
             atol=6e-5,
         )
 
@@ -320,12 +335,13 @@ def test_page_lists_calculated_conical_hopf_points():
                 partial(theory.short_partials, kappa=0.5),
                 theory.long_partials,
                 partial(theory.hybrid_partials, kappa=0.5),
+                partial(theory.galerkin_partials, kappa=0.5),
             )
             for speed, _, whirl in [
                 theory.rotor_hopf(load, bearing, 1.0, 6 + load, tilt)
             ]
         ]
-        difference = np.reshape(values, (3, 2)) - expected
+        difference = np.reshape(values, (4, 2)) - expected
         # Half a unit in the last digit that the page prints.
         assert np.abs(difference[:, 0]).max() < 6e-6
         assert np.abs(difference[:, 1]).max() < 6e-5
@@ -401,3 +417,157 @@ def test_contact_quadrature_has_error_on_page(clearance, error, power):
     np.testing.assert_allclose(
         forces(64)[relevant], exact[relevant], rtol=error
     )
+
+
+# Harmonics and axial functions, and the load for Omega* = 1 and L/D = 1.
+@pytest.mark.parametrize(
+    ('size', 'load'),
+    [
+        ((5, 4), 11.1152),
+        ((9, 5), 11.4147),
+        ((14, 10), 11.4212),
+        ((24, 15), 11.4216),
+    ],
+)
+def test_thesis_ansatz_gives_loads_of_thesis(size, load):
+    """Thesis table 5.1."""
+    position, velocity = np.array([0.5, -0.5]), np.array([0.9, 0.3])
+    v = velocity - theory.ROTATE @ position / 2
+    alpha = math.atan2(v[1], v[0]) - math.atan2(*position[::-1])
+    force = theory.thesis_force(math.hypot(*position), alpha, 0.5, size)
+    # The thesis has up to 1.5 units in the last digit less.
+    assert math.hypot(*v) * math.hypot(*force) == pytest.approx(load, abs=2e-4)
+
+
+def test_both_ansatzes_converge_to_same_force():
+    states = [(0.5, 1.0), (0.8, 2.2), (0.9, math.pi / 2)]
+    np.testing.assert_allclose(
+        [theory.thesis_force(*state, 0.5, (70, 40)) for state in states],
+        [galerkin(*state, 0.5, (70, 8)) for state in states],
+        # The cosines converge with 1 / M^3.
+        rtol=1e-5,
+    )
+
+
+def test_galerkin_force_equals_finite_differences():
+    states = [(0.3, 0.5), (0.5, 1.0), (0.5, 2.5)]
+    np.testing.assert_allclose(
+        [theory.finite_bearing_force(*state, 1) for state in states],
+        [galerkin(*state, 0.5) * [1, -1] for state in states],
+        # Discretization error of the finite differences.
+        rtol=0.01,
+    )
+
+
+def galerkin(eccentricity, alpha, kappa, size=theory.SIZE):
+    """Return the force along and across the eccentricity for speed 1."""
+    return theory.galerkin_matrix(eccentricity, alpha, kappa, size) @ [
+        math.cos(alpha),
+        math.sin(alpha),
+    ]
+
+
+def largest_error(eccentricities, degrees, kappa, size):
+    """Return the largest error relative to a converged solution."""
+    errors = []
+    for e, alpha in itertools.product(eccentricities, np.radians(degrees)):
+        exact = galerkin(e, alpha, kappa, (70, 8))
+        difference = galerkin(e, alpha, kappa, size) - exact
+        errors.append(math.hypot(*difference) / math.hypot(*exact))
+    return max(errors)
+
+
+APPROACH, LEAVE = (1, 30, 60, 90), (120, 135, 150, 165, 179)
+
+
+@pytest.mark.parametrize(
+    ('corner', 'degrees'), [('Approach', APPROACH), ('Leaving', LEAVE)]
+)
+def test_page_lists_error_for_number_of_harmonics(corner, degrees):
+    for e, *errors in page_table(
+        'bearings/galerkin.md', rf'{corner}, \(\varepsilon\)'
+    ):
+        expected = [
+            largest_error([e], degrees, 0.5, (n, 8))
+            for n in (12, 16, 20, 24, 32)
+        ]
+        # The page prints one digit.
+        np.testing.assert_allclose(errors, expected, rtol=0.35)
+
+
+def test_page_lists_error_for_number_of_axial_functions():
+    for slenderness, *errors in page_table(
+        'bearings/galerkin.md', r'Size, \(L/D\)'
+    ):
+        expected = [
+            largest_error(
+                (0.1, 0.5, 0.9), APPROACH + LEAVE, 0.5 / slenderness, (70, m)
+            )
+            for m in (1, 2, 3, 4)
+        ]
+        np.testing.assert_allclose(errors, expected, rtol=0.35)
+
+
+def test_page_lists_axial_functions():
+    table = page_table('bearings/galerkin.md', r'\(m\)')
+    sizes = np.array([1, 2, 3])
+    values = [theory.axial_eigenvalues(int(size)) for size in sizes]
+    np.testing.assert_allclose(np.ravel(values[0]), [10, 5 / 6])
+    np.testing.assert_allclose(table[:2, [1, 3]].T, values[1], atol=6e-7)
+    np.testing.assert_allclose(table[:, [2, 4]].T, values[2], atol=6e-7)
+    np.testing.assert_allclose(
+        [weights.sum() for _, weights in values],
+        1 - 1 / ((sizes + 1) * (2 * sizes + 1)),
+    )
+
+
+def test_boundaries_converge_as_on_page():
+    errors = [
+        theory.boundary_errors(e, math.radians(degrees), kappa, theory.SIZE)
+        for e in (0.1, 0.5, 0.8, 0.9, 0.95)
+        for kappa in (0.25, 0.5, 2)
+        for degrees in (1, 45, 90, 120, 130, 150, 165, 179)
+    ]
+    assert (np.max(errors, axis=0) < [0.4, 2e-2, 2e-5, 6e-14]).all()
+
+
+def test_mean_pressure_has_two_zeros_as_on_page():
+    limits = ((0.25, 0.99), (0.5, 0.995), (2, 0.995))
+    for (kappa, e), degrees in itertools.product(limits, range(5, 180, 5)):
+        # Raises an error for any other number.
+        theory.galerkin_matrix(e, math.radians(degrees), kappa)
+
+
+@pytest.mark.parametrize(
+    ('degrees', 'limit'), [((30, 60, 90), 5e-5), ((120, 150, 179), 2e-3)]
+)
+def test_common_boundaries_change_force_as_little_as_on_page(degrees, limit):
+    for e, kappa, alpha in itertools.product(
+        (0.5, 0.95), (0.25, 0.5), np.radians(degrees)
+    ):
+        common = theory.thesis_force(e, alpha, kappa, (60, 8))
+        separate = theory.thesis_force(e, alpha, kappa, (60, 8), sections=12)
+        assert math.hypot(*(common - separate)) < limit * math.hypot(*separate)
+
+
+def test_centered_galerkin_bearing_has_damping_of_van_de_vrande():
+    damping = -galerkin(1e-9, 0.0, 0.5)[0]
+    assert damping == pytest.approx(2.247, abs=5e-4)
+    assert damping == pytest.approx(3 * math.pi * (1 - math.tanh(1)))
+
+
+def test_page_lists_effect_of_tilt_within_bearing():
+    span = 10
+    for e, *changes in page_table(
+        'rotors/misaligned.md', r'Bearing 1, \(\varepsilon\)'
+    ):
+        aligned = theory.tilted_force(e, 0)[0]
+        expected = [
+            math.hypot(*(force + 2 / span * moment - aligned))
+            / math.hypot(*aligned)
+            for delta in (0.1, e)
+            for force, moment in [theory.tilted_force(e, 2 * delta / span)]
+        ]
+        # Half a unit in the last digit that the page prints, and 2% from the
+        # discretization close to the wall.
+        assert changes == pytest.approx(expected, rel=0.03, abs=6e-5)

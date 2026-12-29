@@ -47,8 +47,8 @@ private:
   // eps_n and eps_t, that for both without its factor eps_t. Those of third
   // order are needed only for derivatives of the force, as is tt.
   template <class T> struct Integrals {
-    T nn, nt;
-    T tt, nnn, nnt, ntt;
+    T nn{}, nt{};
+    T tt{}, nnn{}, nnt{}, ntt{};
   };
 
   template <bool ThirdOrder, class T>

@@ -53,6 +53,11 @@ repos:
         entry: mise exec -- uv run --no-sync clang-format -i
         files: ^cpp/.*\.(cpp|hpp)$
         require_serial: true
+      - id: check-cpp
+        name: C++ safety rules
+        language: system
+        entry: tools/check_cpp.sh
+        files: ^cpp/.*\.(cpp|hpp)$
       - id: shellcheck
         name: shellcheck
         language: system

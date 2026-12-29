@@ -9,10 +9,12 @@
 #include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <autowhirl/bearings/galerkin.hpp>
 #include <autowhirl/bearings/hybrid.hpp>
 #include <autowhirl/bearings/long.hpp>
 #include <autowhirl/bearings/short.hpp>
 #include <autowhirl/contact/asperity.hpp>
+#include <autowhirl/models.hpp>
 
 using autowhirl::bearings::ForceDerivatives;
 using autowhirl::bearings::HybridBearing;
@@ -20,6 +22,7 @@ using autowhirl::bearings::LongBearing;
 using autowhirl::bearings::ShortBearing;
 using autowhirl::bearings::Vector;
 using autowhirl::contact::AsperityContact;
+using autowhirl::models::Galerkin;
 
 namespace {
 
@@ -227,6 +230,174 @@ Partials partials<HybridBearing>(const Vector<double> &position,
   return result;
 }
 
+// The coefficients of C and S and their derivatives for the eccentricity ratio,
+// without their common factors (eq:galerkin-matrix to
+// eq:galerkin-corner-derivative).
+constexpr int harmonics = 24;
+using Series = std::array<double, harmonics + 3>;
+struct PlainPressure {
+  Series cosine{}, sine{}, cosine_dot{}, sine_dot{};
+};
+
+PlainPressure plain_pressure(double e, double kappa) {
+  const double d = 1 - e * e;
+  // The element (n, n + j) and its derivative.
+  const auto element = [e](int n, int j) {
+    return j == 0   ? n * n + e * e * (0.5 * n * n + 2)
+           : j == 1 ? -e * (n * n + n + 1)
+                    : 0.25 * e * e * n * (n + 2);
+  };
+  const auto slope = [e](int n, int j) {
+    return j == 0   ? 2 * e * (0.5 * n * n + 2)
+           : j == 1 ? -1.0 * (n * n + n + 1)
+                    : 0.5 * e * n * (n + 2);
+  };
+  PlainPressure result;
+  for (const auto &[eigenvalue, weight] :
+       autowhirl::bearings::detail::axial_functions<4>()) {
+    const double lambda = kappa * kappa * eigenvalue * d;
+    const double lambda_dot = -2 * e / d * lambda;
+    std::array<double, harmonics + 3> pivot{}, l{}, k{}, r{}, r_dot{}, y{};
+    for (std::size_t n = harmonics; n >= 2; --n) {
+      const int i = static_cast<int>(n);
+      pivot[n] = element(i, 0) + lambda - pivot[n + 1] * l[n + 1] * l[n + 1] -
+                 pivot[n + 2] * k[n + 2] * k[n + 2];
+      l[n] =
+          (element(i - 1, 1) - pivot[n + 1] * l[n + 1] * k[n + 1]) / pivot[n];
+      k[n] = element(i - 2, 2) / pivot[n];
+    }
+    r[1] = 1;
+    for (std::size_t n = 2; n <= harmonics; ++n)
+      r[n] = -l[n] * r[n - 1] - k[n] * r[n - 2];
+    double mu_dot = -0.5 * e;
+    for (std::size_t n = harmonics; n >= 1; --n) {
+      const int i = static_cast<int>(n);
+      y[n] = (slope(i, 0) + lambda_dot) * r[n] + slope(i, 1) * r[n + 1] +
+             slope(i, 2) * r[n + 2];
+      if (n >= 2)
+        y[n] += slope(i - 1, 1) * r[n - 1];
+      if (n >= 3)
+        y[n] += slope(i - 2, 2) * r[n - 2];
+      mu_dot += r[n] * y[n];
+      y[n] -= l[n + 1] * y[n + 1] + k[n + 2] * y[n + 2];
+    }
+    for (std::size_t n = 2; n <= harmonics; ++n)
+      r_dot[n] = -y[n] / pivot[n] - l[n] * r_dot[n - 1] - k[n] * r_dot[n - 2];
+
+    const double mu =
+        lambda + 2.25 * e * e - pivot[2] * l[2] * l[2] - pivot[3] * k[3] * k[3];
+    const double delta = 4 * e * e * mu + 2 * lambda * (1 + mu);
+    const double delta_dot = 8 * e * mu + 4 * e * e * mu_dot +
+                             2 * lambda_dot * (1 + mu) + 2 * lambda * mu_dot;
+    const double a = 1 / (1 + mu + 0.5 * e * e);
+    const double a_dot = -a * a * (mu_dot + e);
+    const double b = 2 * lambda / delta;
+    const double b_dot = (2 * lambda_dot - b * delta_dot) / delta;
+    const double b0 = -2 * e * mu / delta;
+    result.cosine[0] += weight * b0;
+    result.cosine_dot[0] +=
+        weight * (-2 * mu - 2 * e * mu_dot - b0 * delta_dot) / delta;
+    for (std::size_t n = 1; n <= harmonics; ++n) {
+      result.cosine[n] += weight * b * r[n];
+      result.sine[n] += weight * a * r[n];
+      result.cosine_dot[n] += weight * (b_dot * r[n] + b * r_dot[n]);
+      result.sine_dot[n] += weight * (a_dot * r[n] + a * r_dot[n]);
+    }
+  }
+  return result;
+}
+
+template <>
+Partials partials<Galerkin>(const Vector<double> &position,
+                            const Vector<double> &v, double kappa) {
+  const double e = std::hypot(position[0], position[1]);
+  const double d = 1 - e * e;
+  const Matrix q{{{position[0] / e, -position[1] / e},
+                  {position[1] / e, position[0] / e}}};
+  const double ve = q[0][0] * v[0] + q[1][0] * v[1];
+  const double vg = q[0][1] * v[0] + q[1][1] * v[1];
+  const PlainPressure p = plain_pressure(e, kappa);
+
+  // From eq:galerkin-start with Newton's method until convergence, instead of
+  // the fixed number of steps of eq:galerkin-halley.
+  std::array<double, 2> ends{};
+  for (std::size_t end = 0; end < 2; ++end) {
+    const double sign = end == 0 ? 1 : -1;
+    const double size = std::hypot(ve, vg);
+    const double c = -sign * vg / size;
+    const double s = sign * ve / size;
+    double angle = std::atan2(std::sqrt(d) * s, c + e);
+    double step = 1;
+    for (int i = 0; i < 20 && std::abs(step) > 1e-14; ++i) {
+      double value = 0;
+      double derivative = 0;
+      for (std::size_t n = 0; n <= harmonics; ++n) {
+        const double order = static_cast<double>(n);
+        const double cosine = ve * p.cosine[n];
+        const double sine = std::sqrt(d) * vg * p.sine[n];
+        value +=
+            cosine * std::cos(order * angle) + sine * std::sin(order * angle);
+        derivative += order * (sine * std::cos(order * angle) -
+                               cosine * std::sin(order * angle));
+      }
+      step = value / derivative;
+      angle -= step;
+    }
+    ends[end] = angle;
+  }
+  if (ends[1] < ends[0])
+    ends[1] += 2 * std::numbers::pi;
+
+  // Integrals of cos(n x) and sin(n x), for n from 0.
+  Series cosine{};
+  Series sine{};
+  cosine[0] = ends[1] - ends[0];
+  for (std::size_t n = 1; n <= harmonics + 1; ++n) {
+    const double order = static_cast<double>(n);
+    cosine[n] = (std::sin(order * ends[1]) - std::sin(order * ends[0])) / order;
+    sine[n] = (std::cos(order * ends[0]) - std::cos(order * ends[1])) / order;
+  }
+  Matrix m{};     // eq:galerkin-force
+  Matrix m_dot{}; // its derivative for the eccentricity ratio
+  const double scale = -6 / std::pow(d, 1.5);
+  const double mixed = -6 / d;
+  for (std::size_t n = 0; n <= harmonics; ++n) {
+    // The harmonic -1 of the first one.
+    const double c_below = n == 0 ? cosine[1] : cosine[n - 1];
+    const double s_below = n == 0 ? -sine[1] : sine[n - 1];
+    const double cc = (cosine[n + 1] + c_below) / 2 - e * cosine[n];
+    const double cs = (sine[n + 1] - s_below) / 2;
+    const double sc = (sine[n + 1] + s_below) / 2 - e * sine[n];
+    const double ss = (c_below - cosine[n + 1]) / 2;
+    m[0][0] += scale * p.cosine[n] * cc;
+    m[0][1] += mixed * p.sine[n] * sc;
+    m[1][0] += mixed * p.cosine[n] * cs;
+    m[1][1] += scale * d * p.sine[n] * ss;
+    m_dot[0][0] += scale * (p.cosine_dot[n] * cc - p.cosine[n] * cosine[n]);
+    m_dot[0][1] += mixed * (p.sine_dot[n] * sc - p.sine[n] * sine[n]);
+    m_dot[1][0] += mixed * p.cosine_dot[n] * cs;
+    m_dot[1][1] += scale * d * p.sine_dot[n] * ss;
+  }
+  m_dot[0][0] += 3 * e / d * m[0][0];
+  m_dot[0][1] += 2 * e / d * m[0][1];
+  m_dot[1][0] += 2 * e / d * m[1][0];
+  m_dot[1][1] += e / d * m[1][1];
+
+  // eq:galerkin-velocity and eq:galerkin-position
+  const Matrix by_position{
+      {{m_dot[0][0] * ve + m_dot[0][1] * vg,
+        ((m[0][0] - m[1][1]) * vg - (m[0][1] + m[1][0]) * ve) / e},
+       {m_dot[1][0] * ve + m_dot[1][1] * vg,
+        ((m[0][0] - m[1][1]) * ve + (m[0][1] + m[1][0]) * vg) / e}}};
+  Partials result;
+  result.velocity = multiply(multiply(q, m), transpose(q));
+  result.position = multiply(multiply(q, by_position), transpose(q));
+  for (std::size_t i = 0; i < 2; ++i)
+    for (std::size_t j = 0; j < 2; ++j)
+      result.force[i] += result.velocity[i][j] * v[j];
+  return result;
+}
+
 // The same equations as the kernel, with loops over matrices and series.
 // Leaves out the derivative for kappa, which takes no time.
 template <class Bearing>
@@ -275,7 +446,7 @@ Vector<double> plain_contact(const Vector<double> &position,
 } // namespace
 
 TEMPLATE_TEST_CASE("bench: bearings", "[.benchmark]", ShortBearing, LongBearing,
-                   HybridBearing) {
+                   HybridBearing, Galerkin) {
   const Vector<double> position{0.588, -0.784};
   const double speed = 0.1;
   const double kappa = 0.5;

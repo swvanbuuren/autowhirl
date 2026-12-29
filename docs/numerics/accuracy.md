@@ -127,6 +127,46 @@ use a larger step than the others (0.1 instead of 0.05), with which they usually
 pass over such a state. If a curve ends there nevertheless, the study
 gives a warning, and the map shows a gap.
 
+## Size of the Galerkin bearing
+
+The [Galerkin bearing](../theory/bearings/galerkin.md#ansatz-functions) has \(N\) harmonics
+around the circumference and \(M\) axial functions. More of them make the force more
+accurate and slower. The size was chosen with the same five cases as the settings above. The
+table compares all 22 bifurcations on the branches of period 1 and 2 with those of a bearing
+with \(N = 32\) and \(M = 6\).
+
+!!! example "Reproduce this result"
+
+    ```sh
+    mise run accuracy:galerkin
+    ```
+
+    Takes about 3 minutes, and another one for the first build of the executables. Prints the
+    table.
+
+| \(N\) | \(M\) | Largest relative change of a speed | The same below \(\varepsilon = 0.95\) |
+|---|---|---|---|
+| 12 | 4 | \(2.1\cdot10^{-2}\) | \(6.8\cdot10^{-4}\) |
+| 16 | 4 | \(7.3\cdot10^{-3}\) | \(7.8\cdot10^{-5}\) |
+| 20 | 4 | \(2.3\cdot10^{-3}\) | \(9.5\cdot10^{-6}\) |
+| 24 | 2 | \(2.6\cdot10^{-3}\) | \(4.4\cdot10^{-4}\) |
+| 24 | 3 | \(5.5\cdot10^{-4}\) | \(2.8\cdot10^{-5}\) |
+| **24** | **4** | \(6.1\cdot10^{-4}\) | \(6.2\cdot10^{-7}\) |
+
+The required accuracy is again \(10^{-3}\). The row in bold is used by all studies.
+
+- **Harmonics.** The largest change always occurs at the same point, a fold at
+  \(\varepsilon = 0.98\) for \(F_0^* = 2\) and \(a^* = 0.1\). Close to the wall the pressure
+  peak is narrow, and the [error of the force](../theory/bearings/galerkin.md#accuracy) falls
+  slowly with \(N\). Below \(\varepsilon = 0.95\) the change is negligible from 20 harmonics.
+- **Axial functions.** For \(L/D = 1\) three are sufficient. The fourth is used because it costs
+  almost no time, as the processor calculates the functions in pairs, and because it reduces the
+  [error for longer bearings](../theory/bearings/galerkin.md#accuracy) by a factor of about 10.
+- **Largest eccentricity.** With too few harmonics the pressure can lose its two zeros, and the
+  model has no meaning any more. For \(\kappa = \tfrac12\) this begins just above
+  \(\varepsilon = 0.995\). A calculation with Galerkin bearings therefore ends at this value,
+  also with contact.
+
 ## Independent check of the stability
 
 For \(F_0^* = 2\) and \(a^* = 0.2\), the Floquet multipliers of AUTO were compared
