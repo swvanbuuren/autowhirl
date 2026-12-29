@@ -22,6 +22,11 @@ skips every DOI that occurs here.
 | Schiffmann, Spakovszky (2012) | 10.1115/detc2012-70899 | no | Gyroscopic effect on the conical mode (eqs. 8 to 10). Open copy: http://hdl.handle.net/1721.1/116093 |
 | Swift, Wiesenfeld (1984) | 10.1103/physrevlett.52.705 | no | A symmetric motion does not double its period. Abstract only; the page derives it from the multipliers |
 | Ocvirk (1952), NACA TN 2808 | https://ntrs.nasa.gov/citations/19930083541 | no | Origin of the short-bearing solution |
+| Sommerfeld (1904) | https://archive.org/details/zeitschriftfrma34runggoog | no | Scan of vol. 50 without text; PDF page = printed page + 20. Eq. 16 (p. 109) holds half of the Sommerfeld angle in an integral that he calls known; the substitution itself does not occur on the pages read (102 to 111, 132 to 151) |
+| Priest, Hart, Dwyer-Joyce (2026) | 10.1016/j.triboint.2025.111051 | no | The Sommerfeld substitution by that name, with our signs (eq. 7). Open copy: https://strathprints.strath.ac.uk/93652/ |
+| Shen, Wang (2007) | 10.1016/j.apnum.2006.07.012 | no | Polynomials that are orthogonal in both integrals, from an eigenvalue problem (sec. 2.1): the axial functions of the Galerkin bearing. Open copy: https://www.math.purdue.edu/~shen7/pub/SW_ANM.pdf |
+| Higham (2009) | 10.1002/wics.18 | no | LDLᵀ exists and is unique for definite matrices. Open copy: https://eprints.maths.manchester.ac.uk/1199/ |
+| Amat, Busquier, Gutiérrez (2003) | 10.1016/S0377-0427(03)00420-5 | no | Halley's method and its third order (sec. 2) |
 
 Open copies: van de Vrande https://pure.tue.nl/ws/files/2435915/200210035.pdf,
 Childs https://pure.tue.nl/ws/files/3344698/Metis251029.pdf.
@@ -64,10 +69,12 @@ nothing that changes a page. "Not accessible" is to be tried again.
 | Transient gas storage in porous bearings (2026) | 10.2139/ssrn.7550203 | van Buuren | Not read; outside our models |
 | Pfeil, Duvigneau, Woschke (2023) | 10.24425/bpasts.2023.148252 | Found by search | Finite bearing with the Gümbel condition; exact in the axial direction, finite elements around the circumference. Neglects the tilt within the bearing, as we do, and names it as an open problem. Agrees with the Galerkin page |
 | Pfeil et al. (2021, 2023), earlier work of the previous row | 10.1002/pamm.202100028, 10.1016/j.ijmecsci.2023.108164 | Found by search | Not accessible |
+| Tao (1959) | 10.1090/qam/134092 | Found by search | Not accessible (403); exact solution for a finite bearing with Heun functions |
+| Pasini et al. (2020) | 10.2514/6.2020-3786 | Found by search | Not accessible; Fourier series of the pressure in a finite bearing |
 
 No publication was found that uses the Sommerfeld angle in Galerkin's method. That part of the
 Galerkin page rests on its derivation and on the numerical checks in `tests/test_theory.py`
-(2026-12-28).
+(2026-12-28, searched again 2026-12-29).
 
 OpenAlex misses citations: the rows of 2013 and 2014 came from
 Semantic Scholar. For a new page, also use "cited by" in Google Scholar or

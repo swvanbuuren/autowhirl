@@ -7,7 +7,7 @@ by a sum of ansatz functions and leads to small systems of linear equations
 the solution of the Reynolds equation. This page derives the method for a solid,
 aligned bearing with the Gümbel condition: the ansatz functions, the solution of the
 linear systems, the boundaries of the positive pressure, the force and its
-derivatives. The [results](../../results/symmetric/galerkin.md) show the motion of a
+derivatives. It also lists the [differences from the thesis](#differences-from-the-thesis). The [results](../../results/symmetric/galerkin.md) show the motion of a
 rotor on such bearings.
 
 ## Weak form
@@ -63,6 +63,11 @@ so that
 \frac{\mathrm d\theta}{\mathrm d\vartheta} = \frac{\sqrt D}{g} .
 \]
 
+This change of variable is known as the Sommerfeld substitution (Priest, Hart and
+Dwyer-Joyce, 2026, eq. 7). Half of the angle already occurs in the integral that
+Sommerfeld (1904, eq. 16) used for the long bearing, as
+\(\tan\tfrac12\vartheta =
+\sqrt{(1 - \varepsilon)/(1 + \varepsilon)}\,\tan\tfrac12\theta\).
 It stretches the region of the thin film. The ansatz consists of harmonics in
 this angle, divided by the square of the film thickness:
 
@@ -107,7 +112,9 @@ s_i = \int_{-1/2}^{1/2} Z_i \,\mathrm dz^* .
 \label{eq:galerkin-axial}
 \end{equation}
 
-The axial functions are thus decoupled, as the cosines of the thesis are. Only the numbers
+The axial functions are thus decoupled, as the cosines of the thesis are. Shen and Wang
+(2007, sec. 2.1) construct such polynomials for boundary value problems in general, and
+call them Fourier-like. Only the numbers
 \(\beta_m^2\) and \(s_m^2\) enter the calculation. They follow from the
 eigenvalue problem of two matrices of size \(M\):
 
@@ -167,7 +174,8 @@ k_n &= t_{n-2,n}/\delta_n ,
 \end{equation}
 
 where terms with an index above \(N\) are zero. This is the \(LDL^{\mathsf T}\) factorization
-in reversed order. The matrix is positive definite, so no pivoting is needed. All
+in reversed order. It exists for every positive definite matrix (Higham, 2009), so no
+pivoting is needed. All
 coefficients follow from the first one by the ratios
 
 \begin{equation}
@@ -282,7 +290,9 @@ most 0.4 rad from the zero. Halley's method corrects each boundary separately,
 \label{eq:galerkin-halley}
 \end{equation}
 
-where \(U\) and its derivatives are evaluated at the present \(\vartheta\). It triples the number of correct digits in each step. With 24 harmonics the errors after one,
+where \(U\) and its derivatives are evaluated at the present \(\vartheta\). The method is of
+third order (Amat, Busquier and Gutiérrez, 2003, sec. 2): close to the zero, each step
+triples the number of correct digits. With 24 harmonics the errors after one,
 two and three steps are at most \(2\cdot10^{-2}\), \(2\cdot10^{-5}\) and
 \(5\cdot10^{-14}\) rad. Three steps are therefore always used, without a test for
 convergence. The derivatives need the same sines and cosines as \(U\). No angle is
@@ -502,6 +512,33 @@ With the ansatz functions of the thesis and \(M = 4\), the error for \(L/D = 1\)
 0.04% for any number of harmonics, because the cosines converge slowly, and
 0.7% for 16 harmonics at \(\varepsilon = 0.9\).
 
+## Differences from the thesis
+
+The thesis and autowhirl solve the same
+[weak form](#weak-form) with the Gümbel condition, use the ansatz functions as test
+functions, and integrate the force in closed form. Both therefore converge to the same
+force. They differ in the following points:
+
+| | Thesis | autowhirl |
+|---|---|---|
+| Scope | Solid and porous bushes, misaligned journals, flow factors for rough surfaces (sec. 4.3) | Solid, aligned bearing without flow factors |
+| [Around the circumference](#around-the-circumference) | Harmonics of \(\theta\) (eq. 4.28) | Harmonics of Sommerfeld's angle \(\vartheta\), multiplied by \(g^2\) |
+| [Along the bearing](#along-the-bearing) | \(\cos\bigl((2m-1)\pi z^*\bigr)\) | Polynomials that vanish at both ends |
+| [Matrix](#linear-systems) | Three diagonals on each side of the main one (p. 52) | Two |
+| [Solution](#solution) | Two systems for each axial function, for sine and cosine (eq. 4.31), by the Cholesky solver of LAPACK (p. 112) | One elimination for both, written out for fixed \(N\) and \(M\) at compile time |
+| [Boundaries](#mean-pressure-and-its-boundaries) | Zeros of the pressure, taken as independent of \(z^*\) (p. 53), by Newton's method (p. 52) | Zeros of the mean pressure, by three steps of Halley's method from those of the short bearing |
+| [Derivatives](#derivatives) | For each component of position and velocity: differentiated systems and terms of the moving boundaries (eqs. 4.40 to 4.42) | Differentiated systems only for \(\varepsilon\) and \(\kappa\); the boundary terms are zero, and \(\mathbf M\) gives the derivative with respect to the velocity |
+| Size | \(N = 6\) to 25 and \(M = 4\) to 15 in table 5.1, up to \(N = 50\) and \(M = 25\) in fig. 5.1 | \(N = 24\), \(M = 4\) |
+
+The other ansatz functions reduce the number of unknowns for the same
+[accuracy](#accuracy), and the other choices the work for the force and its derivatives.
+The price is the scope. The harmonics of \(\theta\) also solve the equation for the
+pressure in a porous bush (eqs. 4.24 to 4.28), which those of \(\vartheta\) do not. In a
+misaligned bearing the film thickness depends on \(z^*\), so that the axial functions are
+coupled and the boundaries vary along the bearing (eqs. 4.32 to 4.35). The
+[misaligned rotor](../rotors/misaligned.md#tilt-within-a-bearing) neglects this tilt within
+a bearing.
+
 ## Checks
 
 The implementation is validated with:
@@ -528,3 +565,19 @@ The implementation is validated with:
 - B.L. van de Vrande, *Nonlinear dynamics of elementary rotor systems with
   compliant plain journal bearings*, PhD thesis, TU Eindhoven, 2001,
   [doi](https://doi.org/10.6100/ir550147).
+- A. Sommerfeld, Zur hydrodynamischen Theorie der Schmiermittelreibung,
+  *Zeitschrift für Mathematik und Physik* 50, 97-155, 1904,
+  [link](https://archive.org/details/zeitschriftfrma34runggoog).
+- E. Priest, E. Hart and R.S. Dwyer-Joyce, A steady-state model for tilting pad
+  journal bearings incorporating an analytical extension of the Sommerfeld
+  solution, *Tribology International* 213, 111051, 2026,
+  [doi](https://doi.org/10.1016/j.triboint.2025.111051).
+- J. Shen and L.-L. Wang, Fourierization of the Legendre-Galerkin method and a new
+  space-time spectral method, *Applied Numerical Mathematics* 57, 710-720, 2007,
+  [doi](https://doi.org/10.1016/j.apnum.2006.07.012).
+- N.J. Higham, Cholesky factorization, *WIREs Computational Statistics* 1, 251-254,
+  2009, [doi](https://doi.org/10.1002/wics.18).
+- S. Amat, S. Busquier and J.M. Gutiérrez, Geometric constructions of iterative
+  functions to solve nonlinear equations, *Journal of Computational and Applied
+  Mathematics* 157, 197-205, 2003,
+  [doi](https://doi.org/10.1016/S0377-0427%2803%2900420-5).
