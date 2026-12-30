@@ -385,7 +385,7 @@ for `linux-x64` only.
 | C++ format | clang-format (LLVM style), from the uv `dev` group |
 | Workflow and shell script lint | arbitre and shellcheck, via mise |
 | Git hooks | pre-commit (`.pre-commit-config.yaml`), from the uv `dev` group |
-| Releases | git-cliff (`cliff.toml`) and gh, via mise |
+| Releases | git-cliff (`cliff.toml`) via mise; gh only in CI, from the runner |
 | Docs | Zensical (`zensical.toml`), MathJax via arithmatex, mkdocstrings for the Python API; from the uv `docs` group |
 
 CMake downloads AUTO's source as an archive, so git is not needed for it.
@@ -519,7 +519,9 @@ only when it is listed there. A test checks this for the tasks.
   requests. The commit message check is there because the release tooling
   depends on it.
 - **Releases** use git-cliff and gh instead of semantic-release as in
-  cubinterpp: same result without Node.js, and pinned by mise. The notes use
+  cubinterpp: same result without Node.js. gh runs only in CI, from the image of the
+  runner. It is not installed locally, and `.claude/settings.json` denies it to
+  agents, because it can change the settings of the repository. The notes use
   git-cliff's "styled and scoped" format. Nothing is committed back to `main`.
 
 ## 7. Documentation
