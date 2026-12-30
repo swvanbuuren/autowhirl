@@ -9,6 +9,9 @@ programs and a pybind11 module), Python for everything else.
   (tests, lint, docs) must pass before a commit. Commit messages follow
   Conventional Commits; the pre-commit hooks check them, never bypass the
   hooks with `--no-verify`.
+- Small commits: one for each separate change, such as a fix, a model, its study
+  or its results pages, also within a phase. The release notes list only the
+  titles of the commits, so a fix hidden in a `feat` commit is not in them.
 - Never commit to or push `main`. Before the first commit, create a feature
   branch from an up-to-date `origin/main`, named `<type>/<topic>` (for example
   `docs/compile-time-kernels`). Push only that branch, and only when asked.
