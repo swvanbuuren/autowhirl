@@ -137,6 +137,6 @@ the tests compare the models with published values and with independent calculat
 ## What the theses cover and autowhirl does not
 
 - **Van de Vrande:** bearings with a compliant surface, and experiments.
-- **Van Buuren:** porous bushes, flow factors for rough surfaces, flexible shafts and multibody systems, and a film that
-  includes the tilt of a journal within its bearing. autowhirl
-  [neglects this tilt](theory/rotors/misaligned.md#tilt-within-a-bearing).
+- **Van Buuren:** porous bushes, flow factors for rough surfaces, flexible shafts and multibody systems. The
+  [tilt of a journal within its bearing](theory/bearings/galerkin-tilted.md) is included for Galerkin bearings, with the
+  option `--tilted-film`.
