@@ -692,7 +692,6 @@ needs no window and, with Qt's offscreen platform, no display.
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results (only those that are valid, finding 9 in section 3); derivatives match dual numbers; default plots show both bearings. Done: implemented 2026-12-28 |
 | **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured. Done: v0.8.0, for both rotors, checked 2026-12-29; the film of a tilted journal is not included (section 5) |
 | **7. Quasi-periodic and chaotic motions** | Time integration from the results of AUTO, for the speeds at which no calculated motion is stable; the motion as points in the bifurcation diagram; its type from sections and the largest Lyapunov exponent (below) | The checks below pass; the bifurcation diagrams of all models show these motions; the results pages discuss them. Done: implemented 2026-12-29 |
-| **8. Interactive views** | Link the preconfigured plots: pick a point in the diagram, see its orbit and multipliers | Usable for exploring a result |
 
 A phase is done only when its results are in the documentation (section 7), its
 known problems (below) are solved.
