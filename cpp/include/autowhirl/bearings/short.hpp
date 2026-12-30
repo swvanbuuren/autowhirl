@@ -94,7 +94,7 @@ private:
     const T e = 1.0 / d;
     const T root = sqrt(d);
     const T i0 = 2.0 / root * atan2(root, n);
-    const T b = (1.0 - t) * (1.0 + t);
+    const T b = d + n * n; // with the same rounding error as D
     const T c = 2.0 * n / b;
     const T i_n = (n * i0 - 2.0) * e;
     const T i_t = (i0 - c) * e; // without the factor eps_t
