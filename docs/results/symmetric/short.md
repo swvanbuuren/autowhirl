@@ -93,7 +93,7 @@ folds shortly afterwards. For \(F_0^* = 2\) these lie at \(\Omega^* = 2.7096\) a
     `orbits.png`, `multipliers.png` and `sections.png` in
     `build/sym-short/load=2_unbalance=0.2_kappa=0.5/plots/`.
 
-![Eccentricity ratio against speed for load 2 and unbalance 0.2: the motion of period 1 becomes unstable at speed 2.40, where a stable branch of period 2 begins; it has a fold at speed 13.8 and returns as an unstable branch to the motion of period 1 at speed 3.96; from the fold on gray points show a quasi-periodic motion](figures/short-doubling-diagram.png)
+![Eccentricity ratio against speed for load 2 and unbalance 0.2: the motion of period 1 becomes unstable at speed 2.40, where a stable branch of period 2 begins; it has a fold at speed 13.8 and returns as an unstable branch to the motion of period 1 at speed 3.96; from the fold on a gray area shows a quasi-periodic motion](figures/short-doubling-diagram.png)
 
 Unbalance forces the rotor to move with the period of the rotation (period 1). For
 \(F_0^* = 2\) and \(a^* = 0.2\) this motion becomes unstable at
@@ -140,7 +140,7 @@ rotor thus never repeats its motion exactly.
     `diagram.png`, `orbits.png`, `multipliers.png` and `sections.png` in
     `build/sym-short/load=6_unbalance=0.4_kappa=0.5/plots/`.
 
-![Eccentricity ratio against speed for load 6 and unbalance 0.4: branches of period 2, 4 and 8, each beginning and ending at period doublings of the previous one, a cloud of gray points of a chaotic motion between speeds 4.4 and 6.0, and black points of a motion of period 1 with a larger eccentricity above speed 8.1](figures/short-cascade-diagram.png)
+![Eccentricity ratio against speed for load 6 and unbalance 0.4: branches of period 2, 4 and 8, each beginning and ending at period doublings of the previous one, a gray area of a chaotic motion between speeds 4.4 and 6.0, and black points of a motion of period 1 with a larger eccentricity above speed 8.1](figures/short-cascade-diagram.png)
 
 For heavy loads the motion of period 2 becomes unstable by a period doubling as
 well, and so does the motion of period 4 that follows:
@@ -217,7 +217,7 @@ The integration in time confirms the estimate from the cascades:
     a torus bifurcation, and the ranges of the integrated motions. The grid is `build/sym-short/plots/overview.png`. A single
     case opens with `--load` and `--unbalance`, as above.
 
-![Grid of 63 bifurcation diagrams, with a load per row and an unbalance per column: whirl without unbalance, branches of period 2 for unbalances up to 0.4, and only stable motion of period 1 for unbalances of 0.5 and 0.6; gray and black points show quasi-periodic, chaotic and other periodic motions at the speeds above the last stable branch](figures/short-overview.png)
+![Grid of 63 bifurcation diagrams, with a load per row and an unbalance per column: whirl without unbalance, branches of period 2 for unbalances up to 0.4, and only stable motion of period 1 for unbalances of 0.5 and 0.6; gray areas and black points show quasi-periodic, chaotic and other periodic motions at the speeds above the last stable branch](figures/short-overview.png)
 
 - **Small unbalance, \(a^* = 0.1\).** The motion resembles that of the balanced
   rotor. The first of two period doublings lies near the speed at which whirl

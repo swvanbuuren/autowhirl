@@ -57,7 +57,7 @@ other bearings.
     `build/sym-hybrid/plots/overview.png`. A single case opens with `--load` and
     `--unbalance`.
 
-![Grid of 63 bifurcation diagrams with contact for the hybrid bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances of 0.4 and 0.5, and only stable motion of period 1 for unbalance 0.6; gray points show quasi-periodic motions above the folds and chaotic ones in the cascades, and black points a motion of period 1 with a large eccentricity](figures/hybrid-contact-overview.png)
+![Grid of 63 bifurcation diagrams with contact for the hybrid bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances of 0.4 and 0.5, and only stable motion of period 1 for unbalance 0.6; gray areas show quasi-periodic motions above the folds and chaotic ones in the cascades, and black points a motion of period 1 with a large eccentricity](figures/hybrid-contact-overview.png)
 
 - **Small and moderate unbalance.** The motion of period 1 becomes unstable by a period
   doubling between \(\Omega^* = 2.06\) and 2.34 in most cases with

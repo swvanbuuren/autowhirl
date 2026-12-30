@@ -56,7 +56,7 @@ other bearings.
     `build/sym-galerkin/plots/overview.png`. A single case opens with `--load` and
     `--unbalance`.
 
-![Grid of 63 bifurcation diagrams with contact for the Galerkin bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances from 0.3, and only stable motion of period 1 for unbalance 0.6; gray points show quasi-periodic motions above the folds and chaotic ones in the cascades, and black points a motion of period 1 with a large eccentricity](figures/galerkin-contact-overview.png)
+![Grid of 63 bifurcation diagrams with contact for the Galerkin bearing: branches of period 2 for unbalances up to 0.5, cascades for heavy loads with unbalances from 0.3, and only stable motion of period 1 for unbalance 0.6; gray areas show quasi-periodic motions above the folds and chaotic ones in the cascades, and black points a motion of period 1 with a large eccentricity](figures/galerkin-contact-overview.png)
 
 - **Small and moderate unbalance.** For \(F_0^* \ge 3\) and \(0.1 \le a^* \le 0.4\) the motion of
   period 1 becomes unstable by a period doubling between \(\Omega^* = 2.04\) and 2.34.

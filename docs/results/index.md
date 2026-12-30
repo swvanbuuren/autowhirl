@@ -78,14 +78,17 @@ In the grids of all cases the speed axis ends at 20, although the calculation go
 ### Integrated motions
 
 With `--integrate` the diagram also shows the motions in the ranges where no motion of AUTO is
-stable. They were found by [integration in time](../numerics/integration.md) and are drawn
-as points, one for the largest eccentricity ratio in each revolution, at a number of speeds:
+stable. They were found by [integration in time](../numerics/integration.md) at a number of speeds.
+Shown is the largest eccentricity ratio in each revolution:
 
-- **Light gray:** quasi-periodic. The rotor whirls with a frequency that has no fixed ratio to its
-  speed, so the points of one speed fill a continuous range.
-- **Dark gray:** chaotic. The points scatter irregularly.
-- **Black:** periodic. AUTO did not follow this motion, because it has a longer period or is
+- **Light gray area:** quasi-periodic. The rotor whirls with a frequency that has no fixed ratio to its
+  speed, so these values fill a continuous range.
+- **Dark gray area:** chaotic. The values scatter irregularly.
+- **Black points:** periodic. AUTO did not follow this motion, because it has a longer period or is
   not connected to the calculated branches.
+
+An area extends from the smallest to the largest value, and its edges are
+[interpolated between the speeds](../numerics/integration.md#areas-in-the-diagrams).
 
 The *sections* show the position of the journal once per revolution, always at the same angle
 of the unbalance. A motion of period \(p\) gives \(p\) points, a quasi-periodic one a closed

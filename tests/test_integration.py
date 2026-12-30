@@ -7,6 +7,7 @@ import pytest
 from scipy.integrate import solve_ivp
 
 from autowhirl import _core
+from autowhirl.integration import band_starts
 
 
 def test_integration_agrees_with_scipy():
@@ -40,3 +41,15 @@ def test_only_models_with_unbalance_can_be_integrated():
             'sym-short-balanced', [0, 0, 0, 0], [1, 1, 0, 0.5],
             skipped=0, recorded=1, tolerance=1e-6, largest_eccentricity=0.99,
         )  # fmt: skip
+
+
+# The bands of the logistic map merge in pairs: four into two at 3.5926, and
+# two into one at 3.6786 (Sprott, Chaos and Time-Series Analysis, 2003).
+@pytest.mark.parametrize(
+    ('growth', 'starts'), [(3.58, [75, 150, 225]), (3.65, [150]), (3.9, [])]
+)
+def test_bands_of_a_chaotic_motion_are_separated(growth, starts):
+    values = [0.5]
+    for _ in range(1299):
+        values.append(growth * values[-1] * (1 - values[-1]))
+    assert band_starts(np.array(values[1000:])).tolist() == starts
