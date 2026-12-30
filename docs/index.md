@@ -13,6 +13,17 @@ bearing of finite length solved with Galerkin's method, all with optional asperi
 on a symmetric or misaligned rigid rotor. Every model is documented with
 its equations before it is implemented.
 
+## Improvements on the literature
+
+autowhirl builds on the theses of van de Vrande (2001) and van Buuren (2013), and
+[improves on them](improvements.md) in several points:
+
+- a hybrid bearing whose force is finite for every motion within the bearing;
+- a Galerkin bearing that needs fewer functions for the same accuracy;
+- forces of the Galerkin bearing in about a microsecond instead of milliseconds;
+- conical motion of a rigid rotor, stability maps, and quasi-periodic and chaotic motion;
+- corrections of errors in published equations.
+
 ## Quick start
 
 On Debian-based Linux (x86-64),

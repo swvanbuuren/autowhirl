@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import theory
+from scipy.optimize import brentq
 
 PAGES = Path(__file__).parents[1] / 'docs' / 'theory'
 
@@ -276,28 +277,82 @@ def test_page_lists_calculated_error_of_moving_hybrid_bearing():
             ) == pytest.approx(error, abs=0.01)
 
 
-def impedances(eccentricity, alpha):
-    """Return the short and long bearing along and across the eccentricity."""
-    position = np.array([eccentricity, 0])
-    squeeze = np.array([math.cos(alpha), -math.sin(alpha)])
-    return tuple(-f(position, squeeze, 0.5)[0] for f in (short, long))
-
-
 def test_components_along_squeeze_velocity_have_equal_signs():
     for e in np.linspace(0.02, 0.98, 25):
         for alpha in np.linspace(0.02, math.pi - 0.02, 60):
             cos, sin = math.cos(alpha), math.sin(alpha)
             frame = np.array([[cos, -sin], [sin, cos]])
-            for w in impedances(e, alpha):
+            for w in theory.eccentricity_components(e, alpha, 0.5):
                 assert (frame @ w > 0).all()
 
 
-def test_combination_along_eccentricity_has_pole_as_on_page():
-    before, after = (
-        sum(w[0] for w in impedances(0.58, math.radians(a)))
-        for a in (113.75, 113.85)
-    )
-    assert before * after < 0
+def test_page_lists_error_of_hybrid_bearing_in_both_frames():
+    def errors(e, degrees):
+        """Return the error in the frame here and in that of eq. 4.17."""
+        alpha = math.radians(degrees)
+        position = np.array([e, 0])
+        squeeze = np.array([math.cos(alpha), -math.sin(alpha)])
+        exact = theory.galerkin_partials(position, squeeze, 0.5)[0]
+        return [
+            math.hypot(*(force - exact)) / math.hypot(*exact)
+            for force in (
+                theory.hybrid_partials(position, squeeze, 0.5)[0],
+                theory.van_de_vrande_force(position, squeeze, 0.5),
+            )
+        ]
+
+    for e, pole, *at_135, largest in page_table(
+        'bearings/hybrid.md', r'Inward motion, \(\varepsilon\)'
+    ):
+
+        def denominator(degrees, e=e):
+            parts = theory.eccentricity_components(
+                e, math.radians(degrees), 0.5
+            )
+            return sum(part[0] for part in parts)
+
+        assert pole == pytest.approx(brentq(denominator, 91, 179), abs=0.05)
+        assert at_135 == pytest.approx(errors(e, 135), abs=0.005)
+        assert largest == pytest.approx(
+            max(errors(e, degrees)[0] for degrees in range(1, 180, 5)),
+            abs=0.005,
+        )
+
+
+def test_page_lists_error_of_damping_in_both_frames():
+    for e, *listed in page_table(
+        'bearings/hybrid.md', r'At rest, \(\varepsilon\)'
+    ):
+        position = np.array([0, -e])
+        squeeze = -theory.ROTATE @ position / 2
+        ours, other, exact = (
+            bearing(position, squeeze, 0.5)[2]
+            for bearing in (
+                theory.hybrid_partials,
+                theory.van_de_vrande_partials,
+                theory.galerkin_partials,
+            )
+        )
+        expected = [
+            np.linalg.norm(damping - exact) / np.linalg.norm(exact)
+            for damping in (ours, other)
+        ]
+        assert listed == pytest.approx(expected, abs=0.0005)
+
+
+def test_page_lists_hopf_speeds_in_both_frames():
+    for load, *speeds in page_table('bearings/hybrid.md', r'Load \(F_0^*\)'):
+        expected = [
+            theory.rotor_hopf(
+                load, lambda x, v, b=bearing: b(x, v, 0.5), 1.0, 6 + load
+            )[0]
+            for bearing in (
+                theory.hybrid_partials,
+                theory.van_de_vrande_partials,
+                theory.galerkin_partials,
+            )
+        ]
+        assert speeds == pytest.approx(expected, abs=6e-4)
 
 
 def test_page_lists_calculated_hopf_points_of_other_bearings():
@@ -437,6 +492,14 @@ def test_thesis_ansatz_gives_loads_of_thesis(size, load):
     force = theory.thesis_force(math.hypot(*position), alpha, 0.5, size)
     # The thesis has up to 1.5 units in the last digit less.
     assert math.hypot(*v) * math.hypot(*force) == pytest.approx(load, abs=2e-4)
+
+
+def test_galerkin_gives_load_of_thesis_table():
+    """The row of autowhirl in docs/improvements.md, "Calculation speed"."""
+    position, velocity = np.array([0.5, -0.5]), np.array([0.9, 0.3])
+    squeeze = velocity - theory.ROTATE @ position / 2
+    force = theory.galerkin_force(position, squeeze, 0.5)
+    assert math.hypot(*force) == pytest.approx(11.4219, abs=5e-5)
 
 
 def test_both_ansatzes_converge_to_same_force():
