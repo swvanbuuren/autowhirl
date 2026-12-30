@@ -13,6 +13,10 @@ programs and a pybind11 module), Python for everything else.
   branch from an up-to-date `origin/main`, named `<type>/<topic>` (for example
   `docs/compile-time-kernels`). Push only that branch, and only when asked.
   The user creates, reviews and merges the pull request.
+- Reach GitHub only through git (`fetch`, `pull`, `push`), which works when the user
+  has opened the KeePassXC vault. Never use `gh`, the GitHub API or the
+  credentials themselves; `.claude/settings.json` denies them. If a git command
+  finds no credentials, ask the user to open the vault.
 - `docs/` is the published Zensical documentation only. Internal material goes
   in `dev/`: specs in `dev/specs/`, notes and investigations in `dev/notes/`.
   Project skills go in `.claude/skills/`.

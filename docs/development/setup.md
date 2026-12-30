@@ -38,7 +38,7 @@ mise run setup               # check, build, Python environment, git hooks
 | GCC 16 (g++, gfortran) | conda-forge packages, installed by mise without conda | AUTO-07p (Fortran), models (C++26) |
 | CMake, Ninja | official releases | C++ and Fortran build |
 | arbitre, shellcheck | official releases | Checks of the GitHub Actions workflows and the shell scripts |
-| git-cliff, gh | official releases | Release version and notes, GitHub release |
+| git-cliff | official release | Release version and notes |
 | uv | official release | Python, packages, virtual environment |
 
 uv installs Python 3.15 itself and the Python tools from `pyproject.toml` (ruff,
