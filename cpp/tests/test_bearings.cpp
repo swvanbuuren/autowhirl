@@ -58,11 +58,13 @@ struct Expected {
   double center{}; // eq:short-bearing-center and the like
   double wall{};   // when leaving the wall: 8/15 from I_nn, 3 4/3 from H_nn
   double accuracy = 1e-11; // at the center
+  double at_wall = 3e-10;
 };
 
 template <class Bearing> constexpr Expected expected{};
 template <>
-constexpr Expected expected<ShortBearing>{"short_bearing.csv", pi, 8.0 / 15.0};
+constexpr Expected expected<ShortBearing>{"short_bearing.csv", pi, 8.0 / 15.0,
+                                          1e-11, 1e-11};
 template <>
 constexpr Expected expected<LongBearing>{"long_bearing.csv", 3.0 * pi, 4.0};
 template <>
@@ -74,7 +76,8 @@ template <>
 constexpr Expected expected<Galerkin>{.reference = "galerkin_bearing.csv",
                                       .center = {},
                                       .wall = {},
-                                      .accuracy = 1e-7};
+                                      .accuracy = 1e-7,
+                                      .at_wall = 3e-10};
 
 } // namespace
 
@@ -97,7 +100,7 @@ TEMPLATE_TEST_CASE("bearings: force and derivatives match the integrals", "",
     const double eccentricity = std::hypot(x, y);
     const double limit = eccentricity < 1e-7    ? expected<TestType>.accuracy
                          : eccentricity < 0.995 ? 1e-11
-                                                : 3e-10;
+                                                : expected<TestType>.at_wall;
     CHECK(error(force, {fx, fy}) < limit);
     CHECK(error(all.force, {fx, fy}) < limit);
     CHECK(error(flat(all.position), {e00, e01, e10, e11}) < limit);

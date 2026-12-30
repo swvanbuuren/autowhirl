@@ -186,9 +186,12 @@ I_{ntt} &= (2I_n + \varepsilon_n I_{tt} + 4\varepsilon_t I_{nt})/D .
 \label{eq:short-bearing-recurrence}
 \end{equation}
 
-The factors are evaluated as \(D = (1 - \varepsilon)(1 + \varepsilon)\) and
-\(B = (1 - \varepsilon_t)(1 + \varepsilon_t)\), which avoids the subtraction of
-nearly equal squares close to the wall.
+The factors are evaluated as \(D = (1 - \varepsilon)(1 + \varepsilon)\), which
+avoids the subtraction of nearly equal squares close to the wall, and
+\(B = D + \varepsilon_n^2\). The rounding error of \(D\) is then also in \(B\),
+as if the eccentricity were slightly different. With an independent error in
+\(B\) the numerators below no longer cancel, and the error of the derivatives
+at \(\varepsilon = 0.9999\) is up to 400 times larger.
 
 ### Squeeze velocity away from the wall
 
@@ -229,10 +232,10 @@ I_{ntt} &= \frac{4}{\varepsilon_n^4}
 
 These expressions contain no division by \(D\). With 16 terms of the series for
 \(s < 0.1\) and \(\eqref{eq:short-bearing-recurrence}\) elsewhere, the relative
-error of all functions in double precision is at most about \(10^{-11}\) for
-\(\varepsilon \le 0.99\) and \(3\cdot10^{-10}\) at \(\varepsilon = 0.9999\),
-compared with a calculation in 40 digits. The largest errors occur just above
-the switch, at \(0.1 < s < 0.3\), where the rounding of \(D\) is amplified.
+error of the force and its derivatives in double precision is below
+\(10^{-11}\) for \(\varepsilon \le 0.9999\), compared with a calculation in
+extended precision for \(2\cdot10^5\) random motions at each of four
+eccentricity ratios.
 
 ## Limits
 
