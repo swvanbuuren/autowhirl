@@ -28,6 +28,9 @@ _DISTURBANCE = 1e-3
 # direction that grows fastest.
 _ALIGNMENT = 0.2
 _LONGEST_PERIOD = 32
+# A motion that visits several bands in turn is found if their number divides
+# this one: 2, 3, 4, 6, 8, 12 or 24.
+_BANDS = 24
 _SMALLEST_SPACING = 0.01
 
 
@@ -183,6 +186,21 @@ class Motions:
 def motion_name(kind: str, period: int) -> str:
     """Return the name of a motion for a plot or a message."""
     return f'period {period}' if period else str(kind)
+
+
+def band_starts(values: npt.NDArray[np.floating]) -> npt.NDArray[np.intp]:
+    """Return where the sorted values of a motion begin a further band.
+
+    Chaotic and quasi-periodic motions can consist of separate bands that are
+    visited in turn. Values far from the others are not a band of their own.
+
+    Args:
+        values: a measure for each revolution, in the order of time.
+    """
+    parts = [values[i::_BANDS] for i in range(_BANDS)]
+    lows, highs = np.array(sorted((p.min(), p.max()) for p in parts)).T
+    separate = lows[1:] > np.maximum.accumulate(highs)[:-1]
+    return np.searchsorted(np.sort(values), lows[1:][separate])
 
 
 def classify(

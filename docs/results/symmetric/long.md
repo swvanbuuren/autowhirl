@@ -54,7 +54,7 @@ other bearings.
     `build/sym-long/plots/overview.png`. A single case opens with `--load` and
     `--unbalance`.
 
-![Grid of 63 bifurcation diagrams with contact for the long bearing: branches of period 2 for unbalances up to 0.4 and torus bifurcations for larger unbalances, followed by gray points of quasi-periodic motions, and for heavy loads by black points of a motion of period 1](figures/long-contact-overview.png)
+![Grid of 63 bifurcation diagrams with contact for the long bearing: branches of period 2 for unbalances up to 0.4 and torus bifurcations for larger unbalances, followed by gray areas of quasi-periodic motions, and for heavy loads by black points of a motion of period 1](figures/long-contact-overview.png)
 
 - **Small unbalance, \(a^* = 0.1\).** Up to \(F_0^* = 5\) a pair of period doublings
   lies near the speed at which whirl begins. For \(F_0^* \ge 6\) the motion of period 1

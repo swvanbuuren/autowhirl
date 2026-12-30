@@ -90,10 +90,27 @@ section at a fixed angle of the unbalance:
 | Chaotic | A scattered set |
 
 The largest eccentricity ratio in each revolution, and for two journals the
-[conical share](../theory/rotors/misaligned.md#share-of-the-conical-motion) over it, are the
-points in the bifurcation diagram. A motion of period 2 thus gives two points per speed.
+[conical share](../theory/rotors/misaligned.md#share-of-the-conical-motion) over it, are
+shown in the bifurcation diagram. A motion of period 2 thus gives two points per speed.
 The upper one corresponds to the curve of AUTO, which shows the maximum of the whole period.
 The largest value is taken at the ends of the steps.
+
+### Areas in the diagrams
+
+The values of a quasi-periodic or chaotic motion are drawn as an area. At each speed it
+extends from the smallest to the largest value, and between two speeds its edges are straight
+lines. No motion is calculated for the area, so it has these properties:
+
+- **Type.** Where the type of the motion changes from one speed to the next, the area ends halfway
+  between them. A range with another motion that lies between two speeds does not appear.
+- **Bands.** Shortly after a cascade of period doublings a chaotic motion consists of separate bands,
+  which it visits in turn. The space between them remains white. Bands are recognized if their
+  number divides 24.
+- **Density.** The area does not show how often a value occurs. The lower edge of a
+  chaotic area is irregular, because the rotor reaches the smallest values only rarely.
+- **Direction.** Rising and falling speeds have their own area. If both meet the same
+  motion, the areas coincide.
+- **Ends.** The area begins at the first calculated speed in the gap, not at the bifurcation before it.
 
 ## Lyapunov exponent
 

@@ -1,10 +1,14 @@
 import dataclasses
 
+import numpy as np
 import pytest
 from pyqtgraph import PlotDataItem
+from PySide6.QtCore import QPointF
 from PySide6.QtGui import QImage
+from PySide6.QtWidgets import QGraphicsPathItem
 from reference_2014 import load_case
 
+from autowhirl.integration import Motions
 from autowhirl.plotting import bifurcation_diagram, save, show
 
 
@@ -94,3 +98,39 @@ def test_legend_names_the_branches_in_their_colors():
     colors = [curve.opts['pen'].color().name() for curve in curves]
     assert list(entries) == ['Rotation', 'Doubled']
     assert list(entries.values()) == [colors[0], colors[-1]]
+
+
+def test_integrated_motions_fill_the_area_between_their_speeds():
+    """The rotor moves between 0 and 1, then between 0 and 2, then as before.
+
+    With rising speed the last motion is a periodic one.
+    """
+    speeds = [1, 2, 3, 2.5, 1.5]
+    ranges = np.array([1, 2, 2, 2, 1])
+    motions = Motions(
+        speeds=np.array(speeds),
+        rising=np.array([True, True, True, False, False]),
+        types=np.array(
+            ['chaotic', 'chaotic', 'periodic', 'chaotic', 'chaotic']
+        ),
+        periods=np.zeros(5, int),
+        exponents=np.zeros(5),
+        sections=np.zeros((5, 300, 4), np.float32),
+        names=np.array(['eccentricity']),
+        measures=np.linspace(0, ranges, 300, dtype=np.float32).T[..., None],
+    )
+    figure = bifurcation_diagram(
+        [], {'eccentricity': 'Eccentricity'}, xlabel='Speed', motions=motions
+    )
+    _, axis, *_ = figure.ci.items
+    (area,) = (
+        item
+        for item in axis.allChildItems()
+        if isinstance(item, QGraphicsPathItem) and item.path().elementCount()
+    )
+    inside = {
+        point: area.path().contains(QPointF(*point))
+        # Both directions, an interpolated edge, and halfway to the periodic.
+        for point in [(1.7, 1), (1.25, 1.2), (1.25, 1.3), (2.49, 1), (2.51, 1)]
+    }
+    assert list(inside.values()) == [True, True, False, True, False]

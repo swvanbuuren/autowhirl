@@ -16,12 +16,17 @@ import numpy as np
 import numpy.typing as npt
 lazy import pyqtgraph as pg
 lazy from mlpyqtgraph.axes import Axis2D
-lazy from pyqtgraph.Qt import QtWidgets
+lazy from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 
 from autowhirl.branch import Branch, SpecialPoint
 from autowhirl.characteristics import Characteristics, characteristics
 from autowhirl.curves import StabilityMap
-from autowhirl.integration import Motions, MotionType, motion_name
+from autowhirl.integration import (
+    Motions,
+    MotionType,
+    band_starts,
+    motion_name,
+)
 from autowhirl.models import BEARINGS, MODELS
 from autowhirl.modes import mode_name
 from autowhirl.study import Result, Run, same_place
@@ -46,14 +51,15 @@ _LINES = frozendict(
         None: (':', 'Stability unknown'),
     }
 )
-# Color, size and legend text of the motions from the integration in time.
-_MOTIONS = frozendict(
+# Color and legend text of the motions from the integration in time. The first
+# two are drawn as areas, the last one as points.
+_AREAS = frozendict(
     {
-        MotionType.QUASI_PERIODIC: ('#c4c4c4', 2, 'Quasi-periodic'),
-        MotionType.CHAOTIC: ('#6a6a6a', 2, 'Chaotic'),
-        MotionType.PERIODIC: ('#000000', 4, 'Periodic, integrated'),
+        MotionType.QUASI_PERIODIC: ('#c4c4c4', 'Quasi-periodic'),
+        MotionType.CHAOTIC: ('#6a6a6a', 'Chaotic'),
     }
 )
+_PERIODIC = ('#000000', 'Periodic, integrated')
 _SECTIONS = 8  # largest number of panels with sections
 _SIZE = (1000, 600)
 _LEGEND_HEIGHT = 30
@@ -106,8 +112,9 @@ def bifurcation_diagram(
         xlabel: name and symbol of the parameter.
         names: legend text of each branch; without it the legend explains only
             the markers and line styles.
-        motions: motions from the integration in time, which are drawn as one
-            point per revolution, behind the branches.
+        motions: motions from the integration in time, which are drawn behind
+            the branches: the range of values of the quasi-periodic and chaotic
+            ones as an area, and a point per revolution of the periodic ones.
     """
     figure = _new_figure(_SIZE[0], _SIZE[1] + 150 * (len(panels) - 1))
     # One row of legend entries above the axis, where they cover no curve.
@@ -671,21 +678,84 @@ def _dots(
 
 
 def _draw_motions(axis: Axis2D, motions: Motions, y: str) -> None:
-    """Draw a point for each revolution of each integrated motion."""
+    """Draw the areas and the points of the integrated motions."""
     values = motions[y]
+    for kind, (color, _) in _AREAS.items():
+        if kind in motions.types:
+            axis.addItem(_area(motions, values, kind, color))
+    rows = motions.types == MotionType.PERIODIC
     speeds = np.broadcast_to(motions.speeds[:, None], values.shape)
-    for kind, (color, size, _) in _MOTIONS.items():
-        rows = motions.types == kind
-        axis.addItem(
-            _dots(speeds[rows].ravel(), values[rows].ravel(), color, size)
-        )
+    axis.addItem(
+        _dots(speeds[rows].ravel(), values[rows].ravel(), _PERIODIC[0], 4)
+    )
+
+
+def _area(
+    motions: Motions, values: npt.NDArray[np.float32], kind: str, color: str
+) -> QtWidgets.QGraphicsPathItem:
+    """Return the area between the smallest and the largest values of a motion.
+
+    Its edges are interpolated between the speeds. Where the motion changes its
+    type, the area ends halfway.
+    """
+    path = QtGui.QPainterPath()
+    path.setFillRule(QtCore.Qt.FillRule.WindingFill)
+    drawn = np.isin(motions.types, list(_AREAS))
+    # The rows of a gap with rising, or with falling speed.
+    for rising, group in itertools.groupby(
+        range(len(values)), lambda i: motions.rising[i]
+    ):
+        # Equal directions: areas of opposite ones would cancel each other.
+        rows = sorted(group, reverse=not rising)
+        for a, b in itertools.pairwise(rows):
+            pair = [i if drawn[i] else other for i, other in ((a, b), (b, a))]
+            edges = _edges(*values[pair])
+            speeds = motions.speeds[[a, b]]
+            middle = speeds.mean()
+            if motions.types[a] != kind:
+                edges[0], speeds[0] = edges.mean(axis=0), middle
+            if motions.types[b] != kind:
+                edges[1], speeds[1] = edges.mean(axis=0), middle
+            if kind in motions.types[[a, b]]:
+                for (low, high), (next_low, next_high) in edges.swapaxes(0, 1):
+                    path.moveTo(speeds[0], low)
+                    path.lineTo(speeds[0], high)
+                    path.lineTo(speeds[1], next_high)
+                    path.lineTo(speeds[1], next_low)
+                    path.closeSubpath()
+    area = QtWidgets.QGraphicsPathItem(path)
+    # The line, one pixel wide, closes the seams between the parts.
+    area.setPen(pg.mkPen(color, width=0))
+    area.setBrush(pg.mkBrush(color))
+    return area
+
+
+def _edges(
+    first: npt.NDArray[np.float32], second: npt.NDArray[np.float32]
+) -> npt.NDArray[np.float64]:
+    """Return the edges of the bands of two motions that are to be joined.
+
+    The indices are the motion, the band and the lower or upper edge. If only
+    one motion has a hole, the other one gets a hole without width between the
+    same shares of its values.
+    """
+    starts = np.union1d(band_starts(first), band_starts(second))
+    ordered = np.sort([first, second], axis=1).astype(np.float64)
+    lower = ordered[:, np.append(0, starts)]
+    upper = ordered[:, np.append(starts, 0) - 1]
+    return np.stack((lower, upper), axis=2)
 
 
 def _explain_motions(legend: pg.LegendItem, motions: Sequence[Motions]) -> None:
     present = {kind for m in motions for kind in m.types.tolist()}
-    for kind, (color, _, text) in _MOTIONS.items():
+    for kind, (color, text) in _AREAS.items():
         if kind in present:
-            legend.addItem(_dots(np.empty(0), np.empty(0), color, 8), text)
+            sample = _dots(np.empty(0), np.empty(0), color, 12)
+            sample.setSymbol('s')
+            legend.addItem(sample, text)
+    if MotionType.PERIODIC in present:
+        color, text = _PERIODIC
+        legend.addItem(_dots(np.empty(0), np.empty(0), color, 8), text)
 
 
 def _explain(

@@ -126,7 +126,7 @@ and the drawing of the motion do.
     `diagram.png`, `orbits.png`, `multipliers.png` and `sections.png` in
     `build/mis-short/load=2_unbalance=0.3_phase=180_kappa=0.5/plots/`.
 
-![Eccentricity ratios of both bearings and conical share against speed for load 2, unbalance 0.3 and opposite phase: from the branch point at speed 7.28 the stable motion has a decreasing eccentricity in bearing 1 and an increasing one in bearing 2; from speed 13.1 on gray points of a quasi-periodic motion vary strongly in bearing 1 and little in bearing 2](figures/short-opposite-diagram.png)
+![Eccentricity ratios of both bearings and conical share against speed for load 2, unbalance 0.3 and opposite phase: from the branch point at speed 7.28 the stable motion has a decreasing eccentricity in bearing 1 and an increasing one in bearing 2; from speed 13.1 on the gray area of a quasi-periodic motion is wide in bearing 1 and narrow in bearing 2](figures/short-opposite-diagram.png)
 
 ![Motion of the rotor at the special points: before the branch point both journals describe the same circle in opposite positions, and after it a small and a large circle](figures/short-opposite-orbits.png)
 
