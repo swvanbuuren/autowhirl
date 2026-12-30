@@ -532,6 +532,8 @@ up on the site.
 
     docs/
       index.md               overview, quick start (mise install, mise run example)
+      improvements.md        what goes beyond van de Vrande and van Buuren, and what
+                             does not; update it when a phase adds an improvement
       tasks.md               all tasks with their options, output and results
       theory/
         scaling.md           dimensionless quantities, the single convention

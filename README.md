@@ -7,6 +7,25 @@ post-processing and plotting are Python.
 
 Supported platform: Debian-based Linux on x86-64.
 
+## Improvements on the literature
+
+autowhirl builds on the theses of
+[van de Vrande (2001)](https://doi.org/10.6100/ir550147) and
+[van Buuren (2013)](https://publikationen.bibliothek.kit.edu/en/1000036099), and
+improves on them:
+
+- **Hybrid bearing:** the force is finite for every motion within the bearing.
+  The published definition becomes infinite for some of them.
+- **Galerkin bearing:** fewer functions for the same accuracy.
+- **Speed:** a force of the Galerkin bearing takes about a microsecond, against
+  milliseconds in the thesis.
+- **More motions:** conical whirl of a rigid rotor, stability maps in speed and
+  unbalance, and quasi-periodic and chaotic motion.
+- **Corrections** of errors in published equations.
+
+[Improvements](https://swvanbuuren.github.io/autowhirl/improvements/) gives the
+numbers and comparisons, and what the theses cover that autowhirl does not.
+
 ## Quick start
 
 [Install mise](https://mise.jdx.dev/installing-mise.html), then:

@@ -326,10 +326,15 @@ shell = 'tools/limited.sh sh -o errexit -c'
 depends = ['build']
 run = 'bash tools/bench.sh'
 
+[tasks."docs:hybrid"]
+description = 'Draw the comparison of two definitions of the hybrid bearing for its theory page'
+env = { PYTHONPATH = 'tests' }
+run = 'tools/limited.sh uv run --no-sync python tools/draw_hybrid_frames.py'
+
 [tasks."docs:figures"]
 description = 'Run the example and the models, and update their diagrams in the documentation'
 shell = 'tools/limited.sh sh -o errexit -c'
-depends = ['example']
+depends = ['example', 'docs:hybrid']
 run = [
   'cp build/example/plots/ab*.png docs/numerics/auto/figures/',
   '''

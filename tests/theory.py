@@ -474,6 +474,60 @@ def hybrid_partials(
     return size * q @ impedance, q @ by_position, q @ by_squeeze @ q.T
 
 
+def eccentricity_components(
+    eccentricity: float, alpha: float, kappa: float
+) -> tuple[Array, Array]:
+    """Return the impedances of the short and the long bearing at speed 1.
+
+    The components are those along and across the eccentricity, at the angle
+    alpha from the squeeze velocity.
+    """
+    position = np.array([eccentricity, 0])
+    squeeze = np.array([math.cos(alpha), -math.sin(alpha)])
+    return (
+        -short_partials(position, squeeze, kappa)[0],
+        -long_partials(position, squeeze)[0],
+    )
+
+
+def van_de_vrande_force(position: Array, squeeze: Array, kappa: float) -> Array:
+    """Return the hybrid force of van de Vrande (2001), eq. 4.17."""
+    along = position / math.hypot(*position)
+    frame = np.column_stack((along, ROTATE @ along))
+    short, long = (
+        frame.T @ part[0]
+        for part in (
+            short_partials(position, squeeze, kappa),
+            long_partials(position, squeeze),
+        )
+    )
+    return frame @ (short * long / (short + long))
+
+
+def van_de_vrande_partials(
+    position: Array, squeeze: Array, kappa: float
+) -> tuple[Array, Array, Array]:
+    """Return the force of eq. 4.17 with its central differences."""
+    step = 1e-6
+    by_position, by_squeeze = (
+        np.column_stack(
+            [
+                (force(step * unit) - force(-step * unit)) / (2 * step)
+                for unit in np.eye(2)
+            ]
+        )
+        for force in (
+            lambda x: van_de_vrande_force(position + x, squeeze, kappa),
+            lambda x: van_de_vrande_force(position, squeeze + x, kappa),
+        )
+    )
+    return (
+        van_de_vrande_force(position, squeeze, kappa),
+        by_position,
+        by_squeeze,
+    )
+
+
 def mean_impedances(position: Array, kappa: float) -> tuple[Array, Array]:
     """Return minus F_v of short and long bearing without squeeze velocity."""
     d = 1 - position @ position

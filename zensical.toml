@@ -7,6 +7,7 @@ docs_dir = "docs"
 site_dir = "site"
 nav = [
   { "Home" = "index.md" },
+  { "Improvements" = "improvements.md" },
   { "Tasks" = "tasks.md" },
   { "Theory" = [
     { "Fundamentals" = [
