@@ -33,6 +33,7 @@ There is one task per combination of rotor and bearing, named
 | `mise run bearings` | None | All | Load capacity, stiffness and damping of a resting journal | [Bearings](results/bearings.md) |
 | `mise run accuracy` | Symmetric | Short | Influence of AUTO's settings on the bifurcation speeds, in about 2 minutes | [Accuracy](numerics/accuracy.md) |
 | `mise run accuracy:galerkin` | Symmetric | Galerkin | Influence of the number of harmonics and axial functions, in about 3 minutes and 1 minute for the first build | [Accuracy](numerics/accuracy.md#size-of-the-galerkin-bearing) |
+| `mise run accuracy:tilted` | Misaligned | Galerkin | Influence of the number of harmonics, axial functions and cross-sections for a tilted journal, in about 45 minutes | [Accuracy](numerics/accuracy.md#size-of-the-galerkin-bearing-with-a-tilted-journal) |
 | `mise run accuracy:integration` | Symmetric | Short | Influence of the number of revolutions and the tolerance on the motions found by integration in time, in about 1 minute | [Integration in time](numerics/integration.md#settings) |
 | `mise run example` | None: AUTO's demo `ab` | None | Equilibria and periodic orbits of a chemical reactor, as a first example | [Demo model](numerics/auto/demo.md#results) |
 
@@ -102,7 +103,7 @@ and so on, and with contact with `build/sym-short-contact/`:
 | `sym:short --unbalance`, `--sweep` | `build/sym-short/<case>/plots/`, and for several cases `build/sym-short/plots/overview.png` | `build/sym-short/<case>/` |
 | `sym:short --map` | `build/sym-short/map_load=<F0*>_kappa=<R/L>/plots/` | `curves/` and one directory per unbalance next to the plots |
 | `bearings` | `build/bearings/kappa=<R/L>/plots/` | None |
-| `accuracy`, `accuracy:galerkin`, `accuracy:integration` | None | `build/accuracy/`, `build/accuracy-galerkin/`, `build/accuracy-integration/` |
+| `accuracy`, `accuracy:galerkin`, `accuracy:tilted`, `accuracy:integration` | None | `build/accuracy/`, `build/accuracy-galerkin/`, `build/accuracy-tilted/`, `build/accuracy-integration/` |
 | `example` | `build/example/plots/` | `build/example/ab/`, `build/example/ab-orbits/` |
 
 A case is named after its parameters, such as `load=6_unbalance=0.4_kappa=0.5`, and for

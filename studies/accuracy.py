@@ -43,7 +43,11 @@ type Points = list[tuple[str, float, float]]
 
 
 def bifurcations(
-    study: Study, case: Case, settings: Settings, directory: Path
+    study: Study,
+    case: Case,
+    settings: Settings,
+    directory: Path,
+    types: tuple[str, ...] = ('PD', 'TR', 'LP'),
 ) -> tuple[Points, float]:
     """Return the bifurcations of the orbits, and the time in seconds."""
     start = time.perf_counter()
@@ -59,9 +63,9 @@ def bifurcations(
         (p.type, p.values['speed'], p.values['eccentricity'])
         for run in result.runs
         if run.branch.periodic
-        for p in run.points('PD', 'TR', 'LP')
-        # A fold where a branch ends is not always reported.
-        if p.type != 'LP' or not _is_doubling(p, result)
+        for p in run.points(*types)
+        # A fold or branch point where a branch ends is not always reported.
+        if p.type not in {'LP', 'BP'} or not _is_doubling(p, result)
     ]
     return points, time.perf_counter() - start
 

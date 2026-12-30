@@ -315,6 +315,15 @@ run = [
   'uv run --no-sync python studies/galerkin_size.py',
 ]
 
+[tasks."accuracy:tilted"]
+description = 'Size study: harmonics, axial functions and cross-sections for a tilted journal'
+shell = 'tools/limited.sh sh -o errexit -c'
+depends = ['build:auto', 'sync']
+run = [
+  'cmake --build "$BUILD_DIR" --target tilted-sizes',
+  'uv run --no-sync python studies/tilted_size.py',
+]
+
 [tasks."accuracy:integration"]
 description = 'Settings study of the integration in time: revolutions and tolerance'
 shell = 'tools/limited.sh sh -o errexit -c'
