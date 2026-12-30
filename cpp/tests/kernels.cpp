@@ -34,3 +34,17 @@ template void derivatives<MisalignedGalerkin>(const double *, const double *,
                                               double *, double *, double *);
 template void derivatives<Misaligned>(const double *, const double *, double *,
                                       double *, double *);
+
+// The film of a tilted journal, the only kernel with loops.
+autowhirl::bearings::ForceMoment<double>
+tilted_force(const autowhirl::bearings::AxisMotion<double> &motion,
+             double speed, double kappa) {
+  return autowhirl::models::TiltedGalerkin::force(motion, speed, kappa);
+}
+
+autowhirl::bearings::ForceMomentDerivatives
+tilted_derivatives(const autowhirl::bearings::AxisMotion<double> &motion,
+                   double speed, double kappa) {
+  return autowhirl::models::TiltedGalerkin::force_derivatives(motion, speed,
+                                                              kappa);
+}

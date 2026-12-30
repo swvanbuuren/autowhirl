@@ -11,6 +11,10 @@ foreach(rotor sym mis)
   endforeach()
 endforeach()
 
+foreach(variant "" -balanced -contact -contact-balanced)
+  list(APPEND _models mis-galerkin-tilted${variant})
+endforeach()
+
 function(add_model name)
   add_executable(${name} ${ARGN} model.cpp)
   target_compile_definitions(${name} PRIVATE AUTOWHIRL_MODEL="${name}")

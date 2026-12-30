@@ -15,28 +15,57 @@
 
 namespace autowhirl::rotors {
 
+// The forces on both journals, if each is parallel to its bearing.
+template <class Bearing, class Contact> struct ParallelJournals {
+  using Force = Journal<Bearing, Contact>;
+  using ContactModel = Contact;
+  static constexpr std::size_t npar = 10;
+  static constexpr std::size_t shared = Force::npar;
+  static constexpr std::size_t states = 4; // that a force depends on
+
+  template <class T>
+  static std::array<bearings::Vector<T>, 2>
+  forces(std::span<const T, 8> u, std::span<const T, npar> par) {
+    const auto first = par.template first<shared>();
+    return {Force::template force<T>(u.template first<4>(), first),
+            Force::template force<T>(u.template last<4>(), first)};
+  }
+
+  static std::array<typename Force::Derivatives, 2>
+  derivatives(std::span<const double, 8> u, std::span<const double, npar> par) {
+    const auto first = par.template first<shared>();
+    return {Force::derivatives(u.template first<4>(), first),
+            Force::derivatives(u.template last<4>(), first)};
+  }
+
+  // The eccentricity ratio of each journal.
+  static std::array<double, 2> eccentricities(std::span<const double, 8> u,
+                                              std::span<const double, npar>) {
+    return {std::sqrt(u[0] * u[0] + u[2] * u[2]),
+            std::sqrt(u[4] * u[4] + u[6] * u[6])};
+  }
+
+  static void start(std::span<double, npar>) {}
+};
+
 // eq:misaligned-rotor-auto. Without unbalance (Unbalanced = false) the
 // oscillator, states 9 and 10, is left out, as for the symmetric rotor.
 //
 // States: eps_x, eps_x', eps_y, eps_y' of journal 1 and 2, sin, cos.
 // Parameters: speed, load, unbalance, kappa, those of the contact (always
 // present, so that the others keep their number), the angle between the two
-// parts of the unbalance, g and gamma.
-template <class Bearing, class Contact, bool Unbalanced>
-struct MisalignedRotor {
-  using Force = Journal<Bearing, Contact>;
+// parts of the unbalance, g and gamma. Those after them belong to `Journals`.
+template <class Journals, bool Unbalanced> struct MisalignedRotor {
   static constexpr std::size_t rotor_states = 8;
   static constexpr std::size_t ndim = rotor_states + (Unbalanced ? 2 : 0);
-  static constexpr std::size_t npar = 10;
+  static constexpr std::size_t npar = Journals::npar;
 
   template <class T>
   static void rhs(std::span<const T, ndim> u, std::span<const T, npar> par,
                   std::span<T, ndim> f) {
-    const auto shared = par.template first<Force::npar>();
-    motion<T>(u, par,
-              {Force::template force<T>(u.template first<4>(), shared),
-               Force::template force<T>(u.template subspan<4, 4>(), shared)},
-              f);
+    motion<T>(
+        u, par,
+        Journals::template forces<T>(u.template first<rotor_states>(), par), f);
   }
 
   // eq:misaligned-rotor-dfdu and eq:misaligned-rotor-dfdp
@@ -48,10 +77,8 @@ struct MisalignedRotor {
     const double load = par[1];
     const double g = par[8];
     const double gamma = par[9];
-    const auto shared = par.template first<Force::npar>();
-    const std::array forces{
-        Force::derivatives(u.template first<4>(), shared),
-        Force::derivatives(u.template subspan<4, 4>(), shared)};
+    const auto forces =
+        Journals::derivatives(u.template first<rotor_states>(), par);
     motion<double>(u, par, {forces[0].force, forces[1].force}, f);
 
     // S delta'
@@ -65,15 +92,21 @@ struct MisalignedRotor {
         template for (constexpr std::size_t other : {0uz, 1uz}) {
           constexpr double sign = other == 0 ? 1.0 : -1.0;
           const double scale = (1.0 + side * sign * g) / load;
-          const auto &[force, by_state, by_parameter] = forces[other];
-          template for (constexpr std::size_t j : {0uz, 1uz, 2uz, 3uz})
-              dfdu[row, 4 * other + j] = scale *by_state[i][j];
+          const auto &force = forces[other].force;
+          // The states of the other journal alone, or all of them.
+          constexpr std::size_t begin =
+              Journals::states == rotor_states ? 0 : 4 * other;
+          template for (constexpr std::size_t j :
+                        std::views::iota(0uz, Journals::states))
+              dfdu[row, begin + j] += scale *forces[other].state[i][j];
           // S has -1 in the first row and 1 in the second.
           dfdu[row, 4 * other + 3 - 2 * i] +=
               side * sign * (i == 0 ? -0.5 : 0.5) * gamma * speed;
           template for (constexpr std::size_t j :
-                        std::views::iota(0uz, Force::npar)) dfdp[row, j] +=
-              scale *by_parameter[i][j];
+                        std::views::iota(0uz, Journals::shared)) dfdp[row, j] +=
+              scale *forces[other].parameter[i][j];
+          if constexpr (npar > 10)
+            dfdp[row, npar - 1] += scale * forces[other].span[i];
           dfdp[row, 1] -= scale / load * force[i];
           dfdp[row, 8] += side * sign * force[i] / load;
         }
@@ -88,9 +121,10 @@ struct MisalignedRotor {
   }
 
   // The eccentricity ratio: the larger one, and that of each journal.
-  static std::array<double, 3> measures(std::span<const double, ndim> u) {
-    const double first = std::sqrt(u[0] * u[0] + u[2] * u[2]);
-    const double second = std::sqrt(u[4] * u[4] + u[6] * u[6]);
+  static std::array<double, 3> measures(std::span<const double, ndim> u,
+                                        std::span<const double, npar> par) {
+    const auto [first, second] =
+        Journals::eccentricities(u.template first<rotor_states>(), par);
     return {std::max(first, second), first, second};
   }
 
@@ -103,12 +137,15 @@ struct MisalignedRotor {
   }
 
   // Valid parameters with centered journals. This is no equilibrium: a run
-  // sets its own start in the constants.
+  // sets its own start in the constants. Parameters 11 to 16 belong to AUTO,
+  // which has already set the period of an orbit there.
   static void start(std::span<double, ndim> u, std::span<double, npar> par) {
     std::ranges::fill(u, 0.0);
-    std::ranges::fill(par, 0.0);
-    start_parameters<Contact>(par.template first<Force::npar>());
+    std::ranges::fill(par.template first<10>(), 0.0);
+    start_parameters<typename Journals::ContactModel>(
+        par.template first<Journals::shared>());
     par[8] = 1.0;
+    Journals::start(par);
   }
 
 private:

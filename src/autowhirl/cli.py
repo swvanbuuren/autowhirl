@@ -94,6 +94,12 @@ def _parser() -> argparse.ArgumentParser:
         help='add asperity contact with this friction coefficient',
     )
     run.add_argument(
+        '--tilted-film',
+        action='store_true',
+        help='include the tilt of the journals within their bearings in the '
+        'lubricant film (misaligned rotor on Galerkin bearings)',
+    )
+    run.add_argument(
         '--integrate',
         action='store_true',
         help='with --unbalance or --sweep: add the quasi-periodic and chaotic '
@@ -128,6 +134,7 @@ def _run(args: argparse.Namespace) -> None:
         'kappa': args.kappa,
         'phases': None if args.phase is None else (args.phase,),
         'unbalances': None if args.unbalance is None else (args.unbalance,),
+        'tilted_film': args.tilted_film or None,
     }
     several = args.sweep or args.unbalance is not None
     if args.integrate and not several:
@@ -142,8 +149,10 @@ def _run(args: argparse.Namespace) -> None:
     )
     contact = study.contact
     model = MODELS[study.model]
-    output = OUTPUT / model.executable(contact=contact is not None)
+    output = OUTPUT / study.executable()
     print(f'{model.title}, kappa = {study.kappa:g}')
+    if study.tilted_film:
+        print('Film of tilted journals')
     if contact:
         print(
             f'Contact: coefficient {contact.coefficient:g}, '

@@ -85,7 +85,8 @@ inline constexpr std::size_t measure_index = 12;
 
 template <class M>
 concept Measurable =
-    requires(std::span<const double, M::ndim> u) { M::measures(u); };
+    requires(std::span<const double, M::ndim> u,
+             std::span<const double, M::npar> par) { M::measures(u, par); };
 
 // It can also define a share: the ratio of two integrals over a periodic
 // solution, available as PAR(16). It is 0 for a solution that does not move.
@@ -179,10 +180,11 @@ template <AutoModel M> struct Adapter {
       const auto point = [&](std::size_t i) {
         return std::span<const double, M::ndim>(u + i * stride, M::ndim);
       };
-      auto maxima = M::measures(point(0));
+      const std::span<const double, M::npar> values(par, M::npar);
+      auto maxima = M::measures(point(0), values);
       for (std::size_t i = 1; i <= intervals * steps; ++i)
         for (auto &&[maximum, value] :
-             std::views::zip(maxima, M::measures(point(i))))
+             std::views::zip(maxima, M::measures(point(i), values)))
           maximum = std::max(maximum, value);
       std::ranges::copy(maxima, par + measure_index);
 

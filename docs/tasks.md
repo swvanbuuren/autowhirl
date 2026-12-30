@@ -47,6 +47,7 @@ There is one task per combination of rotor and bearing, named
 | `--sweep` | `sym:*`, `mis:*` | Follow the periodic orbits for all loads and the unbalances 0, 0.1, ..., 0.6, in 2 to 6 minutes. For `mis:*`: the unbalances 0 to 0.3 and all phases, in 11 to 19 minutes. Combine it with `--load` for one load | Only the Hopf points |
 | `--map <F0*>` | `sym:*`, `mis:*` | For this load, follow the period doublings, folds and torus bifurcations with speed and unbalance as free parameters, in 1 to 2 minutes, and for `mis:*` in 5 to 14 minutes. Gives a [stability map](results/index.md#reading-the-diagrams) | Only the Hopf points |
 | `--integrate` | `sym:*`, `mis:*` | With `--unbalance` or `--sweep`: where no motion of AUTO is stable, find the periodic, quasi-periodic or chaotic motion by [integration in time](numerics/integration.md). Adds seconds to a case, or up to a few minutes with contact, and 1 to 13 minutes to a sweep | Leave these ranges empty |
+| `--tilted-film` | `mis:galerkin` | Calculate the film between a [journal that tilts within its bearing](theory/bearings/galerkin-tilted.md) and the bearing, instead of a parallel journal. The eccentricity ratios are then the largest ones at the ends of the bearings | Parallel journals |
 | `--contact` | `sym:*`, `mis:*` | Add [asperity contact](theory/bearings/contact.md) with \(c_\mathrm{GW} = 30\) and \(\Lambda = 50\). A calculation then stops at \(\varepsilon = 0.999\) instead of 0.99, and with Galerkin bearings at 0.995 | No contact |
 | `--friction <mu_c>` | `sym:*`, `mis:*` | Add asperity contact with this [friction coefficient](theory/bearings/contact.md#friction) | 0 |
 | `--kappa <R/L>` | `sym:*`, `mis:*`, `bearings` | Set the [slenderness](theory/scaling.md#quantities) of the bearings; without influence on long bearings | 0.5, which is \(L/D = 1\) |
@@ -168,6 +169,7 @@ hooks, releases and continuous integration.
 | `mise run docs` | Build this site into `site/` |
 | `mise run docs:serve` | Serve this site with live reload |
 | `mise run docs:hybrid` | Draw the comparison of two definitions of the hybrid bearing for its [theory page](theory/bearings/hybrid.md#improvement-on-van-de-vrande) |
+| `mise run docs:schematics` | Draw the figures of the theory pages from their equations |
 | `mise run docs:figures` | Run the example, the sweeps and the stability maps, and copy their diagrams into `docs/`; run it when results change and commit the images |
 | `mise run release` | Show the next version and its release notes |
 | `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |

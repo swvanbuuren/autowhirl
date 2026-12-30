@@ -23,6 +23,8 @@ using autowhirl::bearings::ShortBearing;
 using autowhirl::bearings::Vector;
 using autowhirl::contact::AsperityContact;
 using autowhirl::models::Galerkin;
+using autowhirl::models::TiltedContact;
+using autowhirl::models::TiltedGalerkin;
 
 namespace {
 
@@ -488,5 +490,20 @@ TEST_CASE("bench: contact", "[.benchmark]") {
   };
   BENCHMARK("force, plain loops") {
     return plain_contact(position, parameters);
+  };
+}
+
+TEST_CASE("bench: tilted journal", "[.benchmark]") {
+  const autowhirl::bearings::AxisMotion<double> motion{
+      {0.55, 0.3}, {0.1, -0.25}, {0.4, -0.8}, {0.2, 0.15}};
+  const std::array parameters{30.0, 50.0, 0.15};
+
+  BENCHMARK("film: force") { return TiltedGalerkin::force(motion, 0.1, 0.5); };
+  BENCHMARK("film: force and derivatives") {
+    return TiltedGalerkin::force_derivatives(motion, 0.1, 0.5);
+  };
+  BENCHMARK("contact: force and derivatives") {
+    return TiltedContact::force_derivatives(motion.position, motion.tilt,
+                                            parameters);
   };
 }

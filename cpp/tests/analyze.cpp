@@ -11,6 +11,7 @@ using autowhirl::bearings::GalerkinBearing;
 using autowhirl::bearings::HybridBearing;
 using autowhirl::bearings::LongBearing;
 using autowhirl::bearings::ShortBearing;
+using autowhirl::bearings::TiltedGalerkinBearing;
 using namespace autowhirl::models;
 
 template void derivatives<Symmetric<ShortBearing>>(const double *,
@@ -32,6 +33,14 @@ template void rhs<Symmetric<GalerkinBearing<3, 1>>>(const double *,
 template void derivatives<Misaligned<ShortBearing>>(const double *,
                                                     const double *, double *,
                                                     double *, double *);
+template struct autowhirl::contact::TiltedContact<2>;
+template autowhirl::bearings::ForceMoment<double>
+TiltedGalerkinBearing<3, 2, 2>::force<double>(
+    const autowhirl::bearings::AxisMotion<double> &, const double &,
+    const double &);
+template struct autowhirl::bearings::TiltedGalerkinBearing<3, 2, 2>;
+template struct autowhirl::rotors::TiltedJournals<
+    TiltedGalerkinBearing<3, 2, 2>, autowhirl::contact::TiltedContact<2>>;
 template std::vector<autowhirl::Interval<Misaligned<ShortBearing>>>
 autowhirl::integrate<Misaligned<ShortBearing>>(
     const std::array<double, 10> &, std::span<const double, 10>,

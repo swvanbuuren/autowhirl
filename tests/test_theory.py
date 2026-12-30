@@ -631,20 +631,3 @@ def test_centered_galerkin_bearing_has_damping_of_van_de_vrande():
     damping = -galerkin(1e-9, 0.0, 0.5)[0]
     assert damping == pytest.approx(2.247, abs=5e-4)
     assert damping == pytest.approx(3 * math.pi * (1 - math.tanh(1)))
-
-
-def test_page_lists_effect_of_tilt_within_bearing():
-    span = 10
-    for e, *changes in page_table(
-        'rotors/misaligned.md', r'Bearing 1, \(\varepsilon\)'
-    ):
-        aligned = theory.tilted_force(e, 0)[0]
-        expected = [
-            math.hypot(*(force + 2 / span * moment - aligned))
-            / math.hypot(*aligned)
-            for delta in (0.1, e)
-            for force, moment in [theory.tilted_force(e, 2 * delta / span)]
-        ]
-        # Half a unit in the last digit that the page prints, and 2% from the
-        # discretization close to the wall.
-        assert changes == pytest.approx(expected, rel=0.03, abs=6e-5)

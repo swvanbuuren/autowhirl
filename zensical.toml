@@ -20,6 +20,7 @@ nav = [
       { "Finite bearings" = [
         { "Hybrid bearing" = "theory/bearings/hybrid.md" },
         { "Galerkin bearing" = "theory/bearings/galerkin.md" },
+        { "Galerkin bearing with a tilted journal" = "theory/bearings/galerkin-tilted.md" },
       ] },
       { "Asperity contact" = "theory/bearings/contact.md" },
     ] },

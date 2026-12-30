@@ -10,15 +10,23 @@
 #include <autowhirl/bearings/hybrid.hpp>
 #include <autowhirl/bearings/long.hpp>
 #include <autowhirl/bearings/short.hpp>
+#include <autowhirl/bearings/tilted.hpp>
 #include <autowhirl/contact/asperity.hpp>
+#include <autowhirl/contact/tilted.hpp>
 #include <autowhirl/models/ab.hpp>
 #include <autowhirl/rotors/misaligned.hpp>
 #include <autowhirl/rotors/symmetric.hpp>
+#include <autowhirl/rotors/tilted.hpp>
 
 namespace autowhirl::models {
 
 // Harmonics and axial functions, chosen in docs/numerics/accuracy.md.
 using Galerkin = bearings::GalerkinBearing<24, 4>;
+
+// Harmonics, axial functions and cross-sections for a journal that tilts within
+// its bearing. The size is preliminary (dev/PLAN.md, phase 8).
+using TiltedGalerkin = bearings::TiltedGalerkinBearing<16, 8, 8>;
+using TiltedContact = contact::TiltedContact<8>;
 
 template <class Bearing>
 using Symmetric = rotors::SymmetricRotor<Bearing, contact::NoContact, true>;
@@ -33,16 +41,22 @@ using SymmetricContactBalanced =
     rotors::SymmetricRotor<Bearing, contact::AsperityContact, false>;
 
 template <class Bearing>
-using Misaligned = rotors::MisalignedRotor<Bearing, contact::NoContact, true>;
+using Misaligned = rotors::MisalignedRotor<
+    rotors::ParallelJournals<Bearing, contact::NoContact>, true>;
 template <class Bearing>
-using MisalignedBalanced =
-    rotors::MisalignedRotor<Bearing, contact::NoContact, false>;
+using MisalignedBalanced = rotors::MisalignedRotor<
+    rotors::ParallelJournals<Bearing, contact::NoContact>, false>;
 template <class Bearing>
-using MisalignedContact =
-    rotors::MisalignedRotor<Bearing, contact::AsperityContact, true>;
+using MisalignedContact = rotors::MisalignedRotor<
+    rotors::ParallelJournals<Bearing, contact::AsperityContact>, true>;
 template <class Bearing>
-using MisalignedContactBalanced =
-    rotors::MisalignedRotor<Bearing, contact::AsperityContact, false>;
+using MisalignedContactBalanced = rotors::MisalignedRotor<
+    rotors::ParallelJournals<Bearing, contact::AsperityContact>, false>;
+
+template <class Contact, bool Unbalanced>
+using MisalignedTilted =
+    rotors::MisalignedRotor<rotors::TiltedJournals<TiltedGalerkin, Contact>,
+                            Unbalanced>;
 
 struct Model {
   std::string_view name;
@@ -91,6 +105,13 @@ inline constexpr std::array all{
     Model{"mis-galerkin-contact", ^^MisalignedContact<Galerkin>},
     Model{"mis-galerkin-contact-balanced",
           ^^MisalignedContactBalanced<Galerkin>},
+    Model{"mis-galerkin-tilted", ^^MisalignedTilted<contact::NoContact, true>},
+    Model{"mis-galerkin-tilted-balanced",
+          ^^MisalignedTilted<contact::NoContact, false>},
+    Model{"mis-galerkin-tilted-contact",
+          ^^MisalignedTilted<TiltedContact, true>},
+    Model{"mis-galerkin-tilted-contact-balanced",
+          ^^MisalignedTilted<TiltedContact, false>},
 };
 
 // Other sizes of the Galerkin bearing, for studies/galerkin_size.py.

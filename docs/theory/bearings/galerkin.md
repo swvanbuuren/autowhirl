@@ -521,7 +521,7 @@ force. They differ in the following points:
 
 | | Thesis | autowhirl |
 |---|---|---|
-| Scope | Solid and porous bushes, misaligned journals, flow factors for rough surfaces (sec. 4.3) | Solid, aligned bearing without flow factors |
+| Scope | Solid and porous bushes, misaligned journals, flow factors for rough surfaces (sec. 4.3) | Solid bearing without flow factors; [tilted journals](galerkin-tilted.md) on their own page |
 | [Around the circumference](#around-the-circumference) | Harmonics of \(\theta\) (eq. 4.28) | Harmonics of Sommerfeld's angle \(\vartheta\), multiplied by \(g^2\) |
 | [Along the bearing](#along-the-bearing) | \(\cos\bigl((2m-1)\pi z^*\bigr)\) | Polynomials that vanish at both ends |
 | [Matrix](#linear-systems) | Three diagonals on each side of the main one (p. 52) | Two |
@@ -535,9 +535,9 @@ The other ansatz functions reduce the number of unknowns for the same
 The price is the scope. The harmonics of \(\theta\) also solve the equation for the
 pressure in a porous bush (eqs. 4.24 to 4.28), which those of \(\vartheta\) do not. In a
 misaligned bearing the film thickness depends on \(z^*\), so that the axial functions are
-coupled and the boundaries vary along the bearing (eqs. 4.32 to 4.35). The
-[misaligned rotor](../rotors/misaligned.md#tilt-within-a-bearing) neglects this tilt within
-a bearing.
+coupled and the boundaries vary along the bearing (eqs. 4.32 to 4.35). The harmonics of
+\(\vartheta\) remain suitable for that case, which is treated in
+[Galerkin bearing with a tilted journal](galerkin-tilted.md).
 
 ## Checks
 

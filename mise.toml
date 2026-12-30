@@ -283,11 +283,12 @@ flag "--phase <phase>" help="Only this angle between the unbalances at both bear
 flag "--sweep" help="Follow the orbits for all loads, unbalances and phases (16 minutes)"
 flag "--map <load>" help="Follow the bifurcations in speed and unbalance for this load, and the phase 0 or --phase (14 minutes)"
 flag "--integrate" help="With --unbalance or --sweep: add quasi-periodic and chaotic motions, by integration in time"
+flag "--tilted-film" help="Include the tilt of the journals within their bearings in the film (much slower)"
 flag "--contact" help="Add asperity contact"
 flag "--friction <friction>" help="Add asperity contact with this friction coefficient, such as 0.1"
 flag "--show" help="Open the plots in a window, to zoom and inspect"
 '''
-run = 'uv run --no-sync autowhirl run studies/mis-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
+run = 'uv run --no-sync autowhirl run studies/mis-galerkin.toml ${usage_load:+--load "$usage_load"} ${usage_kappa:+--kappa "$usage_kappa"} ${usage_unbalance:+--unbalance "$usage_unbalance"} ${usage_phase:+--phase "$usage_phase"} ${usage_sweep:+--sweep} ${usage_map:+--map "$usage_map"} ${usage_integrate:+--integrate} ${usage_tilted_film:+--tilted-film} ${usage_contact:+--contact} ${usage_friction:+--friction "$usage_friction"} ${usage_show:+--show}'
 
 [tasks.bearings]
 description = 'Load capacity, stiffness and damping of all bearings'
@@ -331,10 +332,15 @@ description = 'Draw the comparison of two definitions of the hybrid bearing for 
 env = { PYTHONPATH = 'tests' }
 run = 'tools/limited.sh uv run --no-sync python tools/draw_hybrid_frames.py'
 
+[tasks."docs:schematics"]
+description = 'Draw the figures of the theory pages from their equations'
+env = { PYTHONPATH = 'tests' }
+run = 'tools/limited.sh uv run --no-sync python tools/draw_pressure_range.py'
+
 [tasks."docs:figures"]
 description = 'Run the example and the models, and update their diagrams in the documentation'
 shell = 'tools/limited.sh sh -o errexit -c'
-depends = ['example', 'docs:hybrid']
+depends = ['example', 'docs:hybrid', 'docs:schematics']
 run = [
   'cp build/example/plots/ab*.png docs/numerics/auto/figures/',
   '''
