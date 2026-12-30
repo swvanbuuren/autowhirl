@@ -8,9 +8,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 import theory
+import tilted
 
 from autowhirl.plotting import case_figures, equilibria, overviews
-from autowhirl.study import Study, calculate, read_result
+from autowhirl.study import (
+    Study,
+    calculate,
+    find_hopf_points,
+    read_result,
+)
 
 ROOT = Path(__file__).parents[1]
 STUDY = Study.read(ROOT / 'studies' / 'mis-short.toml')
@@ -155,6 +161,27 @@ def test_each_mode_begins_to_whirl_at_its_own_hopf_point(results):
     cylindrical, conical = (r.branch['conical_share'] for r in result.runs[1:])
     np.testing.assert_allclose(cylindrical[1:], 0, atol=1e-9)
     assert conical[1] == pytest.approx(1, abs=1e-6)
+
+
+def test_conical_whirl_begins_at_hopf_point_of_tilted_film(tmp_path):
+    study = Study.read(ROOT / 'studies' / 'mis-galerkin.toml').updated(
+        loads=(0.5,), unbalances=(0,), tilted_film=True
+    )
+    result = find_hopf_points(study, study.cases()[0], tmp_path)
+    (conical,) = (
+        point
+        for point in result.runs[0].points('HB')
+        if result.hopf_mode(point) == 'conical'
+    )
+    # The size of the C++ model.
+    partials = partial(
+        tilted.conical_partials, kappa=0.5, span=10, size=tilted.Size(16, 8, 8)
+    )
+    tilt = theory.tilt_parameters(span=10, length=12, kappa=0.5)
+    # The tolerances of AUTO and the 11 digits of its file.
+    assert conical.values['speed'] == pytest.approx(
+        theory.rotor_hopf(0.5, partials, 1.0, 6.5, tilt)[0], rel=1e-7
+    )
 
 
 def test_measures_are_those_of_the_stored_motion(results):

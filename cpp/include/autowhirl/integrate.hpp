@@ -19,8 +19,9 @@ namespace autowhirl {
 // motion. The others only generate the unbalance: they return to their start
 // values after each interval, and are left out of the Lyapunov exponent.
 template <class M>
-concept Integrable = requires(std::span<const double, M::ndim> u) {
-  M::measures(u);
+concept Integrable = requires(std::span<const double, M::ndim> u,
+                              std::span<const double, M::npar> par) {
+  M::measures(u, par);
 } && (M::rotor_states <= M::ndim);
 
 struct IntegrationSettings {
@@ -37,7 +38,8 @@ template <class M> struct Interval {
   std::array<double, M::ndim> end{};
   // The largest measures.
   decltype(M::measures(
-      std::declval<std::span<const double, M::ndim>>())) maxima{};
+      std::declval<std::span<const double, M::ndim>>(),
+      std::declval<std::span<const double, M::npar>>())) maxima{};
   // eq:conical-share over the interval, if the model defines it.
   double share{};
   // eq:interval-growth
@@ -156,7 +158,7 @@ std::vector<Interval<M>> integrate(const std::array<double, M::ndim> &start,
   std::array<double, 2> integrals{};
   const auto accept = [&](const auto &state, double h) {
     const auto u = std::span(state).template first<M::ndim>();
-    const auto measures = M::measures(u);
+    const auto measures = M::measures(u, par);
     for (std::size_t i = 0; i < measures.size(); ++i)
       interval.maxima[i] = std::max(interval.maxima[i], measures[i]);
     if constexpr (shared) {

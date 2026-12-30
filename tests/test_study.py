@@ -294,6 +294,11 @@ def test_unknown_model_is_rejected():
         STUDY.updated(model='sym-shrt')
 
 
+def test_tilted_film_is_rejected_for_other_bearings():
+    with pytest.raises(ValueError, match='no tilted film'):
+        STUDY.updated(tilted_film=True)
+
+
 def test_proportions_of_the_rotor_belong_to_a_rotor_that_tilts():
     with pytest.raises(ValueError, match='needs the table'):
         STUDY.updated(model='mis-short')

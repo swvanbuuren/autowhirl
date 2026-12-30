@@ -66,11 +66,46 @@ For the short bearing: median of five runs, in ns, for force and derivatives:
 
 Single runs scatter by about 10%, so only the gain of FMA in the series is real.
 
-**Decision:** keep CMake's `-O3` for x86-64 without further flags. FMA needs a
-CPU check or a fallback, and the force is not the bottleneck: the nine runs of
-`mise run sym:short` take less than 3 s, most of it outside the kernel.
+**Decision of 2026-12-30:** `-O3 -march=x86-64-v3`, if the CPU that builds supports it. CMake
+checks this, and builds plain x86-64 otherwise. The film of a tilted journal is then 2.4 times
+faster ([below](#film-of-a-tilted-journal)). For the other bearings the gain is small: the nine
+runs of `mise run sym:short` take less than 3 s, most of it outside the kernel.
 For the Galerkin bearing `-O1`, `-O2` and `-O3` are equally fast. `-march=x86-64-v3`
-gives 0.95 and 1.54 µs, up to 13% less, which does not justify the CPU check.
+gives 0.95 and 1.54 µs, up to 13% less.
+
+## Film of a tilted journal
+
+2026-12-30, medians of 15 times 200 evaluations at one state, in µs per bearing:
+
+| N, M, K | Force | Force and derivatives | Both with `-march=x86-64-v3` |
+|---|---|---|---|
+| 16, 6, 6 | 58 | 91 | 35, 51 |
+| 16, 8, 8 | 121 | 176 | 50, 73 |
+| 24, 8, 8 | 173 | 254 | 72, 105 |
+
+The parts for N = 16, M = K = 8, with the flags of the build and with `-march=x86-64-v3`:
+
+| Part | Build | v3 |
+|---|---|---|
+| Matrix and factorization | 107 | 41 |
+| Pressure | 7 | 6 |
+| Scan and correction of the boundaries | 6 | 4 |
+| Four adjoint solutions | 34 | 13 |
+| Products with the derivatives | 18 | 8 |
+
+- **v3 gives a factor of 2.4,** much more than the 13% of the aligned bearing: the CPU
+  (Haswell) starts one addition per cycle without FMA, and two multiplications with addition with it.
+  The vectors are also twice as wide.
+- Two columns of the matrix at a time instead of one: factorization from 61 to 41 µs with v3. One
+  column alone waits for its own additions.
+- The four adjoint systems side by side instead of one after the other: from 22 to 13 µs with v3.
+- The positive pressure costs only 3 to 6% of the time.
+- Not done: the products of the harmonics -2 to 2 are calculated twice, once for each end of the
+  elimination. This is estimated at 10% of the factorization.
+- The contact takes 4.4 µs. The kernels compile in 9 s, 3 s more than without this film.
+- The compiler leaves a few bounds checks, where an index is known only at run time.
+- The benchmark in `mise run bench` has the size in `models.hpp`. The other values are from a script
+  that is not in the repository.
 
 ## GCC 16
 
@@ -126,9 +161,14 @@ lines in Python.
 
 `tests/reference/short_bearing.csv` holds force and derivatives from numerical
 integration in 40 digits, for seven eccentricities up to 0.9999 and twelve
-directions of the squeeze velocity. The kernel stays within 1e-11 up to 0.99 and
-3e-10 at 0.9999. The equations of 2014 agree within 1e-10 of the largest element
+directions of the squeeze velocity. The kernel stays within 1e-11. The equations of 2014 agree within 1e-10 of the largest element
 in 20 random states with an eccentricity up to 0.95.
+
+Until 2026-12-30 the error reached 1.7e-9 at 0.9999, with and without FMA, although the limit
+of the test was 3e-10: the 84 states missed the worst ones. FMA changed the rounding, and the test
+failed. The cause was B = (1 - eps_t)(1 + eps_t), rounded independently of D; with
+B = D + eps_n^2 the largest error of 200,000 random motions is 4e-12. The long bearing does not
+gain from it (at most 1e-10 with the old form, 2e-10 with the new one) and is unchanged.
 
 The reference integrals replace central differences as the second check of the
 derivatives: they are independent of the closed form and far more accurate.

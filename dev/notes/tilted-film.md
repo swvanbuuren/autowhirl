@@ -1,0 +1,52 @@
+# Film of a tilted journal: state of the work
+
+Written 2026-12-30, after step 3 of phase 8. The design and its measurements are
+in `dev/PLAN.md` (sections 5 and 9), the equations in
+`docs/theory/bearings/galerkin-tilted.md` and in "Tilt within a bearing" of
+`docs/theory/rotors/misaligned.md`. This note holds what neither of them says.
+
+## State
+
+- Step 1, theory, is finished and approved.
+- Step 2, the kernel, is finished: `bearings/tilted.hpp`, `bearings/tilted_solver.hpp`,
+  `contact/tilted.hpp`, tests in `cpp/tests/test_tilted_bearing.cpp`. Measurements in
+  [kernels.md](kernels.md#film-of-a-tilted-journal). Only `models.hpp` names its size.
+- Step 3, the rotor, is finished: `rotors/tilted.hpp` supplies the forces to
+  `rotors/misaligned.hpp`, and `mise run mis:galerkin --tilted-film` runs it. The build uses
+  `-march=x86-64-v3`.
+- Next: step 4, the size N, M, K.
+- Open: the comparison with thesis figs. 5.29 and 5.30.
+- Branch `feat/tilted-journal`, from `origin/main` at c01a958. Nothing is committed.
+
+## Reference for the kernel
+
+`tools/make_reference_tilted.py` writes `tests/reference/tilted_bearing.csv` with it.
+
+`tests/tilted.py` is the Python version of the page, and `tests/test_tilted.py`
+compares it with finite differences and the thesis:
+
+- `film_force` returns force and moment, `film_partials` the 4 x 9 derivatives, with the
+  columns position, tilt, both velocities (x and y each) and kappa;
+- `boundary_steps` is the search for the zeros;
+- `OBLIQUE`, `SHIFTED` and `FOUR_ZEROS` are test motions. In the last one two of eight
+  cross-sections have four zeros;
+- `motions` gives the nine motions of the tables on accuracy.
+
+## Points to remember
+
+- The tilted model has 17 parameters, and AUTO owns 11 to 16. The model must not write them:
+  a `start` that cleared the period stopped every calculation with unbalance at its first step.
+- Start with N = 16, M = 8, K = 8; step 4 decides. Axial functions matter more than
+  harmonics close to the wall.
+- Too few cross-sections shift the Hopf points: two gave 3.7080 instead of 3.6983.
+- With four zeros the sum over the cross-sections converges slowly: K = 8 is about 3%
+  off, K = 48 agrees with finite differences. A test must use the same K on both sides.
+- Slightly beyond the wall (eccentricity ratio 1.01 at one end) the kernel returns a finite,
+  meaningless force, in contrast to the aligned one; at 1.05 it is not a number. The rotor therefore stops at an eccentricity limit at the bearing ends.
+- The film force stays finite when one end touches the wall, in contrast to the
+  thesis. Runs with large conical motions therefore need `--contact`.
+- The tilt raises the conical Hopf speed by less than 0.1% for beta = 10 and leaves the
+  cylindrical one unchanged. An effect is to be expected only at large conical motions.
+- The results pages say that the journals are parallel to their bearings: correct them in step 5.
+- Not read: Boedo and Booker (2004), only the abstract; Lombera Rodriguez and
+  Tello (2022), not accessible. Both concern the contact at one end.

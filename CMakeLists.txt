@@ -37,6 +37,17 @@ target_compile_options(autowhirl_core INTERFACE
   # GCC 16 has C++26 reflection only with this flag.
   -freflection
 )
+# With AVX2 and FMA the film of a tilted journal is calculated 2.4 times faster
+# (dev/notes/kernels.md). The programs run only where they are built, so the CPU
+# of this computer decides.
+include(CheckCXXSourceRuns)
+check_cxx_source_runs(
+  "int main() { return __builtin_cpu_supports(\"x86-64-v3\") ? 0 : 1; }"
+  AUTOWHIRL_CPU_HAS_AVX2
+)
+if(AUTOWHIRL_CPU_HAS_AVX2)
+  target_compile_options(autowhirl_core INTERFACE -march=x86-64-v3)
+endif()
 # Bounds and precondition checks in the standard library, also in release
 # builds. Checks on constant indices into fixed-size spans and arrays are
 # removed by the compiler.

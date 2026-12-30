@@ -23,7 +23,8 @@ from the equations is shown in the results for
 - Within one bearing the journal is treated as parallel to the bearing axis. The film
   force follows from the eccentricity in the middle of the bearing, and the moment of
   the film pressure is neglected. This is justified for \(\ell \gg L\) and a journal
-  that is not close to the wall ([below](#tilt-within-a-bearing)).
+  that is not close to the wall. For Galerkin bearings this assumption can be
+  [dropped](#tilt-within-a-bearing).
 - The unbalance consists of two equal parts, one in the plane of each bearing, with an
   angle \(\alpha\) between them.
 - The load \(F_0\), including the weight, acts midway between the bearings in the
@@ -165,13 +166,60 @@ motion.
 
 ### Tilt within a bearing
 
-The eccentricity varies over the length of a bearing by \(2\boldsymbol\delta/\beta\). In the
-work of the film forces on the tilt, the moment \(\boldsymbol M^*\) of the pressure in
-the direction of the displacement, divided by \(L\), acts together with the force as
-\(\boldsymbol F^* + 2\boldsymbol M^*/\beta\). The table gives the change
-of this sum with respect to the force of an aligned journal, relative to that force, from a
-finite-difference solution of the [Reynolds equation](../reynolds.md#governing-equation)
-with this film. It holds for \(\beta = 10\), \(\kappa = \tfrac12\) and resting journals, which
+The journals of a rotor that tilts are not parallel to their bearings. Along the length of each
+bearing the eccentricity changes by the difference between both journals, divided by \(\beta\):
+
+\begin{equation}
+\bar{\boldsymbol\varepsilon}_1 = \bar{\boldsymbol\varepsilon}_2
+= \frac{\boldsymbol\varepsilon_1 - \boldsymbol\varepsilon_2}{\beta}
+= \frac{2\boldsymbol\delta}{\beta} ,
+\label{eq:misaligned-rotor-tilt}
+\end{equation}
+
+where the axial coordinate \(z^*\) of both bearings points from the second to the first. The
+[Galerkin bearing with a tilted journal](../bearings/galerkin-tilted.md) gives the force
+\(\boldsymbol F^*_i\) and the moment \(\boldsymbol M^*_i\) for this film. The work of the film on a small
+rotation of the rotor contains both, so that \(\eqref{eq:misaligned-rotor-conical}\) becomes
+
+\begin{equation}
+\boldsymbol\delta'' = g\Bigl(\frac{\boldsymbol F^*_1 - \boldsymbol F^*_2
+  + (2/\beta)(\boldsymbol M^*_1 + \boldsymbol M^*_2)}{F_0^*}
+  + \boldsymbol u_1 - \boldsymbol u_2\Bigr)
+  + \gamma\Omega^*\boldsymbol S\boldsymbol\delta' .
+\label{eq:misaligned-rotor-tilted}
+\end{equation}
+
+The equation \(\eqref{eq:misaligned-rotor-cylindrical}\) of the cylindrical motion remains the same. Each
+force now depends on the motion of both journals. For \(\beta \to \infty\) the rotor with parallel
+journals is found again. The calculations on the results pages use parallel journals.
+
+The moments can be included in the forces. With
+
+\begin{equation}
+\boldsymbol P_1 = \boldsymbol F^*_1 + \frac{\boldsymbol M^*_1 + \boldsymbol M^*_2}{\beta} , \qquad
+\boldsymbol P_2 = \boldsymbol F^*_2 - \frac{\boldsymbol M^*_1 + \boldsymbol M^*_2}{\beta} ,
+\label{eq:misaligned-rotor-effective}
+\end{equation}
+
+the sum \(\boldsymbol P_1 + \boldsymbol P_2\) is that of the forces, and the difference
+\(\boldsymbol P_1 - \boldsymbol P_2\) is the numerator in \(\eqref{eq:misaligned-rotor-tilted}\). The
+equations of motion for parallel journals therefore remain valid if \(\boldsymbol P_i\) replaces
+\(\boldsymbol F^*_i\).
+
+**Largest eccentricity.** A journal is closest to the wall at one of the ends of its bearing. The
+eccentricity ratio of bearing \(i\) in diagrams, and that at which a calculation stops, is therefore
+
+\begin{equation}
+\varepsilon_{\mathrm e,i} = \max\bigl(
+\lVert\boldsymbol\varepsilon_i + \tfrac12\bar{\boldsymbol\varepsilon}_i\rVert,\;
+\lVert\boldsymbol\varepsilon_i - \tfrac12\bar{\boldsymbol\varepsilon}_i\rVert\bigr) .
+\label{eq:misaligned-rotor-end}
+\end{equation}
+
+**Size of the effect.** The table gives the change of
+\(\boldsymbol F^* + 2\boldsymbol M^*/\beta\), the contribution of one bearing to
+\(\eqref{eq:misaligned-rotor-tilted}\), with respect to the force of a parallel journal, relative to that
+force. It holds for \(\beta = 10\), \(\kappa = \tfrac12\) and resting journals, which
 are displaced along the same line by \(\varepsilon\) and \(\varepsilon - 2\delta\):
 
 | Bearing 1, \(\varepsilon\) | \(\delta = 0.1\) | \(\delta = \varepsilon\) |
@@ -180,13 +228,36 @@ are displaced along the same line by \(\varepsilon\) and \(\varepsilon - 2\delta
 | 0.5 | 0.0007 | 0.0063 |
 | 0.7 | 0.0012 | 0.024 |
 | 0.8 | 0.0021 | 0.066 |
-| 0.9 | 0.0060 | 0.59 |
+| 0.9 | 0.0059 | 0.58 |
 
-The second column has journals with opposite displacements, as in a purely conical motion. For
-small motions, and thus for the Hopf points, the assumption has no visible influence. The
+The second column has journals with opposite displacements, as in a purely conical motion. The
 force on a journal in a large conical motion is underestimated by more than
 5% from \(\varepsilon \approx 0.8\), because one end of the journal comes closer to the wall
-than its middle.
+than its middle. The end reaches the wall when the middle still has a distance of
+\(\varepsilon/\beta\), so that contact begins at a smaller eccentricity ratio.
+
+**Small motions.** At the equilibrium without unbalance the journals are parallel, and a small tilt
+changes the force only in second order. The equilibrium and the Hopf point of the cylindrical motion
+are therefore exactly the same. For the conical motion, only the moments
+contribute. In the linearized equation, the derivatives of the force are replaced by
+
+\begin{equation}
+\frac{\partial\boldsymbol F^*}{\partial\boldsymbol\varepsilon}
++ \frac{4}{\beta^2}\frac{\partial\boldsymbol M^*}{\partial\bar{\boldsymbol\varepsilon}} , \qquad
+\frac{\partial\boldsymbol F^*}{\partial\boldsymbol v}
++ \frac{4}{\beta^2}\frac{\partial\boldsymbol M^*}{\partial\bar{\boldsymbol v}} .
+\label{eq:misaligned-rotor-tilted-stiffness}
+\end{equation}
+
+The Hopf points of the conical motion on Galerkin bearings, for the rotor of the
+[table below](#equilibrium-and-its-stability), then increase by less than 0.1%:
+
+| Tilted film, \(F_0^*\) | \(\Omega^*\) | \(\omega^*/\Omega^*\) |
+|---|---|---|
+| 0.5 | 3.7013 | 0.5002 |
+| 2 | 3.6607 | 0.5021 |
+| 8 | 3.8220 | 0.4649 |
+| 20 | 5.0005 | 0.3516 |
 
 ## AUTO form
 
@@ -225,6 +296,9 @@ The parameters 1 to 7 are those of the [symmetric rotor](symmetric.md#auto-form)
 | `PAR(8)` | \(\alpha\) | Angle between the two parts of the unbalance |
 | `PAR(9)` | \(g\) | Inertia ratio |
 | `PAR(10)` | \(\gamma\) | Gyroscopic ratio |
+| `PAR(17)` | \(\beta\) | Distance between the bearings; only with the [tilted film](#tilt-within-a-bearing) |
+
+The numbers 11 to 16 are those of the period and of other results of AUTO.
 
 As for the symmetric rotor, a rotor without unbalance is calculated
 [without the oscillator](symmetric.md#effect-of-the-oscillator-on-stability).
@@ -254,7 +328,7 @@ those of the symmetric rotor. The derivatives with respect to the parameters are
 \begin{equation}
 \begin{aligned}
 \frac{\partial\boldsymbol\varepsilon_i''}{\partial\Omega^*} &=
-\sum_j s_{ij}\Bigl(\frac{1}{F_0^*}\frac{\partial\boldsymbol F^*_j}{\partial\Omega^*}
+\sum_j s_{ij}\Bigl(\frac{\partial_\Omega\boldsymbol F^*_j}{F_0^*}
 + \frac{2\boldsymbol u_j}{\Omega^*}\Bigr) + \sigma_i\gamma\boldsymbol S\boldsymbol\delta' ,
 &
 \frac{\partial\boldsymbol\varepsilon_i''}{\partial F_0^*} &=
@@ -274,8 +348,28 @@ s_{i2}\boldsymbol S\boldsymbol u_2 , \\
 \label{eq:misaligned-rotor-dfdp}
 \end{equation}
 
-Those for \(\kappa\) and the contact parameters contain only the derivatives of
+where \(\partial_\Omega = \partial/\partial\Omega^*\). Those for \(\kappa\) and the contact parameters contain only the derivatives of
 \(\boldsymbol F^*_j\), with the factor \(s_{ij}/F_0^*\).
+
+With the [tilted film](#tilt-within-a-bearing), \(\boldsymbol P_k\) replaces \(\boldsymbol F^*_k\), and each
+depends on both journals. The film force \(\boldsymbol F^*_k\) of bearing \(k\) changes with the motion of
+journal \(j\) by
+
+\begin{equation}
+\frac{\mathrm d\boldsymbol F^*_k}{\mathrm d\boldsymbol\varepsilon_j} =
+\delta_{jk}\frac{\partial\boldsymbol F^*_k}{\partial\boldsymbol\varepsilon}
++ \frac{\sigma_j}{\beta}\frac{\partial\boldsymbol F^*_k}{\partial\bar{\boldsymbol\varepsilon}} , \qquad
+\frac{\mathrm d\boldsymbol F^*_k}{\mathrm d\beta} = -\frac1\beta\Bigl(
+\frac{\partial\boldsymbol F^*_k}{\partial\bar{\boldsymbol\varepsilon}}\bar{\boldsymbol\varepsilon}
++ \frac{\partial\boldsymbol F^*_k}{\partial\bar{\boldsymbol\varepsilon}'}\bar{\boldsymbol\varepsilon}'
+\Bigr) ,
+\label{eq:misaligned-rotor-coupled}
+\end{equation}
+
+where \(\delta_{jk}\) is 1 for \(j = k\) and 0 otherwise. The same holds for the velocities and for the
+moments. The factor \(1/\beta\) in \(\eqref{eq:misaligned-rotor-effective}\) adds
+\(\mp(\boldsymbol M^*_1 + \boldsymbol M^*_2)/\beta^2\) to the derivative of \(\boldsymbol P_{1,2}\) with
+respect to \(\beta\).
 
 ## Equilibrium and its stability
 
@@ -343,6 +437,8 @@ The implementation is validated with:
 - [dual numbers](../../numerics/derivatives.md#dual-numbers) for
   \(\eqref{eq:misaligned-rotor-dfdu}\) and \(\eqref{eq:misaligned-rotor-dfdp}\);
 - the symmetric rotor, to which the equations reduce for \(\alpha = 0\) and equal motions;
+- with the tilted film, the rotor with parallel journals for \(\beta \to \infty\), and the exchange
+  of both bearings;
 - the Hopf points of both motions;
 - an [earlier calculation](../../results/misaligned/short.md#comparison-with-an-earlier-calculation)
   on short bearings of the balanced rotor and of the rotor with static unbalance.

@@ -70,10 +70,12 @@ from autowhirl.models import (
     PARAMETER_NAMES,
     PERIOD,
     PHASE,
+    SPAN,
     SPEED,
     TILT_RESPONSE,
     UNBALANCE,
     Model,
+    parameter_list,
 )
 from autowhirl.modes import hopf_share, mode_name
 from autowhirl.start import equilibrium, resting_orbit
@@ -217,6 +219,7 @@ class Case(BaseModel):
     phase: Phase = 0
     rotor: Rotor | None = None
     contact: Contact | None = None
+    tilted_film: bool = False
 
     @property
     def name(self) -> str:
@@ -249,6 +252,8 @@ class Case(BaseModel):
                 values.setdefault(unused, 0.0)
             values[PHASE] = math.radians(self.phase)
             values |= self.rotor.parameters(self.kappa)
+            if self.tilted_film:
+                values[SPAN] = self.rotor.span
         return values
 
 
@@ -284,6 +289,8 @@ class Study(BaseModel):
             the wall the bearing models are not valid.
         doublings: how many period doublings to follow one after another.
         contact: asperity contact; without it the surfaces never touch.
+        tilted_film: whether the lubricant film includes the tilt of the
+            journals within their bearings.
         plots: settings of the plots.
     """
 
@@ -300,6 +307,7 @@ class Study(BaseModel):
     largest_eccentricity: Annotated[float, Field(gt=0, lt=1)]
     doublings: Annotated[int, Field(ge=0, le=len(_DOUBLED))]
     contact: Contact | None = None
+    tilted_film: bool = False
     plots: Plots = Plots()
 
     @field_validator('model')
@@ -318,6 +326,12 @@ class Study(BaseModel):
             raise ValueError(f'{self.model} needs the table [rotor]')
         return self
 
+    @model_validator(mode='after')
+    def _model_has_tilted_film(self) -> Self:
+        if self.tilted_film and not MODELS[self.model].tilted_film:
+            raise ValueError(f'{self.model} has no tilted film')
+        return self
+
     @classmethod
     def read(cls, path: Path) -> Self:
         """Read a study file."""
@@ -326,6 +340,14 @@ class Study(BaseModel):
     def updated(self, **changes: object) -> Self:
         """Return a validated copy with some values changed."""
         return self.model_validate(self.model_dump() | changes)
+
+    def executable(self, *, balanced: bool = False) -> str:
+        """Return the name of the AUTO executable, with or without unbalance."""
+        return MODELS[self.model].executable(
+            tilted=self.tilted_film,
+            contact=self.contact is not None,
+            balanced=balanced,
+        )
 
     @property
     def stop_eccentricity(self) -> float:
@@ -348,6 +370,7 @@ class Study(BaseModel):
                 phase=phase,
                 rotor=self.rotor,
                 contact=self.contact,
+                tilted_film=self.tilted_film,
             )
             for load in self.loads
             for unbalance in self.unbalances
@@ -511,11 +534,13 @@ class Result:
     def hopf_mode(self, point: SpecialPoint) -> str:
         """Return the mode of a Hopf point of a rotor that tilts."""
         solution = self.runs[0].solution(point)
-        balanced = MODELS[self.study.model].executable(
-            contact=self.case.contact is not None, balanced=True
-        )
+        count = max(self.case.parameters(speed=1, unbalance=0))
         return mode_name(
-            hopf_share(balanced, solution.states[0], solution.parameters[:10])
+            hopf_share(
+                self.study.executable(balanced=True),
+                solution.states[0],
+                solution.parameters[:count],
+            )
         )
 
 
@@ -567,9 +592,8 @@ class _Recorder:
         self.case = case
         self.directory = directory
         self.model = MODELS[study.model]
-        contact = case.contact is not None
-        self.unbalanced = self.model.executable(contact=contact)
-        self.balanced = self.model.executable(contact=contact, balanced=True)
+        self.unbalanced = study.executable()
+        self.balanced = study.executable(balanced=True)
         self.names: list[str] = []
         if (directory / 'result.json').is_file():
             shutil.rmtree(directory)
@@ -634,7 +658,7 @@ class _Recorder:
         )
         return equilibrium(
             self.balanced,
-            list(parameters.values()),
+            parameter_list(parameters),
             journals=self.model.journals,
         )
 
@@ -791,8 +815,8 @@ def integrate(directory: Path, settings: IntegrationSettings) -> Result:
     )
     measures = (ECCENTRICITY, *model.measures)
     system = System(
-        model=model.executable(contact=case.contact is not None),
-        parameters=tuple(parameters.values()),
+        model=study.executable(),
+        parameters=tuple(parameter_list(parameters)),
         names=tuple(PARAMETER_NAMES[number] for number in measures),
         largest_eccentricity=study.stop_eccentricity,
     )

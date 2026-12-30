@@ -253,7 +253,7 @@ def _change_unbalance(
     """
     rotation = motion.runs[0]
     result = run(
-        MODELS[study.model].executable(contact=study.contact is not None),
+        study.executable(),
         DEFAULT_SETTINGS.constants(MODELS[study.model]).updated(
             ICP=[UNBALANCE, PERIOD, ECCENTRICITY],
             IRS=rotation.branch.special_points()[-1].label,
@@ -293,7 +293,7 @@ def _follow(
     (docs/numerics/accuracy.md#stability-maps).
     """
     model = MODELS[study.model]
-    executable = model.executable(contact=study.contact is not None)
+    executable = study.executable()
     constants = _CURVE.updated(
         NDIM=model.states + 2, NTST=_INTERVALS * start.period
     )

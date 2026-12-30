@@ -30,6 +30,8 @@ skips every DOI that occurs here.
 | Benettin et al. (1980) | 10.1007/BF02128236 | no | Largest Lyapunov exponent from a repeatedly scaled deviation. Not read; checked with the system of Lorenz |
 | Sprott (1997, 2005) | https://sprott.physics.wisc.edu/chaos/lorenzle.htm | no | Largest exponent of the system of Lorenz, 0.906 |
 | Amat, Busquier, Gutiérrez (2003) | 10.1016/S0377-0427(03)00420-5 | no | Halley's method and its third order (sec. 2) |
+| Boedo, Booker (2004) | 10.1115/1.1739241 | no | Tilted journal: claims infinite load and moment at contact of one end. Abstract only (deposited at Crossref). Our scaling and finite differences contradict it |
+| Eling et al. (2016) | 10.3390/lubricants4030033 | no | Film of a tilted journal (eq. 20), equal to thesis eq. 4.2 |
 
 Open copies: van de Vrande https://pure.tue.nl/ws/files/2435915/200210035.pdf,
 Childs https://pure.tue.nl/ws/files/3344698/Metis251029.pdf.
@@ -74,6 +76,8 @@ nothing that changes a page. "Not accessible" is to be tried again.
 | Pfeil et al. (2021, 2023), earlier work of the previous row | 10.1002/pamm.202100028, 10.1016/j.ijmecsci.2023.108164 | Found by search | Not accessible |
 | Tao (1959) | 10.1090/qam/134092 | Found by search | Not accessible (403); exact solution for a finite bearing with Heun functions |
 | Pasini et al. (2020) | 10.2514/6.2020-3786 | Found by search | Not accessible; Fourier series of the pressure in a finite bearing |
+| Lombera Rodríguez, Tello (2022) | 10.1007/s40324-021-00253-2 | Found by search | Not accessible, not even the abstract; try again first. By its title the load of a misaligned bearing is finite, as on our page |
+| Jang, Khonsari (2015), review of misaligned bearings | 10.3390/lubricants3010027 | Found by search | Repeats the result of Boedo and Booker, and mentions that earlier studies found finite values; no equations or values to compare |
 
 No publication was found that uses the Sommerfeld angle in Galerkin's method. That part of the
 Galerkin page rests on its derivation and on the numerical checks in `tests/test_theory.py`

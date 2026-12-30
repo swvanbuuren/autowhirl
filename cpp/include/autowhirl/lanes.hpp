@@ -67,4 +67,14 @@ using Lanes =
     std::conditional_t<std::is_same_v<T, double>, std::simd::vec<double, Size>,
                        LaneArray<T, Size>>;
 
+template <class T, std::size_t Size>
+void store(const LaneArray<T, Size> &from, std::array<T, Size> &to) {
+  to = from.value;
+}
+template <std::size_t Size>
+void store(const std::simd::vec<double, Size> &from,
+           std::array<double, Size> &to) {
+  std::simd::unchecked_store(from, to);
+}
+
 } // namespace autowhirl

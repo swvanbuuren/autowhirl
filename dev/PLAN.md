@@ -1,7 +1,9 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 29, 2026-12-29. Phases 0 to 6 are done and released, the last one as v0.8.0.
-Phase 7 is implemented and awaits the user's review.
+Draft 33, 2026-12-30. Phases 0 to 6 are done and released, the last one as v0.8.0.
+Phase 7 is reviewed and merged. Phase 8, the film of a tilted
+journal, is in progress: theory pages and kernel are finished, and the rotor is next
+([notes](notes/tilted-film.md)).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -44,7 +46,8 @@ quantities, and a results page.
 | Contact friction (Coulomb, optional) | Derived on the contact theory page | 4 |
 | Symmetric rigid rotor, unbalance, gravity | Thesis ch. 6.1, 2014 equations | 2 |
 | Misaligned rigid rotor | Newton-Euler equations, derived on its theory page; compared with Boyaci (2011) and the 2014 equations | 5 |
-| Finite bearing, Galerkin method | Thesis sec. 4.3, eqs. 4.24 to 4.33 | 6 |
+| Finite bearing, Galerkin method | Thesis sec. 4.3, eqs. 4.24 to 4.31 | 6 |
+| Finite bearing with a tilted journal, force and moment | Thesis eqs. 4.2, 4.21 and 4.32 to 4.35, with another ansatz and other pressure boundaries (section 5) | 8 |
 
 Out of scope:
 
@@ -199,7 +202,8 @@ force **and** derivatives, not only the assembly of the equations.
   boundaries, force integration and all derivatives. The result is
   straight-line code with a fixed sequence of operations: no run-time loops,
   index calculations, heap allocation or library calls other than elementary
-  functions such as `sqrt` and `atan2`.
+  functions such as `sqrt` and `atan2`. The film of a tilted journal is the only
+  exception: its loops have a fixed length (below).
 - **Optimized during compilation.** Everything that does not depend on the
   state is a `constexpr` value: integrals of the basis functions, sparsity
   patterns, quadrature nodes and weights. Terms that are known to be zero
@@ -209,9 +213,8 @@ force **and** derivatives, not only the assembly of the equations.
   factorizations. A force-only variant serves the calls in which AUTO does
   not ask for derivatives (`ijac = 0`).
 - **Compiler settings are part of the design.** Measure `-O2`, `-O3`, FMA and
-  vectorization (`-march=x86-64-v3`, which needs a CPU check or a fallback).
-  For the short bearing only FMA helps, and only in the series (30%), so the
-  build keeps plain `-O3` ([notes](notes/kernels.md)).
+  vectorization. The build uses `-O3 -march=x86-64-v3` if the CPU supports it, which
+  makes the film of a tilted journal 2.4 times faster ([notes](notes/kernels.md)).
   Do not use `-ffast-math`: it may reorder operations that were ordered for
   accuracy, and it breaks the handling of singular states.
 
@@ -322,23 +325,110 @@ The [theory page](../docs/theory/bearings/galerkin.md) holds the equations, and
 - **Everything unrolled,** about 1 µs for the force and 1.8 µs with all derivatives
   ([notes](notes/kernels.md)).
 
-**Not included: the film of a journal that tilts within its bearing** (thesis eq. 4.32 to
-4.35), decided by the user on 2026-12-29.
-The misaligned rotor uses the aligned bearing at each journal, as with the other bearing types.
-The tilt couples the axial functions, so the system has size 2NM = 192 instead of
-2M systems of size N.
-Its [effect](../docs/theory/rotors/misaligned.md#tilt-within-a-bearing) for the rotor of the
-studies, whose bearings are ten bearing lengths apart (β = 10):
+### Film of a tilted journal (phase 8)
 
-| Eccentricity ratio of both journals, in opposite directions | Change of the force |
+The Galerkin bearing of phase 6 treats each journal as parallel to its bearing. Phase 8 adds
+the tilt within the bearing, a main subject of the thesis (sec. 4.3 and 5.5), and accepts its
+cost. This replaces the decision of 2026-12-29 to leave it out. The
+[effect](../docs/theory/rotors/misaligned.md#tilt-within-a-bearing) on the force is below 1% up
+to an eccentricity ratio of 0.5, but 6.6% at 0.8 and 58% at 0.9, for journals at rest with
+opposite displacements and β = 10. About 0.1% remains at the Hopf points. The phase must
+show what this does to the large conical motions.
+
+**Film and rotor.** In bearing i the eccentricity is **ε**_i + z* **t**, with
+**t** = (**ε**_1 − **ε**_2)/β the same in both. The squeeze velocity is linear in z* as well.
+The bearing returns a force and a moment, and the moments enter the conical equation as
+**F**_1 − **F**_2 + (2/β)(**M**_1 + **M**_2). Consequences:
+
+- The force on a journal depends on the motion of both, so `dfdu` has no zero blocks left.
+- β becomes a parameter of its own. AUTO reserves `PAR(11)` for the period.
+
+**Ansatz: keep Sommerfeld's angle.** With the angle of the middle plane, the tilted film is
+h = q/g, where q = D + z* (t_ε (cos ϑ − ε) + t_γ √D sin ϑ). The factor g² of phase 6 therefore
+still removes all denominators. The matrix stays exact and banded: each harmonic couples with
+five others on each side. The axial functions are the polynomials of phase 6 plus the odd
+ones, because the pressure is no longer symmetric.
+
+**Positive pressure: all zeros in each cross-section.** The force and moment are Gauss sums over
+K cross-sections. In each one the pressure is a Fourier series in ϑ, a scan and three corrections
+give its zeros, and the integral between them has a closed form.
+
+| Method | Verdict |
 |---|---|
-| up to 0.5 | below 1% |
-| 0.7 | 2.4% |
-| 0.8 | 6.6% |
-| 0.9 | 59% |
+| Zeros in each cross-section | **Chosen.** Converges to the exact Gümbel boundary. The pressure is zero at each boundary, so the boundary terms of all derivatives vanish, for the moment too |
+| Zeros of the mean pressure, as in phase 6 | Error of the force up to 1% for β = 10 and 5% for β = 3 at a local eccentricity ratio of 0.9 to 0.95. The moment is weighted with z*, so its boundary terms do not vanish |
+| Straight segments between the zeros (thesis fig. 4.3) | The pressure is not zero on a segment, so its derivatives need extra terms |
+| Positive part at fixed points, smoothed or not | Needs many points, or adds an artificial parameter |
 
-At the Hopf points it is about 0.1%. It therefore matters only for a large conical motion
-near the wall.
+- **Scan and correction,** the same for every cross-section: the signs at 64 angles give the
+  number of positive ranges and an interval for each boundary. A straight line gives the start, and
+  three steps with a parabola, whose sign selects the rising or the falling zero, the boundary.
+  The scan costs about 17,000 multiplications per bearing, little compared with the
+  factorization, and suits `std::simd` with a constant table of sines and cosines.
+- **Not the start of phase 6.** The boundaries of the short bearing with Halley's method and a
+  check of residual and slopes were planned first. Near a middle without squeeze velocity the check
+  rejected 17 % of the cross-sections with two zeros, and accepted 10 of 504 with four zeros
+  although a range was missing.
+- **Measured** (75,000 cross-sections in this regime, N = 16, 2 % with four zeros): all zeros
+  found are exact within 2e-14 rad. Seven cross-sections had a range or gap narrower than the spacing that was
+  missed; such a range had a share below 1e-4 of the largest cross-section. With 48 angles
+  one zero was wrong by 4e-6 rad, with 32 one by 3e-4 rad.
+
+**Linear system: direct, with the adjoint method.** Sorted by harmonic, the matrix is a band of
+small dense blocks. One Cholesky factorization serves the pressure and four adjoint systems, one per
+component of force and moment. These five solutions give the derivatives with respect to
+**ε**, **t**, both velocities and κ. Conjugate gradients with the aligned bearing as
+preconditioner are no alternative: they need 4 to 22 iterations for an error of 1e-4 at β = 10, a
+number that depends on the state, and do so again for every derivative.
+In complex harmonics the blocks for −n are the conjugates of those for n, so only one half of the
+matrix is eliminated, which halves the work. The products with the derivatives of the matrix are integrals
+at 12 axial nodes, so they cost much less than the matrices themselves.
+
+**Loops instead of full unrolling.** The factorization takes 0.2 to 1 million operations, too
+many to write out within the memory limit and the instruction cache. The loops over harmonics and
+cross-sections remain; only the number of positive ranges depends on the state.
+`tests/test_kernels.py` exempts this kernel from the check for loops, but still forbids other library calls.
+
+**Measured with the C++ kernel** (N = 16, M = K = 8, force and all derivatives, per bearing;
+[notes](notes/kernels.md#film-of-a-tilted-journal)): 176 µs with the flags of the build and 73 µs with
+`-march=x86-64-v3`. The kernel agrees with `tests/tilted.py` within 1e-11 and its derivatives with
+dual numbers. The build uses `-march=x86-64-v3` if its CPU has it.
+
+**Measured with the rotor** (F0* = 1, no unbalance, with contact): the equilibria and both whirl
+motions take 59 s, with parallel journals 9 s. The cylindrical whirl does not change. The conical
+one reaches the eccentricity limit of 0.995 at the speed 5.18 instead of 13.24. The orbits for
+F0* = 2 and opposite unbalances with a* = 0.3 take 185 s, and the integration in time about
+1 minute for each speed.
+
+**Contact at the edge.** The Greenwood-Williamson pressure uses the same tilted film, so the
+contact force and moment are sums over cross-sections, each with the existing kernel. The
+eccentricity in diagrams and stop conditions becomes the largest value at the bearing ends,
+as in thesis sec. 6.2.
+
+**Measured with a Python prototype** (2026-12-29, not in the repository; κ = 1/2, random positions, tilts
+and velocities). M counts even and odd functions. The error is the largest of 20
+states, for **F** + 2**M**/β relative to N = 40, M = 9 and K = 16, with β = 10:
+
+| Eccentricity ratio at the end | N = 16, M = 4, K = 6 | N = 16, M = 5, K = 6 | N = 24, M = 6, K = 6 |
+|---|---|---|---|
+| 0.7 to 0.8 | 3e-4 | 2e-5 | 2e-6 |
+| 0.8 to 0.9 | 1e-3 | 2e-4 | 2e-5 |
+| 0.85 to 0.95 | 1e-2 | 4e-3 | 1e-3 |
+| Unknowns | 132 | 165 | 294 |
+| LAPACK, one core: factorization + 5 solutions | 66 + 34 µs | 107 + 41 µs | 145 + 81 µs |
+
+- **Zeros.** For β = 10, all 2700 cross-sections up to an eccentricity ratio of 0.98 had
+  two zeros. For β = 3 and hardly any squeeze velocity in the middle plane 1.4% had four.
+- **Derivatives.** Those with respect to the velocities, without boundary terms, agree with
+  finite differences within 2e-8. The Python version of the theory page confirms this for all
+  nine variables, within 1e-9.
+- **Cost.** 100 to 230 µs per bearing with LAPACK, against 1.8 µs for the aligned one: about 55 to 125
+  times more. A solver for the fixed block pattern should be faster; how much is to be measured.
+- **Start with N = 16, M = K = 8.** The [theory page](../docs/theory/bearings/galerkin-tilted.md#accuracy)
+  shows that near the wall more axial functions help more than more harmonics. Choose the final size with the
+  0.1% criterion below.
+- **The film does not prevent contact at the edge.** Its force remains finite when one end touches
+  the wall, so runs with a large conical motion need `--contact`.
 
 ### Speed and accuracy
 
@@ -495,6 +585,7 @@ only when it is listed there. A test checks this for the tasks.
   | `--map` | Follow the bifurcations of one load in speed and unbalance, for the stability map | 4 |
   | `--phase` | Choose the angle between the unbalances at both bearings (`mis` only). It replaces the planned `--tilt`: the tilt is a result, not an input | 5 |
   | `--integrate` | Add the quasi-periodic and chaotic motions by time integration, with `--unbalance` or `--sweep` | 7 |
+  | `--tilted-film` | Include the tilt within each bearing (`mis:galerkin` only); without it the film stays that of an aligned journal, which is much faster | 8 |
 
 - **`accuracy`** runs the settings study of AUTO, `accuracy:integration` that of the time
   integration, and **`test:sweep`** compares all 61
@@ -548,6 +639,8 @@ up on the site.
                              force, optional Coulomb friction
           galerkin.md        phase 6: finite bearing; ansatz, weighted residual,
                              eq. 4.31 system
+          galerkin-tilted.md phase 8: film of a tilted journal; force, moment,
+                             boundaries in each cross-section
         rotors/
           symmetric.md       equations of motion, unbalance forcing, AUTO form
           misaligned.md      two journals, cylindrical and conical motion
@@ -690,8 +783,9 @@ needs no window and, with Qt's offscreen platform, no display.
 | **3. Reproduce 2014** | Start solutions, runner, study recipes with their default plots, CLI, settings study | Hopf and period-doubling speeds of the 3 trial cases match within 0.1 %, then all 61 (contact off); one command runs a case and shows its bifurcation diagram, orbits and multipliers; the sweep gives the overview grid. Done: implemented 2026-12-28; all 61 cases match within 0.002 % |
 | **4. Long, hybrid, contact** | Theory pages first, including the derivatives, then the models as compile-time kernels, contact with optional friction; two-parameter curves and the stability map plot | Each model passes its limit checks and all kernel checks; the a = 0 and a = 0.1 cases continue past the 2014 failures with contact on; first stability map in (speed, unbalance) plotted by its study. Done: theory pages reviewed and models implemented 2026-12-28 |
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results (only those that are valid, finding 9 in section 3); derivatives match dual numbers; default plots show both bearings. Done: implemented 2026-12-28 |
-| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured. Done: v0.8.0, for both rotors, checked 2026-12-29; the film of a tilted journal is not included (section 5) |
+| **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured. Done: v0.8.0, for both rotors, checked 2026-12-29; the film of a tilted journal follows in phase 8 |
 | **7. Quasi-periodic and chaotic motions** | Time integration from the results of AUTO, for the speeds at which no calculated motion is stable; the motion as points in the bifurcation diagram; its type from sections and the largest Lyapunov exponent (below) | The checks below pass; the bifurcation diagrams of all models show these motions; the results pages discuss them. Done: implemented 2026-12-29 |
+| **8. Film of a tilted journal** | Galerkin bearing with force and moment for a journal that tilts within its bearing, positive pressure from the zeros in each cross-section, contact at the edge, and the misaligned rotor with both moments (below) | The checks below pass; time per evaluation measured; the results page compares the motions with and without tilt and states where it matters |
 
 A phase is done only when its results are in the documentation (section 7), its
 known problems (below) are solved.
@@ -750,6 +844,42 @@ For F0 = 6, a = 0.4 the chaotic range begins between speeds 4.33 and 4.37 and en
 6.05 and 6.08. The [period doublings](../docs/results/symmetric/short.md#cascade-of-period-doublings)
 of AUTO had predicted 4.33 and 6.06.
 
+### Film of a tilted journal (phase 8)
+
+Section 5 holds the design. The steps, each finished before the next one:
+
+1. **Theory.** The page `galerkin-tilted.md` with film, weak form, matrix, boundaries, force,
+   moment, derivatives and limits, and the moments on the page of the misaligned rotor. Check
+   both against the literature on misaligned journal bearings. A Python version in
+   `tests/tilted.py` confirms the prototype. Done: pages approved 2026-12-30.
+2. **Kernel.** Block solver, zeros by scan and correction, adjoint derivatives, contact. Benchmark
+   it before connecting it to the rotor. Done 2026-12-30: `bearings/tilted.hpp` and
+   `contact/tilted.hpp`; thesis figs. 5.29 and 5.30 are not compared yet.
+3. **Rotor.** Moments and β in the misaligned rotor, a model for AUTO, the option
+   `--tilted-film`, time integration and plots. Done 2026-12-30: `rotors/tilted.hpp`.
+4. **Size study.** N, M and K, from the shift of the bifurcation speeds.
+5. **Results.** Estimate the time from a single case first. A full sweep takes 16 minutes with the
+   aligned film and could take more than a day with the tilted one. Therefore begin with
+   the cases in which the tilt can matter: the conical whirl without unbalance, and opposite
+   unbalances with a = 0.3. Extend to `--sweep` and `--map` if the time allows it.
+
+Checks:
+
+- Without tilt, the force equals that of phase 6 for a journal at rest, and within 0.2% for a
+  moving one, because phase 6 takes the zeros of the mean pressure. The moment is then zero.
+- Force and moment agree with a finite-difference solution, including tilts across the
+  eccentricity and moving journals, and with thesis figs. 5.29 and 5.30.
+- For β → ∞ the rotor gives the results of phase 6. With equal motions of both journals it is the
+  symmetric rotor for every β.
+- Exchanging both bearings, and turning or mirroring the state, changes nothing but the
+  corresponding signs.
+- Derivatives agree with dual numbers for all variables, also with four zeros in a cross-section.
+- The zeros are tested with states that have four of them, and AUTO converges through them.
+- The Hopf points shift by about 0.1%, as estimated on the page of the misaligned rotor.
+
+The results answer the question behind the phase: at which eccentricity ratio and conical share
+does the tilt change a motion, its stability or the contact, and when is the aligned film enough?
+
 ### Validation
 
 Validation throughout:
@@ -788,6 +918,7 @@ are described in
 | Plots of a rotor with two journals | [Notes](notes/visualization.md) |
 | Quasi-periodic and chaotic motions by time integration, only where AUTO finds no stable motion | Section 9 |
 | Galerkin bearing: ansatz, boundaries, size | Section 5 |
+| Tilt of a journal within its Galerkin bearing is included, with boundaries in each cross-section; the short, long and hybrid bearings stay aligned | Sections 5 and 9 |
 | Settings of the time integration, and how a motion is classified | [Method page](../docs/numerics/integration.md) |
 | Own time integrator in C++ instead of a library | [Notes](notes/integrators.md) |
 

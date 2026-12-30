@@ -47,6 +47,8 @@ def functions() -> dict[str, list[str]]:
 
 def test_kernels_contain_no_loop(functions):
     for name, lines in functions.items():
+        if 'Tilted' in name:  # too large to unroll: loops of a fixed length
+            continue
         code = [m for m in map(INSTRUCTION.match, lines) if m]
         following = [m[1] for m in code[1:]] + ['end']
         # Jumps to another function, such as sqrt, named on the next line.
@@ -71,18 +73,30 @@ def test_kernels_contain_no_loop(functions):
             pytest.fail(f'{name} contains a loop')
 
 
-def test_kernels_call_only_elementary_functions(functions):
-    called = {
+def called_from(functions: dict[str, list[str]], *, tilted: bool) -> set[str]:
+    """Return the library functions that these kernels call."""
+    return {
         m[1]
-        for lines in functions.values()
+        for name, lines in functions.items()
+        if ('Tilted' in name) == tilted
         for m in map(RELOCATION.search, lines)
         if m
-    }
+    } - set(functions)
+
+
+def test_kernels_call_only_elementary_functions(functions):
     # memset: arrays start with zeros, which costs the Galerkin bearing 3%.
-    assert called - set(functions) == {
+    assert called_from(functions, tilted=False) == {
         'atan2',
         'exp',
         'memset',
         'sincos',
         'sqrt',
     }
+
+
+def test_kernel_with_loops_calls_no_other_functions(functions):
+    called = called_from(functions, tilted=True)
+    # The bounds checks remain where an index is known only at run time.
+    checks = {name for name in called if 'glibcxx_assert_fail' in name}
+    assert called - checks == {'memcpy', 'memset', 'sincos', 'sqrt'}

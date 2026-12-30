@@ -95,3 +95,67 @@ TEST_CASE("misaligned rotor: moves as the symmetric one if both journals do") {
     CHECK_THAT(f[i + 4], WithinAbs(expected[i], 1e-13));
   }
 }
+
+// The film of a tilted journal: docs/theory/rotors/misaligned.md, "Tilt within
+// a bearing".
+namespace {
+
+using Tilted = models::MisalignedTilted<models::TiltedContact, false>;
+
+constexpr std::array<double, Tilted::npar> tilted_parameters(double span) {
+  std::array<double, Tilted::npar> par{2.7,  1.8, 0.0, 0.5, 30.0,
+                                       10.0, 0.3, 0.0, 2.1, 0.1};
+  par.back() = span;
+  return par;
+}
+
+} // namespace
+
+TEST_CASE("tilted journals: far apart they are parallel to their bearings") {
+  // At rest: the aligned bearing has other boundaries for a moving journal.
+  constexpr std::array u{0.3, 0.0, -0.2, 0.0, -0.1, 0.0, 0.35, 0.0};
+  constexpr auto par = tilted_parameters(1e9);
+  std::array<double, 8> expected{};
+  std::array<double, 8> f{};
+
+  models::MisalignedContactBalanced<models::Galerkin>::rhs<double>(
+      u, std::span(par).first<10>(), expected);
+  Tilted::rhs<double>(u, par, f);
+
+  // The error of 16 harmonics and the tilt of 1e-9.
+  for (std::size_t i = 0; i < 8; ++i)
+    CHECK_THAT(f[i], WithinAbs(expected[i], 1e-7));
+}
+
+TEST_CASE("tilted journals: exchanging the bearings exchanges the motions") {
+  constexpr std::array u{0.3, -0.2, -0.7, 0.4, -0.4, 0.5, 0.2, -0.3};
+  std::array<double, 8> exchanged{};
+  std::ranges::rotate_copy(u, u.begin() + 4, exchanged.begin());
+  constexpr auto par = tilted_parameters(3.0);
+  std::array<double, 8> f{};
+  std::array<double, 8> f_exchanged{};
+
+  Tilted::rhs<double>(u, par, f);
+  Tilted::rhs<double>(exchanged, par, f_exchanged);
+
+  for (std::size_t i = 0; i < 8; ++i)
+    CHECK_THAT(f_exchanged[i], WithinAbs(f[(i + 4) % 8], 1e-11));
+}
+
+TEST_CASE("tilted journals: the eccentricity is that at the closest end") {
+  // The first journal changes by (0.2, 0) over its bearing, and so the second.
+  constexpr std::array u{0.6, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+  const auto [largest, first, second] =
+      Tilted::measures(u, tilted_parameters(3.0));
+  CHECK_THAT(first, WithinAbs(0.7, 1e-15));
+  CHECK_THAT(second, WithinAbs(0.1, 1e-15));
+  CHECK(largest == first);
+}
+
+TEST_CASE("tilted journals: the start keeps the period that AUTO has set") {
+  std::array<double, Tilted::ndim> u{};
+  std::array<double, Tilted::npar> par{};
+  par[10] = 6.0;
+  Tilted::start(u, par);
+  CHECK(par[10] == 6.0);
+}

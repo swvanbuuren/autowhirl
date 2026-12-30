@@ -44,7 +44,8 @@ struct Lorenz {
     dfdu[2, 2] = -par[2];
   }
 
-  static std::array<double, 1> measures(std::span<const double, 3> u) {
+  static std::array<double, 1> measures(std::span<const double, 3> u,
+                                        std::span<const double, npar>) {
     return {std::abs(u[0])};
   }
 };

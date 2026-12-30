@@ -13,8 +13,6 @@ from typing import NamedTuple
 import numpy as np
 import numpy.typing as npt
 from scipy.optimize import brentq
-from scipy.sparse import diags_array, eye_array, kron, sparray
-from scipy.sparse.linalg import spsolve
 
 type Array = npt.NDArray[np.float64]
 type Force = Callable[[Array, Array, float, float], Array]
@@ -854,48 +852,6 @@ def thesis_force(
 
 
 CONTACT_FIT = {1.5: (3.851, 0.478, 1.123), 2.5: (23.375, 0.454, 1.563)}
-
-
-def tilted_force(eccentricity: float, tilt: float) -> Array:
-    """Return the force and the moment of a tilted journal at rest.
-
-    The eccentricity ratio varies by `tilt` over the length of the bearing. The
-    finite differences cover the whole length, for kappa = 1/2 and the speed 1.
-    """
-    around, along = 240, 48
-    step = 2 * math.pi / around
-    theta = np.linspace(0, 2 * math.pi, around, endpoint=False)[:, None]
-    faces = np.linspace(-0.5, 0.5, along + 1)
-    z = (faces[1:] + faces[:-1]) / 2
-
-    def mobility(x: Array, y: Array) -> sparray:
-        return diags_array(
-            ((1 + (eccentricity + tilt * y) * np.cos(x)) ** 3).ravel()
-        )
-
-    # The gradients between the points: around the circle, and from end to end,
-    # where the pressure is zero at half a step from the first and last point.
-    turn = diags_array(
-        (1.0, 1.0), offsets=(1, 1 - around), shape=(around, around)
-    )
-    by_theta = kron(turn - eye_array(around), eye_array(along)) / step
-    by_z = diags_array((1.0, -1.0), offsets=(0, -1), shape=(along + 1, along))
-    # With kappa = 1/2.
-    by_z = kron(eye_array(around), by_z) * along / 2
-    ends = np.ones(along + 1)
-    ends[[0, -1]] = 2
-    matrix = (
-        by_theta.T @ mobility(theta + step / 2, z) @ by_theta
-        + by_z.T
-        @ mobility(theta, faces)
-        @ diags_array(np.tile(ends, around))
-        @ by_z
-    )
-    right = (eccentricity + tilt * z) * np.sin(theta)
-    pressure = np.maximum(spsolve(matrix.tocsc(), right.ravel()), 0)
-    line = 3 * step / along * pressure.reshape(around, along)
-    directions = np.hstack((np.cos(theta), np.sin(theta)))
-    return np.array([line.sum(1) @ directions, line @ z @ directions])
 
 
 def height_integral(distance: float, power: float) -> float:

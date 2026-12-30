@@ -7,6 +7,7 @@ set(AUTOWHIRL_TEST_SOURCES
   test_integrate.cpp
   test_misaligned_rotor.cpp
   test_symmetric_rotor.cpp
+  test_tilted_bearing.cpp
   bench_kernels.cpp  # hidden, run by `mise run bench`
 )
 set_source_files_properties(${AUTOWHIRL_TEST_SOURCES} PROPERTIES

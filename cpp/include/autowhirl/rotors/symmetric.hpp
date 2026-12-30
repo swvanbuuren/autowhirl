@@ -69,7 +69,8 @@ template <class Bearing, class Contact, bool Unbalanced> struct SymmetricRotor {
   }
 
   // The eccentricity ratio.
-  static std::array<double, 1> measures(std::span<const double, ndim> u) {
+  static std::array<double, 1> measures(std::span<const double, ndim> u,
+                                        std::span<const double, npar>) {
     return {std::sqrt(u[0] * u[0] + u[2] * u[2])};
   }
 
