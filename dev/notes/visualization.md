@@ -39,7 +39,7 @@ and 153 to 162. He shows:
 - **Phase angle between the journals.** It is defined only if both orbits are
   nearly circular.
 - **Animation.** Good for a presentation, but not in a page that must also be
-  read on paper, and not comparable between cases. It could be part of phase 8.
+  read on paper, and not comparable between cases.
 
 ## The plots
 
