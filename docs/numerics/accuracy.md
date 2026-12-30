@@ -167,6 +167,61 @@ The required accuracy is again \(10^{-3}\). The row in bold is used by all studi
   \(\varepsilon = 0.995\). A calculation with Galerkin bearings therefore ends at this value,
   also with contact.
 
+## Size of the Galerkin bearing with a tilted journal
+
+The [bearing with a tilted journal](../theory/bearings/galerkin-tilted.md) has \(N\) harmonics,
+\(M\) axial functions, which are even and odd, and \(K\) cross-sections in which the zeros
+of the pressure are determined. The size was chosen with four cases of the misaligned rotor
+with asperity contact, for \(\kappa = \tfrac12\):
+
+| \(F_0^*\) | \(a^*\) | \(\alpha\) |
+|---|---|---|
+| 1 | 0 | |
+| 2 | 0.1 | 0° |
+| 2 | 0.3 | 90° |
+| 2 | 0.3 | 180° |
+
+The table compares all 21 bifurcations on the branches of periodic orbits with those of the size
+\(N = 24\), \(M = K = 12\). None is missing. It also gives the change of the speed at which the
+conical whirl without unbalance reaches the largest eccentricity ratio at a bearing end,
+0.995. The time is the sum for the four cases.
+
+!!! example "Reproduce this result"
+
+    ```sh
+    mise run accuracy:tilted
+    ```
+
+    Takes about 45 minutes, including the first build of the executables. Prints the table.
+
+| \(N\) | \(M\) | \(K\) | Largest relative change of a bifurcation speed | Relative change of the speed at the limit | Time (s) |
+|---|---|---|---|---|---|
+| 12 | 8 | 8 | \(6.1\cdot10^{-4}\) | \(-9.8\cdot10^{-3}\) | 1037 |
+| 16 | 6 | 8 | \(7.5\cdot10^{-4}\) | \(-2.3\cdot10^{-2}\) | 744 |
+| 16 | 8 | 6 | \(1.2\cdot10^{-4}\) | \(-9.7\cdot10^{-3}\) | 872 |
+| **16** | **8** | **8** | \(1.2\cdot10^{-4}\) | \(-9.8\cdot10^{-3}\) | 902 |
+| 16 | 10 | 8 | \(7.1\cdot10^{-5}\) | \(-3.2\cdot10^{-3}\) | 1595 |
+| 20 | 8 | 8 | \(1.3\cdot10^{-4}\) | \(-9.8\cdot10^{-3}\) | 935 |
+| 24 | 12 | 12 | Reference | Reference | 3611 |
+
+Every size meets the required accuracy of \(10^{-3}\) for the bifurcations. The row in bold is used
+by all studies.
+
+- **Harmonics.** With 12 harmonics the largest change occurs at a branch point with
+  \(\varepsilon = 0.95\) at a bearing end. From 16 harmonics the change does not decrease any more,
+  because the axial functions then determine it.
+- **Axial functions.** They matter most, because the pressure of a tilted journal concentrates at
+  one end of the bearing. With six the change is still below the requirement, but the margin is
+  small. Ten reduce it further, at almost twice the time.
+- **Cross-sections.** Six and eight give the same speeds. Eight are used because the sum over the
+  cross-sections converges slowly for the rare states in which some of them have
+  [four zeros](../theory/bearings/galerkin-tilted.md#search-for-the-zeros), and because they
+  cost only 3% more time.
+- **Largest eccentricity.** Close to the wall the axial functions do not resolve the pressure at the
+  bearing end completely. The chosen size gives the speed at which the conical whirl reaches the
+  limit of 0.995 about 1% too low. This speed marks the end of a calculation and not a
+  bifurcation, so the lower accuracy is accepted.
+
 ## Independent check of the stability
 
 For \(F_0^* = 2\) and \(a^* = 0.2\), the Floquet multipliers of AUTO were compared

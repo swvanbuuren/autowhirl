@@ -1,8 +1,8 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 33, 2026-12-30. Phases 0 to 6 are done and released, the last one as v0.8.0.
+Draft 34, 2026-12-30. Phases 0 to 6 are done and released, the last one as v0.8.0.
 Phase 7 is reviewed and merged. Phase 8, the film of a tilted
-journal, is in progress: theory pages and kernel are finished, and the rotor is next
+journal, is in progress: theory, kernel, rotor and size are finished, and the results are next
 ([notes](notes/tilted-film.md)).
 Section 10 lists where each decision is recorded.
 
@@ -424,9 +424,10 @@ states, for **F** + 2**M**/β relative to N = 40, M = 9 and K = 16, with β = 10
   nine variables, within 1e-9.
 - **Cost.** 100 to 230 µs per bearing with LAPACK, against 1.8 µs for the aligned one: about 55 to 125
   times more. A solver for the fixed block pattern should be faster; how much is to be measured.
-- **Start with N = 16, M = K = 8.** The [theory page](../docs/theory/bearings/galerkin-tilted.md#accuracy)
-  shows that near the wall more axial functions help more than more harmonics. Choose the final size with the
-  0.1% criterion below.
+- **Size: N = 16, M = K = 8.** The [theory page](../docs/theory/bearings/galerkin-tilted.md#accuracy)
+  shows that near the wall more axial functions help more than more harmonics. The
+  [size study](../docs/numerics/accuracy.md#size-of-the-galerkin-bearing-with-a-tilted-journal)
+  confirms the size with the 0.1% criterion below.
 - **The film does not prevent contact at the edge.** Its force remains finite when one end touches
   the wall, so runs with a large conical motion need `--contact`.
 
@@ -587,8 +588,8 @@ only when it is listed there. A test checks this for the tasks.
   | `--integrate` | Add the quasi-periodic and chaotic motions by time integration, with `--unbalance` or `--sweep` | 7 |
   | `--tilted-film` | Include the tilt within each bearing (`mis:galerkin` only); without it the film stays that of an aligned journal, which is much faster | 8 |
 
-- **`accuracy`** runs the settings study of AUTO, `accuracy:integration` that of the time
-  integration, and **`test:sweep`** compares all 61
+- **`accuracy`** runs the settings study of AUTO, `accuracy:tilted` the size study of the film of a tilted journal (about 45 minutes),
+  `accuracy:integration` the settings study of the time integration, and **`test:sweep`** compares all 61
   cases of the symmetric and 12 of the misaligned rotor with 2014. They take about two and
   five minutes and are not part of `check`; its
   tests cover the trial cases.
@@ -857,7 +858,8 @@ Section 5 holds the design. The steps, each finished before the next one:
    `contact/tilted.hpp`; thesis figs. 5.29 and 5.30 are not compared yet.
 3. **Rotor.** Moments and β in the misaligned rotor, a model for AUTO, the option
    `--tilted-film`, time integration and plots. Done 2026-12-30: `rotors/tilted.hpp`.
-4. **Size study.** N, M and K, from the shift of the bifurcation speeds.
+4. **Size study.** N, M and K, from the shift of the bifurcation speeds. Done 2026-12-30:
+   `mise run accuracy:tilted`, N = 16, M = K = 8.
 5. **Results.** Estimate the time from a single case first. A full sweep takes 16 minutes with the
    aligned film and could take more than a day with the tilted one. Therefore begin with
    the cases in which the tilt can matter: the conical whirl without unbalance, and opposite

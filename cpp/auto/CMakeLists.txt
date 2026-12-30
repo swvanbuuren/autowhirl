@@ -31,15 +31,25 @@ foreach(name ${_models})
   add_model(${name})
 endforeach()
 
-# Other numbers of harmonics and axial functions, for studies/galerkin_size.py.
-add_custom_target(galerkin-sizes)
-foreach(size 12-4 16-4 20-4 24-2 24-3 24-4 32-6)
-  foreach(name sym-galerkin sym-galerkin-balanced)
-    add_model(${name}-${size} EXCLUDE_FROM_ALL)
-    set_target_properties(${name}-${size} PROPERTIES
-      OUTPUT_NAME auto-${name}
-      RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/galerkin-sizes/${size}
-    )
-    add_dependencies(galerkin-sizes ${name}-${size})
+# Other sizes of the Galerkin bearings, in a directory for each size.
+function(add_sizes target model)
+  add_custom_target(${target})
+  foreach(size ${ARGN})
+    foreach(name ${model} ${model}-balanced)
+      add_model(${name}-${size} EXCLUDE_FROM_ALL)
+      set_target_properties(${name}-${size} PROPERTIES
+        OUTPUT_NAME auto-${name}
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/${target}/${size}
+      )
+      add_dependencies(${target} ${name}-${size})
+    endforeach()
   endforeach()
-endforeach()
+endfunction()
+
+# Harmonics and axial functions, for studies/galerkin_size.py.
+add_sizes(galerkin-sizes sym-galerkin 12-4 16-4 20-4 24-2 24-3 24-4 32-6)
+
+# Harmonics, axial functions and cross-sections, for studies/tilted_size.py.
+add_sizes(tilted-sizes mis-galerkin-tilted-contact
+  12-8-8 16-6-8 16-8-6 16-8-8 16-10-8 20-8-8 24-12-12
+)

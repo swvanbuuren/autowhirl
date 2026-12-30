@@ -24,7 +24,7 @@ namespace autowhirl::models {
 using Galerkin = bearings::GalerkinBearing<24, 4>;
 
 // Harmonics, axial functions and cross-sections for a journal that tilts within
-// its bearing. The size is preliminary (dev/PLAN.md, phase 8).
+// its bearing, chosen in docs/numerics/accuracy.md.
 using TiltedGalerkin = bearings::TiltedGalerkinBearing<16, 8, 8>;
 using TiltedContact = contact::TiltedContact<8>;
 
@@ -139,12 +139,47 @@ inline constexpr std::array galerkin_sizes{
           ^^SymmetricBalanced<bearings::GalerkinBearing<32, 6>>},
 };
 
+// Other sizes for a tilted journal, for studies/tilted_size.py.
+template <std::size_t N, std::size_t M, std::size_t K, bool Unbalanced>
+using TiltedSize = rotors::MisalignedRotor<
+    rotors::TiltedJournals<bearings::TiltedGalerkinBearing<N, M, K>,
+                           contact::TiltedContact<K>>,
+    Unbalanced>;
+
+inline constexpr std::array tilted_sizes{
+    Model{"mis-galerkin-tilted-contact-12-8-8", ^^TiltedSize<12, 8, 8, true>},
+    Model{"mis-galerkin-tilted-contact-balanced-12-8-8",
+          ^^TiltedSize<12, 8, 8, false>},
+    Model{"mis-galerkin-tilted-contact-16-6-8", ^^TiltedSize<16, 6, 8, true>},
+    Model{"mis-galerkin-tilted-contact-balanced-16-6-8",
+          ^^TiltedSize<16, 6, 8, false>},
+    Model{"mis-galerkin-tilted-contact-16-8-6", ^^TiltedSize<16, 8, 6, true>},
+    Model{"mis-galerkin-tilted-contact-balanced-16-8-6",
+          ^^TiltedSize<16, 8, 6, false>},
+    Model{"mis-galerkin-tilted-contact-16-8-8", ^^TiltedSize<16, 8, 8, true>},
+    Model{"mis-galerkin-tilted-contact-balanced-16-8-8",
+          ^^TiltedSize<16, 8, 8, false>},
+    Model{"mis-galerkin-tilted-contact-16-10-8", ^^TiltedSize<16, 10, 8, true>},
+    Model{"mis-galerkin-tilted-contact-balanced-16-10-8",
+          ^^TiltedSize<16, 10, 8, false>},
+    Model{"mis-galerkin-tilted-contact-20-8-8", ^^TiltedSize<20, 8, 8, true>},
+    Model{"mis-galerkin-tilted-contact-balanced-20-8-8",
+          ^^TiltedSize<20, 8, 8, false>},
+    Model{"mis-galerkin-tilted-contact-24-12-12",
+          ^^TiltedSize<24, 12, 12, true>},
+    Model{"mis-galerkin-tilted-contact-balanced-24-12-12",
+          ^^TiltedSize<24, 12, 12, false>},
+};
+
 // The type of a model; an unknown name does not compile.
 consteval std::meta::info find(std::string_view name) {
   for (const auto &model : all)
     if (model.name == name)
       return model.type;
   for (const auto &model : galerkin_sizes)
+    if (model.name == name)
+      return model.type;
+  for (const auto &model : tilted_sizes)
     if (model.name == name)
       return model.type;
   throw "unknown model";

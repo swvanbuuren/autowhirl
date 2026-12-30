@@ -28,7 +28,8 @@ from autowhirl.branch import Branch
 
 BIN_DIR_VARIABLE = 'AUTOWHIRL_BIN_DIR'
 _DEFAULT_BIN_DIR = Path(__file__).parents[3] / 'build' / 'release' / 'bin'
-_TIMEOUT, _WATCH_INTERVAL = 600.0, 0.5  # seconds
+# In seconds. A run with the film of a tilted journal can take over 10 minutes.
+_TIMEOUT, _WATCH_INTERVAL = 3600.0, 0.5
 _MEMORY = 2 * 1024**3  # bytes; the runs of all studies need less than 0.1 GB
 
 

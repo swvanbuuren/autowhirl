@@ -1,6 +1,6 @@
 # Film of a tilted journal: state of the work
 
-Written 2026-12-30, after step 3 of phase 8. The design and its measurements are
+Written 2026-12-30, after step 4 of phase 8. The design and its measurements are
 in `dev/PLAN.md` (sections 5 and 9), the equations in
 `docs/theory/bearings/galerkin-tilted.md` and in "Tilt within a bearing" of
 `docs/theory/rotors/misaligned.md`. This note holds what neither of them says.
@@ -14,9 +14,10 @@ in `dev/PLAN.md` (sections 5 and 9), the equations in
 - Step 3, the rotor, is finished: `rotors/tilted.hpp` supplies the forces to
   `rotors/misaligned.hpp`, and `mise run mis:galerkin --tilted-film` runs it. The build uses
   `-march=x86-64-v3`.
-- Next: step 4, the size N, M, K.
+- Step 4, the size, is finished: `mise run accuracy:tilted` confirms N = 16, M = K = 8.
+- Next: step 5, the results pages.
 - Open: the comparison with thesis figs. 5.29 and 5.30.
-- Branch `feat/tilted-journal`, from `origin/main` at c01a958. Nothing is committed.
+- Branch `feat/tilted-journal`, from `origin/main` at c01a958.
 
 ## Reference for the kernel
 
@@ -36,8 +37,8 @@ compares it with finite differences and the thesis:
 
 - The tilted model has 17 parameters, and AUTO owns 11 to 16. The model must not write them:
   a `start` that cleared the period stopped every calculation with unbalance at its first step.
-- Start with N = 16, M = 8, K = 8; step 4 decides. Axial functions matter more than
-  harmonics close to the wall.
+- Axial functions matter more than harmonics close to the wall. With M = 8 the conical whirl
+  reaches the limit of 0.995 at a speed that is 1% too low, with M = 10 0.3%.
 - Too few cross-sections shift the Hopf points: two gave 3.7080 instead of 3.6983.
 - With four zeros the sum over the cross-sections converges slowly: K = 8 is about 3%
   off, K = 48 agrees with finite differences. A test must use the same K on both sides.
