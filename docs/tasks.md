@@ -172,5 +172,6 @@ hooks, releases and continuous integration.
 | `mise run docs:hybrid` | Draw the comparison of two definitions of the hybrid bearing for its [theory page](theory/bearings/hybrid.md#improvement-on-van-de-vrande) |
 | `mise run docs:schematics` | Draw the figures of the theory pages from their equations |
 | `mise run docs:figures` | Run the example, the sweeps and the stability maps, and copy their diagrams into `docs/`; run it when results change and commit the images |
+| `mise run docs:figures-tilted` | The same for the sweep with the film of tilted journals, in about 10 hours |
 | `mise run release` | Show the next version and its release notes |
 | `mise run release:publish` | Create the GitHub release if one is due; CI on `main` only |
