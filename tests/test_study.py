@@ -182,7 +182,9 @@ def test_motion_between_the_ends_of_the_cascade_is_chaotic(integrated):
     # window begins at 5.55.
     inside = (motions.speeds > 4.36) & (motions.speeds < 5.5)
     assert inside.sum() > 20
-    assert set(motions.types[inside]) == {'chaotic'}
+    # Rounding, which depends on the processor, can lead a single speed into a
+    # narrow periodic window, such as that of period 6 near 5.295.
+    assert np.mean(motions.types[inside] == 'chaotic') > 0.9
     outside = (motions.speeds < 4.33) | (np.abs(motions.speeds - 6.08) < 0.015)
     assert set(motions.types[outside]) == {'periodic'}
 
