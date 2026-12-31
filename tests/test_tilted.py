@@ -115,9 +115,11 @@ def test_page_lists_error_of_boundaries():
             ],
             axis=0,
         )
-        # The page prints one digit. Rounding errors only have an order.
-        np.testing.assert_allclose(errors[:3], expected[:3], rtol=0.35)
-        assert expected[3] < 3 * errors[3]
+        # The page prints one digit.
+        np.testing.assert_allclose(errors[:2], expected[:2], rtol=0.35)
+        # After two steps only rounding remains, about 1e-14. Its digits depend
+        # on the processor.
+        assert max(*errors[2:], *expected[2:]) < 1e-13
 
 
 def test_page_lists_finite_force_at_contact():
