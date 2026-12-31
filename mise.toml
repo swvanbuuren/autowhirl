@@ -427,6 +427,18 @@ run = [
   ''',
 ]
 
+[tasks."docs:figures-tilted"]
+description = 'Run the sweep with tilted journals (10 hours), and update its diagrams in the documentation'
+shell = 'tools/limited.sh sh -o errexit -c'
+depends = ['build:auto', 'sync']
+run = '''
+uv run --no-sync autowhirl run studies/mis-galerkin.toml --sweep --contact --integrate --tilted-film
+for load in 0.5 1 2; do
+  cp "build/mis-galerkin-tilted-contact/plots/overview_load=$load.png" \
+    "docs/results/misaligned/figures/galerkin-tilted-overview-$load.png"
+done
+'''
+
 [tasks.release]
 description = 'Show the next version and its release notes'
 run = 'bash tools/release.sh'
