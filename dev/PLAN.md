@@ -1,9 +1,8 @@
 # Plan: autowhirl, rotor-bearing bifurcation analysis rebuilt from scratch
 
-Draft 34, 2026-12-30. Phases 0 to 6 are done and released, the last one as v0.8.0.
+Draft 35, 2026-12-31. Phases 0 to 6 are done and released, the last one as v0.8.0.
 Phase 7 is reviewed and merged. Phase 8, the film of a tilted
-journal, is in progress: theory, kernel, rotor and size are finished, and the results are next
-([notes](notes/tilted-film.md)).
+journal, is implemented and waits for review ([notes](notes/tilted-film.md)).
 Section 10 lists where each decision is recorded.
 
 ## 1. Goal and ground rules
@@ -786,7 +785,7 @@ needs no window and, with Qt's offscreen platform, no display.
 | **5. Misaligned rotor** | Theory page, 10-state model with all bearing types and analytical derivatives | Matches the 2014 misaligned results (only those that are valid, finding 9 in section 3); derivatives match dual numbers; default plots show both bearings. Done: implemented 2026-12-28 |
 | **6. Galerkin bearing** | Theory page from thesis sec. 4.3, one compile-time kernel from assembly and linear solution to force and Jacobian, aligned then misaligned | Converges to short and long limits; all kernel checks pass; reproduces thesis figures with preconfigured plots; time per evaluation of force and Jacobian measured. Done: v0.8.0, for both rotors, checked 2026-12-29; the film of a tilted journal follows in phase 8 |
 | **7. Quasi-periodic and chaotic motions** | Time integration from the results of AUTO, for the speeds at which no calculated motion is stable; the motion as points in the bifurcation diagram; its type from sections and the largest Lyapunov exponent (below) | The checks below pass; the bifurcation diagrams of all models show these motions; the results pages discuss them. Done: implemented 2026-12-29 |
-| **8. Film of a tilted journal** | Galerkin bearing with force and moment for a journal that tilts within its bearing, positive pressure from the zeros in each cross-section, contact at the edge, and the misaligned rotor with both moments (below) | The checks below pass; time per evaluation measured; the results page compares the motions with and without tilt and states where it matters |
+| **8. Film of a tilted journal** | Galerkin bearing with force and moment for a journal that tilts within its bearing, positive pressure from the zeros in each cross-section, contact at the edge, and the misaligned rotor with both moments (below) | The checks below pass; time per evaluation measured; the results page compares the motions with and without tilt and states where it matters. Done: implemented 2026-12-31 |
 
 A phase is done only when its results are in the documentation (section 7), its
 known problems (below) are solved.
@@ -855,22 +854,22 @@ Section 5 holds the design. The steps, each finished before the next one:
    `tests/tilted.py` confirms the prototype. Done: pages approved 2026-12-30.
 2. **Kernel.** Block solver, zeros by scan and correction, adjoint derivatives, contact. Benchmark
    it before connecting it to the rotor. Done 2026-12-30: `bearings/tilted.hpp` and
-   `contact/tilted.hpp`; thesis figs. 5.29 and 5.30 are not compared yet.
+   `contact/tilted.hpp`; thesis fig. 5.29 confirms the force.
 3. **Rotor.** Moments and β in the misaligned rotor, a model for AUTO, the option
    `--tilted-film`, time integration and plots. Done 2026-12-30: `rotors/tilted.hpp`.
 4. **Size study.** N, M and K, from the shift of the bifurcation speeds. Done 2026-12-30:
    `mise run accuracy:tilted`, N = 16, M = K = 8.
-5. **Results.** Estimate the time from a single case first. A full sweep takes 16 minutes with the
-   aligned film and could take more than a day with the tilted one. Therefore begin with
-   the cases in which the tilt can matter: the conical whirl without unbalance, and opposite
-   unbalances with a = 0.3. Extend to `--sweep` and `--map` if the time allows it.
+5. **Results.** Done 2026-12-31: the sweep of 48 cases with time integration took 10 hours, against
+   16 minutes with the aligned film
+   ([results](../docs/results/misaligned/galerkin.md#tilt-of-the-journals-within-their-bearings)).
+   The map (`--map`) is not calculated with the tilted film.
 
 Checks:
 
 - Without tilt, the force equals that of phase 6 for a journal at rest, and within 0.2% for a
   moving one, because phase 6 takes the zeros of the mean pressure. The moment is then zero.
 - Force and moment agree with a finite-difference solution, including tilts across the
-  eccentricity and moving journals, and with thesis figs. 5.29 and 5.30.
+  eccentricity and moving journals, and with thesis figs. 5.2, 5.3 and 5.29. The color scale of fig. 5.30 contradicts fig. 5.3.
 - For β → ∞ the rotor gives the results of phase 6. With equal motions of both journals it is the
   symmetric rotor for every β.
 - Exchanging both bearings, and turning or mirroring the state, changes nothing but the
@@ -881,6 +880,9 @@ Checks:
 
 The results answer the question behind the phase: at which eccentricity ratio and conical share
 does the tilt change a motion, its stability or the contact, and when is the aligned film enough?
+Answer: up to phases of 90° the stability speeds shift by at most 0.24%, and by 2% for opposite unbalances
+with a = 0.3. The aligned film is enough below a ratio of about 0.6 at the bearing ends. Close to the wall
+it is not, because it lets the ends of the journal pass through.
 
 ### Validation
 

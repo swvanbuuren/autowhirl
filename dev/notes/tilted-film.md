@@ -1,6 +1,6 @@
 # Film of a tilted journal: state of the work
 
-Written 2026-12-30, after step 4 of phase 8. The design and its measurements are
+Written 2026-12-31, after step 5 of phase 8. The design and its measurements are
 in `dev/PLAN.md` (sections 5 and 9), the equations in
 `docs/theory/bearings/galerkin-tilted.md` and in "Tilt within a bearing" of
 `docs/theory/rotors/misaligned.md`. This note holds what neither of them says.
@@ -15,9 +15,17 @@ in `dev/PLAN.md` (sections 5 and 9), the equations in
   `rotors/misaligned.hpp`, and `mise run mis:galerkin --tilted-film` runs it. The build uses
   `-march=x86-64-v3`.
 - Step 4, the size, is finished: `mise run accuracy:tilted` confirms N = 16, M = K = 8.
-- Next: step 5, the results pages.
-- Open: the comparison with thesis figs. 5.29 and 5.30.
-- Branch `feat/tilted-journal`, from `origin/main` at c01a958.
+- Step 5, the results, is finished: section "Tilt of the journals within their bearings" of
+  `docs/results/misaligned/galerkin.md`. `mise run docs:figures-tilted` repeats the sweep in about 10 hours.
+- Not calculated: the stability map with the tilted film.
+
+## Thesis figs. 5.29 and 5.30
+
+Read from the colors of the rendered page at 113 points with ends up to 0.93, for both directions
+of the tilt. The force differs by at most 0.05 decades, less than one color step (0.07). The moment
+of fig. 5.30 follows ours as log10(read) = 0.89 log10(ours) + 0.05, within one step. Fig. 5.3 shows that
+the scale is wrong: at its four points in `test_tilted.py` fig. 5.30 reads 23 to 48% more. No test uses
+these figures, because figs. 5.2 and 5.3 are more accurate.
 
 ## Reference for the kernel
 
@@ -48,6 +56,7 @@ compares it with finite differences and the thesis:
   thesis. Runs with large conical motions therefore need `--contact`.
 - The tilt raises the conical Hopf speed by less than 0.1% for beta = 10 and leaves the
   cylindrical one unchanged. An effect is to be expected only at large conical motions.
-- The results pages say that the journals are parallel to their bearings: correct them in step 5.
+- With the aligned film the eccentricity ratio is that in the middle of the bearing, with the tilted film
+  the one at its ends. Convert before comparing: a ratio of 0.96 in the middle can be beyond the wall at the end.
 - Not read: Boedo and Booker (2004), only the abstract; Lombera Rodriguez and
   Tello (2022), not accessible. Both concern the contact at one end.
