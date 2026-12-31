@@ -135,16 +135,97 @@ The [map](../index.md#stability-maps) has the same two regions of period doublin
 - **Incomplete curves.** Four fold curves of period 2 end within the map, because AUTO did not
   converge there; the command gives a warning for them.
 
+## Tilt of the journals within their bearings
+
+The sections above use the film of a journal that is parallel to its bearing. This section adds the
+[tilt within a bearing](../../theory/rotors/misaligned.md#tilt-within-a-bearing), for a
+distance between the bearings of \(\beta = 10\) times their length. The eccentricity ratio is
+then the largest one at the [ends of the bearings](../../theory/rotors/misaligned.md#tilt-within-a-bearing),
+where a tilted journal is closest to the wall, and no longer that in the middle. In a purely conical
+motion it is 1.1 times as large.
+
+!!! example "Reproduce this result"
+
+    ```sh
+    mise run mis:galerkin --sweep --contact --integrate --tilted-film --show
+    ```
+
+    Takes about 10 hours on four processor cores. The grids are `overview_load=0.5.png`,
+    `overview_load=1.png` and `overview_load=2.png` in
+    `build/mis-galerkin-tilted-contact/plots/`. A single case, such as `--load 2 --unbalance 0.3 --phase 180`
+    instead of `--sweep`, takes about 3 minutes without `--integrate`.
+
+![Grid of bifurcation diagrams with the tilted film for load 0.5, with a phase per row and an unbalance per column, colored by the conical share](figures/galerkin-tilted-overview-0.5.png)
+
+![The same grid for load 1](figures/galerkin-tilted-overview-1.png)
+
+![The same grid for load 2: for phases from 45 degrees and an unbalance of 0.3 the gray areas end where a journal reaches the wall](figures/galerkin-tilted-overview-2.png)
+
+**Loss of stability.** The table gives the change of the speeds in the
+[table above](#all-loads-unbalances-and-phases) due to the tilt, as the largest one for the three loads:
+
+| \(a^*\) | 0° | 22.5° | 45° | 90° | 180° |
+|---|---|---|---|---|---|
+| 0.1 | 0.00% | 0.00% | 0.00% | 0.01% | 0.03% |
+| 0.2 | 0.00% | 0.00% | 0.01% | −0.04% | 0.50% |
+| 0.3 | 0.00% | −0.02% | −0.04% | −0.24% | −2.1% |
+
+- **Equal unbalances** do not tilt the rotor, and both films give the same speeds, although
+  they are calculated with different equations.
+- **Up to 90°** the tilt has no practical influence, because the motion is small when it becomes
+  unstable.
+- **Opposite unbalances of \(a^* = 0.3\)** are the exception. The eccentricity ratio at the bearing ends
+  is 0.79 to 0.81 where the paths of the journals separate, now at \(\Omega^* = 20.16\), 10.09 and 5.094. The
+  torus bifurcation that ends the stable motion moves to 27.17, 13.60 and 6.870, which is 2.3 to 2.4% lower.
+
+**Contact with the wall.** The film of a parallel journal depends on the position in the middle of the
+bearing only. It does not prevent the ends of the journal from passing through the wall. Calculated from
+the motions with the parallel film, the eccentricity ratio at the bearing ends reaches 1.07. With the tilted
+film the force increases when an end approaches the wall. This changes the motion where the parallel film gives
+an impossible one. The table gives the lowest speed at which the bearing ends reach 0.995:
+
+| Motion | \(F_0^*\) | Parallel film, converted to the ends | Tilted film |
+|---|---|---|---|
+| Conical whirl, \(a^* = 0\) | 0.5 | 3.74 | 6.06 |
+| | 1 | 3.79 | 5.18 |
+| | 2 | 3.86 | 4.66 |
+| \(a^* = 0.3\), 180°, equal journals | 1 | 25.5 | Not up to 30 |
+| | 2 | 12.6 | 19.0 |
+
+- **The tilted film keeps the journal away from the wall for longer.** The film between the wall and the end of
+  the journal is thin and carries more than that of a parallel journal.
+- **It does not prevent contact.** In 10 of the 45 cases with unbalance the integrated motion reaches the
+  wall, and no motion is shown there. The parallel film gives quasi-periodic, chaotic or periodic motions
+  in these cases, with ratios of 0.95 to 0.99 in the middle of the bearing. The table gives the lowest speed at
+  which the wall is reached; the calculated speeds are 1 to 2.5 apart:
+
+| \(F_0^*,\ a^*\) | 22.5° | 45° | 90° | 180° |
+|---|---|---|---|---|
+| 1, 0.3 | | 24 | 23 | |
+| 2, 0.1 | | | 18, only for decreasing speed | |
+| 2, 0.2 | | 24 | 17 | 22 |
+| 2, 0.3 | 24 | 13 | 13 | 18 |
+
+**Light load.** For \(F_0^* = 0.5\) no motion with unbalance reaches the wall. The integrated motions
+agree with those of the parallel film: in each case the largest eccentricity ratios at
+the bearing ends differ by at most 0.01.
+
+**When the parallel film is sufficient.** Both films give practically the same results for motions that are nearly
+cylindrical. If the eccentricity ratio at the bearing ends stays below about 0.6, the speeds at which the
+stability changes differ by at most 0.5%. Both can be checked without a new calculation, from the conical share
+and the [largest eccentricity](../../theory/rotors/misaligned.md#tilt-within-a-bearing) of the parallel motion.
+For larger conical motions the tilt changes these speeds by a few percent, and close to the wall only the tilted
+film gives a possible motion.
+
 ## Limitations
 
-- **Tilt within a bearing.** The film is that of an aligned journal in each bearing. This
-  has no visible influence on the Hopf points, but it
-  [underestimates the force](../../theory/rotors/misaligned.md#tilt-within-a-bearing) on a
-  journal in a large conical motion by more than 5% from \(\varepsilon \approx 0.8\). It
-  concerns the conical whirl, and the motions of opposite unbalances with \(a^* = 0.3\) after
-  the branch point.
+- **Tilt within a bearing.** All results but those of the [section on the tilt](#tilt-of-the-journals-within-their-bearings)
+  use the film of a parallel journal. The stability map has not been calculated with the tilted film.
+- **Close to the wall** the tilted film is less accurate: its
+  [size](../../numerics/accuracy.md#size-of-the-galerkin-bearing-with-a-tilted-journal) gives the speed at which the
+  conical whirl reaches the limit about 1% too low.
 - A calculation stops at \(\varepsilon = 0.995\), because closer to the wall the
-  [series is too short](../../numerics/accuracy.md#size-of-the-galerkin-bearing). Only the
-  whirl without unbalance reaches this value.
+  [series is too short](../../numerics/accuracy.md#size-of-the-galerkin-bearing). With
+  the parallel film only the whirl without unbalance reaches this value.
 - The [limitations](short.md#limitations) that concern the rotor, the followed branches and
   the integrated motions apply here as well.

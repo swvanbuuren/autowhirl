@@ -191,7 +191,8 @@ rotation of the rotor contains both, so that \(\eqref{eq:misaligned-rotor-conica
 
 The equation \(\eqref{eq:misaligned-rotor-cylindrical}\) of the cylindrical motion remains the same. Each
 force now depends on the motion of both journals. For \(\beta \to \infty\) the rotor with parallel
-journals is found again. The calculations on the results pages use parallel journals.
+journals is found again. The calculations on the results pages use parallel journals, except for the
+[comparison of both films](../../results/misaligned/galerkin.md#tilt-of-the-journals-within-their-bearings).
 
 The moments can be included in the forces. With
 
