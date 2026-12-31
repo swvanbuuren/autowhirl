@@ -39,10 +39,11 @@ mise run setup               # check, build, Python environment, git hooks
 | CMake, Ninja | official releases | C++ and Fortran build |
 | arbitre, shellcheck | official releases | Checks of the GitHub Actions workflows and the shell scripts |
 | git-cliff | official release | Release version and notes |
+| prek | official release | Git hooks |
 | uv | official release | Python, packages, virtual environment |
 
 uv installs Python 3.15 itself and the Python tools from `pyproject.toml` (ruff,
-ty, pytest, clang-format, pre-commit, Zensical). `mise run doctor` lists any
+ty, pytest, clang-format, Zensical). `mise run doctor` lists any
 missing system library.
 
 The compilers take about 2 GB of disk space. CMake remembers the compiler of an
@@ -79,7 +80,7 @@ module and the AUTO executables of the last `mise run build`.
 Commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/), for example
 `feat: add the short bearing model`. `mise run setup` installs git hooks
-([pre-commit](https://pre-commit.com/), `.pre-commit-config.yaml`) that run on
+([prek](https://prek.j178.dev/), `prek.toml`) that run on
 every commit:
 
 - **Branch:** commits on `main` are rejected; use a feature branch and a pull

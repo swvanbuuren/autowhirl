@@ -7,7 +7,7 @@ programs and a pybind11 module), Python for everything else.
 - Plan, phases and decisions: `dev/PLAN.md`. Read it before starting work.
 - Run everything through mise (`mise tasks` lists them). `mise run check`
   (tests, lint, docs) must pass before a commit. Commit messages follow
-  Conventional Commits; the pre-commit hooks check them, never bypass the
+  Conventional Commits; the git hooks (prek) check them, never bypass the
   hooks with `--no-verify`.
 - Small commits: one for each separate change, such as a fix, a model, its study
   or its results pages, also within a phase. The release notes list only the

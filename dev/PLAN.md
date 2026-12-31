@@ -474,7 +474,7 @@ for `linux-x64` only.
 | C++ build | CMake (`CMakeLists.txt`) and Ninja, C++26 |
 | C++ format | clang-format (LLVM style), from the uv `dev` group |
 | Workflow and shell script lint | arbitre and shellcheck, via mise |
-| Git hooks | pre-commit (`.pre-commit-config.yaml`), from the uv `dev` group |
+| Git hooks | prek (`prek.toml`) via mise: one binary that runs the hooks of pre-commit, most of them built in |
 | Releases | git-cliff (`cliff.toml`) via mise; gh only in CI, from the runner |
 | Docs | Zensical (`zensical.toml`), MathJax via arithmatex, mkdocstrings for the Python API; from the uv `docs` group |
 

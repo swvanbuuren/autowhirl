@@ -18,6 +18,7 @@ uv = "0.14.0"
 # arbitre also passes the scripts inside the workflows to shellcheck.
 arbitre = "3.1.0"
 shellcheck = "0.12.0"
+prek = "0.6.2" # git hooks (prek.toml)
 # Releases: version and notes from the commits. CI creates the GitHub release with
 # the gh of its runner; gh is not installed here on purpose (CLAUDE.md).
 git-cliff = "2.14.2"
@@ -64,9 +65,8 @@ depends = ['configure']
 run = 'cmake --build "$BUILD_DIR" --target cpp/auto/all'
 
 [tasks.hooks]
-description = 'Install the git hooks (.pre-commit-config.yaml)'
-depends = ['sync']
-run = 'uv run --no-sync pre-commit install --install-hooks'
+description = 'Install the git hooks (prek.toml)'
+run = 'prek install --force --prepare-hooks'
 
 [tasks.setup]
 description = 'Bootstrap a fresh checkout: check, build and install the git hooks'
@@ -116,7 +116,6 @@ run = [
 
 [tasks."lint:commits"]
 description = 'Check the commit messages that are not on origin/main yet'
-depends = ['sync']
 run = 'bash tools/check_commits.sh'
 
 [tasks.format]

@@ -1,0 +1,83 @@
+# Git hooks, run by prek (https://prek.j178.dev): quick checks only. Tests,
+# examples and docs run in CI. `mise run setup` installs them (task `hooks`).
+#
+# The local hooks use the tools pinned in uv.lock and mise.lock, the same as
+# `mise run lint`. They go through `mise exec`, so commits also work from an
+# editor or a shell in which mise is not activated.
+default_install_hook_types = ["pre-commit", "commit-msg"]
+default_stages = ["pre-commit"]
+
+[[repos]]
+repo = "https://github.com/compilerla/conventional-pre-commit"
+rev = "v4.5.0"
+hooks = [{ id = "conventional-pre-commit", stages = ["commit-msg"] }]
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-added-large-files" },
+  { id = "check-merge-conflict" },
+  { id = "check-toml" },
+  { id = "check-yaml" },
+  { id = "end-of-file-fixer" },
+  # Changes reach main through pull requests only.
+  { id = "no-commit-to-branch", args = ["--branch", "main"] },
+  { id = "trailing-whitespace" },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "ruff-check"
+name = "ruff check"
+language = "system"
+entry = "mise exec -- uv run --no-sync ruff check --fix"
+types_or = ["python", "pyi"]
+require_serial = true
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "ruff format"
+language = "system"
+entry = "mise exec -- uv run --no-sync ruff format"
+types_or = ["python", "pyi"]
+require_serial = true
+
+[[repos.hooks]]
+id = "ty"
+name = "ty check"
+language = "system"
+entry = "mise exec -- uv run --no-sync ty check"
+types_or = ["python", "pyi"]
+pass_filenames = false
+
+[[repos.hooks]]
+id = "clang-format"
+name = "clang-format"
+language = "system"
+entry = "mise exec -- uv run --no-sync clang-format -i"
+files = '^cpp/.*\.(cpp|hpp)$'
+require_serial = true
+
+[[repos.hooks]]
+id = "check-cpp"
+name = "C++ safety rules"
+language = "system"
+entry = "tools/check_cpp.sh"
+files = '^cpp/.*\.(cpp|hpp)$'
+
+[[repos.hooks]]
+id = "shellcheck"
+name = "shellcheck"
+language = "system"
+entry = "mise exec -- shellcheck"
+files = '^tools/.*\.sh$'
+
+[[repos.hooks]]
+id = "arbitre"
+name = "arbitre"
+language = "system"
+entry = "mise exec -- arbitre"
+files = '^\.github/'
+pass_filenames = false

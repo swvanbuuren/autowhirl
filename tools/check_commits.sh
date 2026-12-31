@@ -9,8 +9,8 @@ status=0
 commits=$(git rev-list --no-merges origin/main..HEAD)
 for commit in $commits; do
   git log -1 --format=%B "$commit" >"$message"
-  if ! output=$(uv run --no-sync pre-commit run conventional-pre-commit \
-    --hook-stage commit-msg --commit-msg-filename "$message" 2>&1); then
+  if ! output=$(prek run conventional-pre-commit --hook-stage commit-msg \
+    --commit-msg-filename "$message" 2>&1); then
     git log -1 --format='Bad commit message: %h %s' "$commit"
     printf '%s\n' "$output"
     status=1

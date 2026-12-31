@@ -27,8 +27,6 @@ dev = [
   "ruff>=0.17.8",
   "ty>=1.5",
   "clang-format>=23.1.8",
-  "pre-commit>=4.7",
-  "pre-commit-uv>=4.4.7",
   "scipy>=1.18.1",
 ]
 docs = [
