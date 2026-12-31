@@ -10,7 +10,7 @@ Supported platform: Debian-based Linux on x86-64.
 ## Improvements on the literature
 
 autowhirl builds on the theses of
-[van de Vrande (2001)](https://doi.org/10.6100/ir550147) and
+[van de Vrande (2001)](https://research.tue.nl/p/en/research-outputs/nonlinear-dynamics-of-elementary-rotor-systems-with-compliant-pla) and
 [van Buuren (2013)](https://publikationen.bibliothek.kit.edu/en/1000036099), and
 improves on them:
 

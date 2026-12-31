@@ -76,5 +76,5 @@ far as these can be read. This includes the load 10, which they reach at
 \(\varepsilon = 0.787\), 0.884 and 0.926, and the changes of sign of \(k_{xy}\).
 
 The Galerkin bearing was also compared with the finite-difference solution in figures 4.7 to
-4.9 of [van de Vrande (2001)](https://doi.org/10.6100/ir550147), by reading the coordinates of
+4.9 of [van de Vrande (2001)](https://research.tue.nl/p/en/research-outputs/nonlinear-dynamics-of-elementary-rotor-systems-with-compliant-pla), by reading the coordinates of
 his curves from the PDF. The load and all eight coefficients agree within 1%.

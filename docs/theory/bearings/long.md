@@ -286,7 +286,7 @@ The implementation is validated with:
   198-210, 1977, [doi](https://doi.org/10.1115/1.3453021).
 - B.L. van de Vrande, *Nonlinear dynamics of elementary rotor systems with
   compliant plain journal bearings*, PhD thesis, TU Eindhoven, 2001,
-  [doi](https://doi.org/10.6100/ir550147).
+  [TU Eindhoven](https://research.tue.nl/p/en/research-outputs/nonlinear-dynamics-of-elementary-rotor-systems-with-compliant-pla).
 - S.W. van Buuren, *Modeling and simulation of porous journal bearings in
   multibody systems*, KIT Scientific Publishing, 2013,
   [link](https://publikationen.bibliothek.kit.edu/en/1000036099).

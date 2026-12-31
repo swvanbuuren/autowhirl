@@ -1,7 +1,7 @@
 # Improvements on the literature
 
 autowhirl builds on two theses: *Nonlinear dynamics of elementary rotor systems with compliant
-plain journal bearings* by [van de Vrande (2001)](https://doi.org/10.6100/ir550147) and *Modeling
+plain journal bearings* by [van de Vrande (2001)](https://research.tue.nl/p/en/research-outputs/nonlinear-dynamics-of-elementary-rotor-systems-with-compliant-pla) and *Modeling
 and simulation of porous journal bearings in multibody systems* by
 [van Buuren (2013)](https://publikationen.bibliothek.kit.edu/en/1000036099). This page lists
 where it goes beyond them, and [where it does not](#what-the-theses-cover-and-autowhirl-does-not).
