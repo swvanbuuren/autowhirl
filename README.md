@@ -26,6 +26,26 @@ improves on them:
 [Improvements](https://swvanbuuren.github.io/autowhirl/improvements/) gives the
 numbers and comparisons, and what the theses cover that autowhirl does not.
 
+## Key findings
+
+For a rigid rotor on two bearings as long as their diameter:
+
+- **Onset of whirl:** the load hardly changes the speed at which a balanced rotor
+  becomes unstable, but a disturbance can start a large whirl at a lower speed.
+- **Unbalance:** a small one makes the motion unstable earlier. A large one keeps it
+  stable, but brings the journal close to the wall. Chaotic motion mainly
+  needs a heavy rotor and a large unbalance.
+- **Tilt of the rotor:** it does not lower the onset of whirl of the rotor studied.
+  Opposite unbalances at the two bearings give the largest stable range.
+- **Bearing model:** its choice matters more than asperity contact. The hybrid bearing
+  suffices for the onset of whirl under light loads; otherwise use the
+  Galerkin bearing, with which a complete parameter study takes minutes.
+- **Tilt within a bearing:** it matters only for large conical motions, and is
+  essential close to the wall.
+
+[Key findings](https://swvanbuuren.github.io/autowhirl/#key-findings) gives the numbers,
+with links to the results behind them.
+
 ## Quick start
 
 [Install mise](https://mise.jdx.dev/installing-mise.html), then:
