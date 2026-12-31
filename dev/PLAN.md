@@ -954,7 +954,7 @@ Not recorded elsewhere:
   https://publikationen.bibliothek.kit.edu/1000025224
 - B.L. van de Vrande, *Nonlinear Dynamics of Elementary Rotor Systems with
   Compliant Plain Journal Bearings*, PhD thesis, TU Eindhoven, 2001,
-  https://doi.org/10.6100/ir550147
+  https://research.tue.nl/p/en/research-outputs/nonlinear-dynamics-of-elementary-rotor-systems-with-compliant-pla
 - AUTO-07p: https://github.com/auto-07p/auto-07p (see
   `python/auto/runAUTO.py` for the file interface)
 - C++ features by GCC version: https://gcc.gnu.org/projects/cxx-status.html

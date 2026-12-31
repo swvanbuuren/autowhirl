@@ -302,4 +302,4 @@ The implementation is validated with:
   [link](https://publikationen.bibliothek.kit.edu/en/1000036099).
 - B.L. van de Vrande, *Nonlinear dynamics of elementary rotor systems with
   compliant plain journal bearings*, PhD thesis, TU Eindhoven, 2001,
-  [doi](https://doi.org/10.6100/ir550147).
+  [TU Eindhoven](https://research.tue.nl/p/en/research-outputs/nonlinear-dynamics-of-elementary-rotor-systems-with-compliant-pla).
