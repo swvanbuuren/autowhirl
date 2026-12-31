@@ -14,7 +14,7 @@ per combination:
 | [Misaligned](../theory/rotors/misaligned.md) | Short | [Cylindrical and conical whirl, and the influence of the phase between two unbalances](misaligned/short.md) | `mise run mis:short` |
 | Misaligned | Long | [The same cases on long bearings](misaligned/long.md) | `mise run mis:long` |
 | Misaligned | Hybrid | [The same cases on hybrid bearings](misaligned/hybrid.md) | `mise run mis:hybrid` |
-| Misaligned | Galerkin | [The same cases on bearings of finite length](misaligned/galerkin.md) | `mise run mis:galerkin` |
+| Misaligned | Galerkin | [The same cases on bearings of finite length, also with the tilt of the journals within their bearings](misaligned/galerkin.md) | `mise run mis:galerkin` |
 
 [Load, stiffness and damping of the bearings](bearings.md) compares the bearing models
 without a rotor, and [Comparison of the bearings](symmetric/comparison.md) shows what the
