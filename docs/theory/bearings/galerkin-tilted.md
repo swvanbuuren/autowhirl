@@ -462,6 +462,9 @@ The implementation is validated with:
 - a finite-difference solution of the Reynolds equation, for tilts in any direction and moving journals;
 - the thesis (figs. 5.2 and 5.3) for \(\bar\varepsilon = 0.1\) and 0.5: force and moment agree within
   1% up to \(\varepsilon_\mathrm{e} = 0.95\), which is the accuracy of reading the figures;
+- the color maps of the thesis for tilts along and across the eccentricity: the force agrees with fig. 5.29
+  within one color step (17%). The moment in fig. 5.30 has the same distribution, but its color scale reads
+  20 to 50% more than fig. 5.3 of the thesis at the same points, so it is not used;
 - the aligned bearing, and the symmetry between both ends;
 - [dual numbers](../../numerics/derivatives.md#dual-numbers) for the derivatives, also in states whose
   cross-sections have four zeros.
