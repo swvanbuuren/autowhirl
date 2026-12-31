@@ -624,7 +624,7 @@ documentation; planning material lives in `dev/` (section 8), so it never ends
 up on the site.
 
     docs/
-      index.md               overview, quick start (mise install, mise run example)
+      index.md               overview, key findings, quick start
       improvements.md        what goes beyond van de Vrande and van Buuren, and what
                              does not; update it when a phase adds an improvement
       tasks.md               all tasks with their options, output and results
